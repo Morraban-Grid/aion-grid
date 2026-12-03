@@ -1,6 +1,6 @@
 # 001 — Docs bootstrap
 
-Status: Planned
+Status: Done
 Phase: 0 · Requirements: none (project process) · ADRs: ADR-0056
 
 ## Context and goal
@@ -85,12 +85,12 @@ Example: `0006-modular-monolith.md`.
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-001-01 | §0 | to be defined in `plan.md` |
-| AC-001-02 | §0 | to be defined in `plan.md` |
-| AC-001-03 | §0 | to be defined in `plan.md` |
-| AC-001-04 | §0, Appendices A and B | to be defined in `plan.md` |
-| AC-001-05 | §0, §20 | to be defined in `plan.md` |
-| AC-001-06 | §0, §21 | to be defined in `plan.md` |
+| AC-001-01 | §0 | `test_ac_001_01_target_files_exist` |
+| AC-001-02 | §0 | `test_ac_001_02_baseline_unchanged` |
+| AC-001-03 | §0 | `test_ac_001_03_documents_match_sections` |
+| AC-001-04 | §0, Appendices A and B | `test_ac_001_04_appendix_files_match` |
+| AC-001-05 | §0, §20 | `test_ac_001_05_templates_match` |
+| AC-001-06 | §0, §21 | `test_ac_001_06_adrs_match_index` |
 
 ## Open questions
 
