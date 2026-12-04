@@ -1,6 +1,6 @@
 # 007 — `aion` CLI and health endpoints
 
-Status: Planned
+Status: In progress
 Phase: 1 · Requirements: FR-045, NFR-007, NFR-010, NFR-012 · ADRs: ADR-0006, ADR-0008, ADR-0044, ADR-0045, ADR-0079
 
 ## Context and goal
@@ -76,14 +76,14 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-007-01 | §7.2 | to be defined in `plan.md` |
-| AC-007-02 | §7.2, §14 | to be defined in `plan.md` |
-| AC-007-03 | FR-045 | to be defined in `plan.md` |
-| AC-007-04 | FR-045 | to be defined in `plan.md` |
-| AC-007-05 | FR-045 | to be defined in `plan.md` |
-| AC-007-06 | NFR-012 | to be defined in `plan.md` |
-| AC-007-07 | NFR-007 | to be defined in `plan.md` |
-| AC-007-08 | NFR-010 | to be defined in `plan.md` |
+| AC-007-01 | §7.2 | `TestAC_007_01_Usage` |
+| AC-007-02 | §7.2, §14 | `TestAC_007_02_RoleStarts` |
+| AC-007-03 | FR-045 | `TestAC_007_03_Liveness` |
+| AC-007-04 | FR-045 | `TestAC_007_04_ReadyWithRealDependencies` |
+| AC-007-05 | FR-045 | `TestAC_007_05_NotReady`, `TestAC_007_05_UnreachableDependencies` |
+| AC-007-06 | NFR-012 | `TestAC_007_06_SignalsStopTheProcess`, `TestServeFinishesOpenRequests` |
+| AC-007-07 | NFR-007 | `TestAC_007_07_StartFailures` |
+| AC-007-08 | NFR-010 | `test_ac_007_08_coverage_gate` |
 
 ## Open questions
 

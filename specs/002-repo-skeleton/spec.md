@@ -40,7 +40,7 @@ Out of scope:
 
 - AC-002-01 — Given a clean clone, when `make help` or `make` runs, then it succeeds and lists `help`, `build` and `test`, each with a description.
 - AC-002-02 — Given Go 1.27.4, when `make build` runs, then every package compiles and the `aion` binary is created in `bin/`.
-- AC-002-03 — Given the built binary, when it runs, then it exits with code 0.
+- AC-002-03 — Superseded by AC-007-01: run without a role, the binary now exits with an error.
 - AC-002-04 — Given a clean clone, when `make test` runs, then all Go tests and the documentation checks pass.
 - AC-002-05 — Given the layout of §16 and §7, when the repository is inspected, then every module and shared package listed in this spec exists.
 - AC-002-06 — Given the §12 table, when `.env.example` is read, then it names every `AION_` variable of the table, commented out, with its documented default, and contains no secret.
@@ -65,7 +65,7 @@ Out of scope:
 |---|---|---|
 | AC-002-01 | NFR-015 | `test_ac_002_01_make_help` |
 | AC-002-02 | ADR-0067 | `test_ac_002_02_build` |
-| AC-002-03 | ADR-0008 | `test_ac_002_03_binary_exits_zero` |
+| AC-002-03 | ADR-0008 | superseded by AC-007-01 |
 | AC-002-04 | NFR-015 | `test_ac_002_04_make_test` |
 | AC-002-05 | ADR-0007, ADR-0009 | `test_ac_002_05_layout` |
 | AC-002-06 | §12 | `test_ac_002_06_env_example` |

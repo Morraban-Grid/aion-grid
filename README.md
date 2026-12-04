@@ -31,6 +31,9 @@ commit messages and reject commits that contain secrets.
 | `make dev-deps-down` | Stop them, keeping data |
 | `make dev-deps-reset` | Stop them and delete their data |
 | `make test-deps` | Check the running dependencies |
+| `make run ROLE=api` | Run one role locally |
+| `make test-integration` | Run the integration tests (needs Docker) |
+| `make coverage` | Check the coverage of `domain/` and `app/` |
 | `make build` | Compile every package and create `bin/aion` |
 | `make test` | Run the Go tests and the repository checks |
 | `make lint` | Run all linters (`make lint-go`, `make lint-arch`) |
@@ -48,6 +51,12 @@ commit messages and reject commits that contain secrets.
 | Mailpit (web / SMTP) | <http://127.0.0.1:8025> / `127.0.0.1:1025` |
 
 `make dev-deps-down` stops them and keeps the data. `make dev-deps-reset` deletes the data.
+
+## Running a role
+
+With the local dependencies running, `make run ROLE=api` starts a role. The roles are `api`
+(port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one only answers
+`/healthz` and `/readyz` for now. Stop it with Ctrl+C.
 
 ## Documentation
 
