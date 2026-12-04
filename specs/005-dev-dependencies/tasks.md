@@ -6,7 +6,7 @@
 - [x] T4 Add the Makefile targets and README
 - [x] T5 Add the CI job
 - [x] T6 Run `make test-deps`, `make test`, `make lint`
-- [ ] T7 Check CI and add `dev-deps` to the required checks
-- [ ] T8 Update the traceability table and spec status
+- [x] T7 Check CI and add `dev-deps` to the required checks
+- [x] T8 Update the traceability table and spec status
 
 Definition of done: all ACs green locally and in CI, docs updated.

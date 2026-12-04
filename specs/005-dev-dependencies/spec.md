@@ -1,6 +1,6 @@
 # 005 — Local dependencies with Docker Compose
 
-Status: In progress
+Status: Done
 Phase: 0 · Requirements: NFR-007, NFR-014, NFR-015 · ADRs: ADR-0023, ADR-0027, ADR-0035, ADR-0036, ADR-0048, ADR-0062, ADR-0068, ADR-0074, ADR-0075, ADR-0076
 
 ## Context and goal
