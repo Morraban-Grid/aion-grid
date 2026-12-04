@@ -11,12 +11,19 @@ portfolio and learning project.
 - Go 1.27.4
 - GNU Make
 - Python 3 (repository checks)
+- gitleaks 8.30.1: `go install github.com/zricethezav/gitleaks/v8@v8.30.1`
+
+## Setup
+
+Run `make setup` once after cloning. It activates the Git hooks, which remove AI attribution from
+commit messages and reject commits that contain secrets.
 
 ## Commands
 
 | Command | Description |
 |---|---|
 | `make help` | List the available commands |
+| `make setup` | Activate the Git hooks (once per clone) |
 | `make build` | Compile every package and create `bin/aion` |
 | `make test` | Run the Go tests and the repository checks |
 

@@ -1,6 +1,6 @@
 # 003 — Git hooks and Claude settings
 
-Status: Planned
+Status: Done
 Phase: 0 · Requirements: NFR-007 · ADRs: ADR-0062, ADR-0066, ADR-0070
 
 ## Context and goal
@@ -58,13 +58,13 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-003-01 | Appendix B | to be defined in `plan.md` |
-| AC-003-02 | ADR-0066 | to be defined in `plan.md` |
-| AC-003-03 | ADR-0066 | to be defined in `plan.md` |
-| AC-003-04 | NFR-007 | to be defined in `plan.md` |
-| AC-003-05 | NFR-007 | to be defined in `plan.md` |
-| AC-003-06 | NFR-007 | to be defined in `plan.md` |
-| AC-003-07 | Appendix B | to be defined in `plan.md` |
+| AC-003-01 | Appendix B | `test_ac_003_01_make_setup` |
+| AC-003-02 | ADR-0066 | `test_ac_003_02_trailers_removed` |
+| AC-003-03 | ADR-0066 | `test_ac_003_03_commit_is_clean` |
+| AC-003-04 | NFR-007 | `test_ac_003_04_secret_rejected` |
+| AC-003-05 | NFR-007 | `test_ac_003_05_clean_commit` |
+| AC-003-06 | NFR-007 | `test_ac_003_06_gitleaks_missing` |
+| AC-003-07 | Appendix B | `test_ac_003_07_claude_settings` |
 
 ## Open questions
 
