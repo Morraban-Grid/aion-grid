@@ -1,7 +1,7 @@
 # 005 — Local dependencies with Docker Compose
 
-Status: Planned
-Phase: 0 · Requirements: NFR-007, NFR-014, NFR-015 · ADRs: ADR-0023, ADR-0027, ADR-0035, ADR-0036, ADR-0048, ADR-0062, ADR-0068, ADR-0074, ADR-0075
+Status: In progress
+Phase: 0 · Requirements: NFR-007, NFR-014, NFR-015 · ADRs: ADR-0023, ADR-0027, ADR-0035, ADR-0036, ADR-0048, ADR-0062, ADR-0068, ADR-0074, ADR-0075, ADR-0076
 
 ## Context and goal
 
@@ -13,7 +13,8 @@ feature starts all of them locally with one command, so that later specs can bui
 In scope:
 
 - `deploy/compose/docker-compose.yml` with PostgreSQL 18, Redis 8, Ory Hydra v26.2.0 (ADR-0075), SeaweedFS and
-  Mailpit, on the ports of §17.
+  Mailpit, on the ports of §17. The PostgreSQL port can be changed with
+  `AION_DEV_POSTGRES_PORT` (ADR-0076).
 - PostgreSQL databases `aion` and `hydra` on the same instance.
 - Hydra configuration in `deploy/hydra/`: JWT access tokens, its schema migrations, and the login
   and consent URLs of the dashboard (`http://localhost:5173/auth/...`).
@@ -66,15 +67,15 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-005-01 | NFR-015 | to be defined in `plan.md` |
-| AC-005-02 | ADR-0035 | to be defined in `plan.md` |
-| AC-005-03 | ADR-0036 | to be defined in `plan.md` |
-| AC-005-04 | ADR-0027 | to be defined in `plan.md` |
-| AC-005-05 | ADR-0023 | to be defined in `plan.md` |
-| AC-005-06 | ADR-0068 | to be defined in `plan.md` |
-| AC-005-07 | ADR-0048 | to be defined in `plan.md` |
-| AC-005-08 | NFR-007, NFR-014 | to be defined in `plan.md` |
-| AC-005-09 | NFR-007 | to be defined in `plan.md` |
+| AC-005-01 | NFR-015 | `test_ac_005_01_up_is_healthy` |
+| AC-005-02 | ADR-0035 | `test_ac_005_02_postgres` |
+| AC-005-03 | ADR-0036 | `test_ac_005_03_redis` |
+| AC-005-04 | ADR-0027 | `test_ac_005_04_hydra_jwt` |
+| AC-005-05 | ADR-0023 | `test_ac_005_05_s3` |
+| AC-005-06 | ADR-0068 | `test_ac_005_06_mail` |
+| AC-005-07 | ADR-0048 | `test_ac_005_07_data_persists` |
+| AC-005-08 | NFR-007, NFR-014 | `test_ac_005_08_pinned_and_local` |
+| AC-005-09 | NFR-007 | `test_ac_005_09_no_secrets` |
 
 ## Open questions
 

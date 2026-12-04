@@ -11,6 +11,7 @@ portfolio and learning project.
 - Go 1.27.4
 - GNU Make
 - Python 3 (repository checks)
+- Docker with Compose v2.20 or newer, and curl (local dependencies)
 - gitleaks 8.30.1: `go install github.com/zricethezav/gitleaks/v8@v8.30.1`
 
 The linters are downloaded by `make lint` at pinned versions; nothing else needs installing.
@@ -26,9 +27,27 @@ commit messages and reject commits that contain secrets.
 |---|---|
 | `make help` | List the available commands |
 | `make setup` | Activate the Git hooks (once per clone) |
+| `make dev-deps` | Start the local dependencies |
+| `make dev-deps-down` | Stop them, keeping data |
+| `make dev-deps-reset` | Stop them and delete their data |
+| `make test-deps` | Check the running dependencies |
 | `make build` | Compile every package and create `bin/aion` |
 | `make test` | Run the Go tests and the repository checks |
 | `make lint` | Run all linters (`make lint-go`, `make lint-arch`) |
+
+## Local dependencies
+
+`make dev-deps` starts them and generates local secrets into `.env` on the first run.
+
+| Service | Address |
+|---|---|
+| PostgreSQL | `127.0.0.1:5432` (change with `AION_DEV_POSTGRES_PORT` in `.env`) |
+| Redis | `127.0.0.1:6379` |
+| Ory Hydra (public / admin) | <http://127.0.0.1:4444> / <http://127.0.0.1:4445> |
+| SeaweedFS S3 | <http://127.0.0.1:8333> |
+| Mailpit (web / SMTP) | <http://127.0.0.1:8025> / `127.0.0.1:1025` |
+
+`make dev-deps-down` stops them and keeps the data. `make dev-deps-reset` deletes the data.
 
 ## Documentation
 

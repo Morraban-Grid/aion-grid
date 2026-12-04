@@ -36,7 +36,8 @@ def http(method, url, data=None, headers=None):
     request = urllib.request.Request(url, data=data, method=method, headers=headers or {})
     with urllib.request.urlopen(request, timeout=30) as response:
         body = response.read()
-    return json.loads(body) if body else None
+    # Some endpoints answer with plain text, for example Mailpit's DELETE.
+    return json.loads(body) if body.lstrip().startswith((b"{", b"[")) else None
 
 
 def setting(name):

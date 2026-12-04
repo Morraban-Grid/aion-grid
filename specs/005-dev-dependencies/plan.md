@@ -38,7 +38,7 @@ None.
 
 | Service | Published on `127.0.0.1` | Data kept | Health check |
 |---|---|---|---|
-| `postgres` | 5432 | volume | `pg_isready` over TCP |
+| `postgres` | 5432, or `AION_DEV_POSTGRES_PORT` (ADR-0076) | volume | `pg_isready` over TCP |
 | `redis` (append-only file on) | 6379 | volume | `redis-cli ping` |
 | `hydra-migrate` | none | — | runs once and exits |
 | `hydra` (`--dev`, telemetry off) | 4444, 4445 | in PostgreSQL | both readiness endpoints |

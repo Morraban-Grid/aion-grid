@@ -26,10 +26,16 @@ class ComposeTest(unittest.TestCase):
     def test_ac_005_08_pinned_and_local(self):
         text = COMPOSE.read_text(encoding="utf-8")
         images = re.findall(r"(?m)^\s+image:\s*(\S+)$", text)
-        self.assertEqual(len(images), 6)
+        # Both Hydra services share one image line, so there are five.
+        self.assertEqual(
+            sorted(image.split(":")[0] for image in images),
+            ["axllent/mailpit", "chrislusf/seaweedfs", "oryd/hydra", "postgres", "redis"],
+        )
         for image in images:
             self.assertRegex(image, r":v?\d+\.\d+(\.\d+)?(-alpine)?$")
-        ports = re.findall(r'(?m)^\s+- "([\d.]*:?\d+:\d+)"$', text)
+        # A configurable port counts with its default value (ADR-0076).
+        resolved = re.sub(r"\$\{AION_DEV_\w+_PORT:-(\d+)\}", r"\1", text)
+        ports = re.findall(r'(?m)^\s+- "([\d.]*:?\d+:\d+)"$', resolved)
         self.assertEqual(
             sorted(int(port.split(":")[-2]) for port in ports),
             [1025, 4444, 4445, 5432, 6379, 8025, 8333],

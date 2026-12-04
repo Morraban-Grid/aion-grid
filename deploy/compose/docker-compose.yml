@@ -1,0 +1,91 @@
+# Local dependencies of Aion-Grid. Use it through `make dev-deps`.
+name: aion
+
+x-hydra: &hydra
+  image: oryd/hydra:v26.2.0
+  environment:
+    DSN: postgres://aion:${AION_DEV_POSTGRES_PASSWORD:?run make dev-deps}@postgres:5432/hydra?sslmode=disable
+    SECRETS_SYSTEM: ${AION_DEV_HYDRA_SYSTEM_SECRET:?run make dev-deps}
+    SQA_OPT_OUT: "true"
+  volumes:
+    - ../hydra/hydra.yml:/etc/hydra/hydra.yml:ro
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 5s
+  retries: 30
+  start_period: 10s
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: aion
+      POSTGRES_DB: aion
+      POSTGRES_PASSWORD: ${AION_DEV_POSTGRES_PASSWORD:?run make dev-deps}
+    ports:
+      - "127.0.0.1:${AION_DEV_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init-hydra-db.sql:/docker-entrypoint-initdb.d/init-hydra-db.sql:ro
+    healthcheck:
+      <<: *healthcheck
+      # TCP only: the temporary server of the first initialisation does not listen on it.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "aion", "-d", "hydra"]
+
+  redis:
+    image: redis:8.12.0-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "redis-cli", "ping"]
+
+  hydra-migrate:
+    <<: *hydra
+    command: ["migrate", "sql", "up", "-e", "--yes", "-c", "/etc/hydra/hydra.yml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  hydra:
+    <<: *hydra
+    command: ["serve", "all", "--dev", "-c", "/etc/hydra/hydra.yml"]
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:4444:4444"
+      - "127.0.0.1:4445:4445"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4444/health/ready && wget -q -O /dev/null http://127.0.0.1:4445/health/ready"]
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    command: ["mini", "-dir=/data", "-bucket=aion-files", "-admin.ui=false", "-webdav=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AION_DEV_S3_ACCESS_KEY:?run make dev-deps}
+      AWS_SECRET_ACCESS_KEY: ${AION_DEV_S3_SECRET_KEY:?run make dev-deps}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-data:/data
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -I --aws-sigv4 aws:amz:us-east-1:s3 --user \"$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY\" http://127.0.0.1:8333/aion-files"]
+
+  mailpit:
+    # The image brings its own health check.
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+volumes:
+  postgres-data:
+  redis-data:
+  seaweedfs-data:
