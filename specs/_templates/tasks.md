@@ -1,0 +1,6 @@
+# NNN — Tasks
+- [ ] T1 Write failing tests for AC-NNN-01
+- [ ] T2 Implement domain …
+- [ ] T3 …
+- [ ] Tn Update docs and traceability table
+Definition of done: all ACs green in CI, coverage gate passes, docs updated.

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Removes AI attribution trailers from commit messages.
+sed -i.bak \
+  -e '/[Cc]o-[Aa]uthored-[Bb]y:.*[Cc]laude/d' \
+  -e '/[Cc]o-[Aa]uthored-[Bb]y:.*anthropic/d' \
+  -e '/Generated with \[Claude Code\]/d' \
+  -e '/Claude-Session:/d' \
+  "$1" && rm -f "$1.bak"
