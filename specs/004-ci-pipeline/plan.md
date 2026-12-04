@@ -1,5 +1,7 @@
 # 004 — Plan
 
+> Changed after approval: Renovate was dropped (ADR-0073). The Renovate items below were not kept.
+
 ## Modules and layers touched
 
 No code changes. The architecture rules cover all modules.

@@ -68,7 +68,7 @@ Example workloads: image processing, PDF report generation, sending emails, CSV 
 | Secrets in K8s | **Sealed Secrets** | Encrypted secrets can live in the public repo |
 | CI | **GitHub Actions** (public repo) + **GHCR** | Trivy image scanning |
 | Releases | **SemVer + release-please** | Driven by Conventional Commits |
-| Dependency updates | **Renovate** | |
+| Dependency updates | Manual | ADR-0073 |
 | Testing | Go `testing` + testify + testcontainers-go; pytest; Vitest + Testing Library; Playwright; Schemathesis; k6 | |
 | Linting | golangci-lint, go-arch-lint (or depguard), ruff, mypy, eslint + prettier, buf lint | |
 | Dev tooling | Makefile, `air` (hot reload) | |
@@ -371,6 +371,6 @@ Large inputs/outputs (images, CSV, PDF) are stored in SeaweedFS; payloads and re
 - **Login/consent UI:** CSRF protection on login/consent POSTs (Hydra challenge + SameSite cookies), no tokens in URLs or `localStorage`.
 - **CORS:** only the dashboard origin.
 - **Secrets:** 12-factor env vars. Local: `.env` (git-ignored) + versioned `.env.example`. Kubernetes: **Sealed Secrets** committed encrypted. `gitleaks` runs in CI and as a pre-commit hook.
-- **Supply chain:** Trivy scans images; Renovate keeps dependencies current; images run as non-root, read-only root filesystem, distroless/minimal bases.
+- **Supply chain:** Trivy scans images; dependencies are updated by hand (ADR-0073); images run as non-root, read-only root filesystem, distroless/minimal bases.
 - **Headers:** security headers on nginx (CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors none).
 - **Out of scope v1:** mTLS between services, MFA, password reset by email (documented in §23).
