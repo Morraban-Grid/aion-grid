@@ -8,7 +8,7 @@ Each phase ends with its exit criteria green in CI. Testing is part of every spe
 | 001 | Docs bootstrap (split this file, §0) | All target files exist; content identical |
 | 002 | Repo skeleton, Go module, Makefile, `.env.example`, LICENSE, README | `make help` works |
 | 003 | Git hooks (attribution guard, gitleaks), Claude settings | Hook strips trailers (tested) |
-| 004 | CI pipeline skeleton (lint, arch-lint, test, gitleaks) + Renovate + release-please | CI green on empty skeleton |
+| 004 | CI pipeline skeleton (lint, arch-lint, test, gitleaks) + release-please | CI green on empty skeleton |
 | 005 | docker compose: PostgreSQL, Redis, Hydra, SeaweedFS, Mailpit | `make dev-deps` healthy |
 | 006 | Shared kernel: config, slog logging, clock/ID ports, error model | Unit tests green |
 

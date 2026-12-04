@@ -18,7 +18,7 @@
 
 `nightly.yml`: Playwright E2E, k6 load, chaos tests.
 `release.yml`: **release-please** opens release PRs from Conventional Commits; merging tags `vX.Y.Z`, updates `CHANGELOG.md` and publishes versioned images to GHCR.
-**Renovate** opens grouped dependency PRs weekly.
+Dependencies are updated by hand (ADR-0073).
 CD (Argo CD) is out of scope for v1.
 
 ## 20. SDD process and templates

@@ -1,5 +1,5 @@
 # ADR-0072 — Renovate runs as the GitHub App
-Status: Accepted
+Status: Superseded by ADR-0073
 Date: 2026-12-04
 ## Context
 ADR-0064 chooses Renovate but not how it runs.

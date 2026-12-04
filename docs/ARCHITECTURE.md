@@ -176,8 +176,7 @@ aion-grid/
 ├── .claude/settings.json
 ├── .githooks/commit-msg
 ├── .github/
-│   ├── workflows/                  # ci.yml, nightly.yml, release.yml
-│   └── renovate.json
+│   └── workflows/                  # ci.yml, nightly.yml, release.yml
 ├── api/openapi.yaml
 ├── proto/aion/worker/v1/worker.proto
 ├── buf.yaml, buf.gen.yaml

@@ -1,6 +1,5 @@
 """Verification of spec 004: the checks that can run locally."""
 
-import json
 import os
 import re
 import shutil
@@ -61,21 +60,6 @@ class CiTest(unittest.TestCase):
         for path in (ROOT / "Makefile", WORKFLOWS / "ci.yml"):
             for tool in re.findall(r"github\.com/\S+@\S+", path.read_text(encoding="utf-8")):
                 self.assertRegex(tool, r"@v\d+\.\d+\.\d+$")
-
-    def test_ac_004_06_renovate_config(self):
-        config = json.loads((ROOT / ".github" / "renovate.json").read_text(encoding="utf-8"))
-        self.assertIn("config:recommended", config["extends"])
-        self.assertIn("group:allNonMajor", config["extends"])
-        self.assertEqual(config["schedule"], ["before 6am on monday"])
-        pattern = config["customManagers"][0]["matchStrings"][0].replace("(?<", "(?P<")
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        self.assertEqual(
-            {m["depName"]: m["currentValue"] for m in re.finditer(pattern, makefile)},
-            {
-                "github.com/golangci/golangci-lint/v2": "v2.15.0",
-                "github.com/fe3dback/go-arch-lint": "v1.19.3",
-            },
-        )
 
 
 if __name__ == "__main__":

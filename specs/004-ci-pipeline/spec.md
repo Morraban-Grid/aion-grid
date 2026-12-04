@@ -1,7 +1,7 @@
 # 004 — CI pipeline skeleton
 
-Status: In progress
-Phase: 0 · Requirements: NFR-007, NFR-009, NFR-014 · ADRs: ADR-0010, ADR-0052, ADR-0055, ADR-0064, ADR-0071, ADR-0072
+Status: Done
+Phase: 0 · Requirements: NFR-007, NFR-009, NFR-014 · ADRs: ADR-0010, ADR-0052, ADR-0055, ADR-0064, ADR-0071, ADR-0072, ADR-0073
 
 ## Context and goal
 
@@ -18,10 +18,9 @@ In scope:
 - Architecture rules of §7.4 as a go-arch-lint configuration.
 - `make lint`: runs golangci-lint and go-arch-lint locally.
 - `.github/workflows/release.yml` with release-please.
-- `.github/renovate.json`: grouped dependency pull requests, weekly.
 - GitHub repository settings: squash merge only, and protection of `main` requiring a pull request
   and a green CI.
-- ADR-0071: releases start at `0.1.0`. ADR-0072: Renovate runs as the free GitHub App, installed for this repository only.
+- ADR-0071: releases start at `0.1.0`. ADR-0073: no Renovate; it replaces ADR-0072.
 - README: `make lint` and the tools it needs.
 
 Out of scope:
@@ -35,7 +34,7 @@ Out of scope:
 ## User stories
 
 - As the project owner, I want every pull request checked automatically, so that broken changes do not reach `main`.
-- As the project owner, I want release notes and dependency updates prepared for me, so that I do not do them by hand.
+- As the project owner, I want release notes prepared for me, so that I do not write them by hand.
 
 ## Acceptance criteria
 
@@ -44,7 +43,7 @@ Out of scope:
 - AC-004-03 — Given the current code, when `make lint` runs, then it succeeds.
 - AC-004-04 — Given the workflows, when they are inspected, then every third-party action and tool has an exact pinned version and each workflow requests only the permissions it needs.
 - AC-004-05 — Given a push to `main` with a releasable Conventional Commit, when `release.yml` runs, then release-please opens or updates a release pull request.
-- AC-004-06 — Given the Renovate configuration, when it is validated, then it is accepted, groups updates and runs weekly.
+- AC-004-06 — Removed (ADR-0073): Renovate is not used.
 - AC-004-07 — Given the repository settings, when they are read, then only squash merge is allowed and `main` requires a pull request with the four CI jobs green.
 
 ## Edge cases and errors
@@ -64,13 +63,13 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-004-01 | §19.2 | to be defined in `plan.md` |
-| AC-004-02 | NFR-009 | to be defined in `plan.md` |
-| AC-004-03 | NFR-009 | to be defined in `plan.md` |
-| AC-004-04 | ADR-0052 | to be defined in `plan.md` |
-| AC-004-05 | ADR-0064 | to be defined in `plan.md` |
-| AC-004-06 | ADR-0064 | to be defined in `plan.md` |
-| AC-004-07 | §19.1 | to be defined in `plan.md` |
+| AC-004-01 | §19.2 | pull request #4: the four jobs succeeded |
+| AC-004-02 | NFR-009 | `test_ac_004_02_violation_detected` |
+| AC-004-03 | NFR-009 | `test_ac_004_03_lint_passes` |
+| AC-004-04 | ADR-0052 | `test_ac_004_04_pinned_and_least_privilege` |
+| AC-004-05 | ADR-0064 | release workflow succeeded on `main` (run 47370234234); no release pull request until the first `feat` or `fix` |
+| AC-004-06 | ADR-0073 | removed |
+| AC-004-07 | §19.1 | settings read back with `gh api` on 2026-12-04 |
 
 ## Open questions
 
