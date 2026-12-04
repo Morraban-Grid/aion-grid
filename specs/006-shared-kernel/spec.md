@@ -1,7 +1,7 @@
 # 006 — Shared kernel
 
-Status: Planned
-Phase: 0 · Requirements: FR-001, NFR-009, NFR-010, NFR-011 · ADRs: ADR-0026, ADR-0034, ADR-0042, ADR-0077
+Status: In progress
+Phase: 0 · Requirements: FR-001, NFR-009, NFR-010, NFR-011 · ADRs: ADR-0026, ADR-0034, ADR-0042, ADR-0077, ADR-0078
 
 ## Context and goal
 
@@ -18,6 +18,7 @@ In scope:
 - `internal/shared/kernel`: a `Clock` and an `IDGenerator` interface with their real
   implementations and controllable ones for tests; UUIDv7 identifiers; the error model.
 - `.env.example` with the value formats below.
+- The architecture linter skips `_test.go` files (ADR-0078).
 
 Value formats:
 
@@ -73,15 +74,15 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-006-01 | §12 | to be defined in `plan.md` |
-| AC-006-02 | §12 | to be defined in `plan.md` |
-| AC-006-03 | §12 | to be defined in `plan.md` |
-| AC-006-04 | §14 | to be defined in `plan.md` |
-| AC-006-05 | NFR-011 | to be defined in `plan.md` |
-| AC-006-06 | ADR-0034 | to be defined in `plan.md` |
-| AC-006-07 | NFR-010 | to be defined in `plan.md` |
-| AC-006-08 | §10.1 | to be defined in `plan.md` |
-| AC-006-09 | NFR-009 | to be defined in `plan.md` |
+| AC-006-01 | §12 | `TestAC_006_01_Defaults` |
+| AC-006-02 | §12 | `TestAC_006_02_Overrides` |
+| AC-006-03 | §12 | `TestAC_006_03_InvalidValues` |
+| AC-006-04 | §14 | `TestAC_006_04_JSONFields` |
+| AC-006-05 | NFR-011 | `TestAC_006_05_ContextFields` |
+| AC-006-06 | ADR-0034 | `TestAC_006_06_RealClockAndIDs` |
+| AC-006-07 | NFR-010 | `TestAC_006_07_TestDoubles` |
+| AC-006-08 | §10.1 | `TestAC_006_08_Errors` |
+| AC-006-09 | NFR-009 | `TestAC_006_09_KernelImports` |
 
 ## Open questions
 

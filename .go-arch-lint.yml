@@ -4,6 +4,10 @@ workdir: .
 allow:
   depOnAnyVendor: false
 
+# Test files may use test libraries and import the package they test (ADR-0078).
+excludeFiles:
+  - "^.*_test\\.go$"
+
 components:
   tasks: { in: internal/tasks }
   tasks-domain: { in: internal/tasks/domain/** }
