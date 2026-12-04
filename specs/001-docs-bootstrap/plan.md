@@ -49,16 +49,17 @@ None.
 
 ## Test plan (unit / integration / contract / E2E per AC)
 
-Run with `python3 -B -m unittest discover -s tests/docs -v`.
+Run with `python3 -B -m unittest discover -s tests/docs -v`. The one-time check of AC-001-03 is skipped
+unless `BOOTSTRAP_CHECK=1` is set.
 
 | AC | Test | What it asserts |
 |---|---|---|
 | AC-001-01 | `test_ac_001_01_target_files_exist` | Every §0 target file and the four templates exist |
 | AC-001-02 | `test_ac_001_02_baseline_unchanged` | `docs/AION-GRID-DESIGN.md` has SHA-256 `015871e519dcc8bae9a705fac6672b629a267213881ea8d174d1bb8fd1ab414a`; no copy remains at the root |
-| AC-001-03 | `test_ac_001_03_documents_match_sections` | Each of the six documents equals its listed sections, per the copy rules |
+| AC-001-03 | `test_ac_001_03_documents_match_sections` | One-time: each of the six documents equals its listed sections, per the copy rules |
 | AC-001-04 | `test_ac_001_04_appendix_files_match` | The three appendix files equal their code blocks; `settings.json` parses as JSON |
 | AC-001-05 | `test_ac_001_05_templates_match` | The four templates equal the code blocks of §20.3 to §20.6 |
-| AC-001-06 | `test_ac_001_06_adrs_match_index` | Exactly 69 ADRs, numbered 0001 to 0069, with expected names and content |
+| AC-001-06 | `test_ac_001_06_adrs_match_index` | ADRs 0001 to 0069 have the expected names and content; later ones are allowed |
 
 The hash in AC-001-02 was taken from the file as committed in the initial commit.
 

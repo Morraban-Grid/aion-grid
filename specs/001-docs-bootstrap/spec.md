@@ -63,10 +63,10 @@ Example: `0006-modular-monolith.md`.
 
 - AC-001-01 — Given the baseline, when the bootstrap is done, then every target file of the §0 table exists, including the four templates.
 - AC-001-02 — Given the original design file, when it is moved to `docs/AION-GRID-DESIGN.md`, then its content is byte-for-byte identical and it no longer exists at the repository root.
-- AC-001-03 — Given the §0 mapping, when `docs/constitution.md`, `SPEC.md`, `ARCHITECTURE.md`, `TESTING.md`, `CONTRIBUTING.md` and `ROADMAP.md` are compared with the baseline, then each one is exactly the listed sections, according to the copy rules.
+- AC-001-03 — Given the §0 mapping, when `docs/constitution.md`, `SPEC.md`, `ARCHITECTURE.md`, `TESTING.md`, `CONTRIBUTING.md` and `ROADMAP.md` are compared with the baseline, then each one is exactly the listed sections, according to the copy rules. This is a one-time check: these documents may change later through ADRs.
 - AC-001-04 — Given Appendices A and B, when `CLAUDE.md`, `.claude/settings.json` and `.githooks/commit-msg` are compared with their code blocks, then they are identical, and `settings.json` is valid JSON.
 - AC-001-05 — Given §20.3 to §20.6, when the template files are compared with their code blocks, then they are identical.
-- AC-001-06 — Given the §21 table, when `docs/adr/` is listed, then there is exactly one ADR per row, numbered 0001 to 0069, with name and content according to the ADR rules.
+- AC-001-06 — Given the §21 table, when `docs/adr/` is listed, then there is exactly one ADR per row, numbered 0001 to 0069, with name and content according to the ADR rules. Later ADRs (0070 onwards) are allowed, and an original one may be marked as superseded.
 
 ## Edge cases and errors
 
