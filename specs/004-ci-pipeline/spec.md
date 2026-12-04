@@ -1,6 +1,6 @@
 # 004 — CI pipeline skeleton
 
-Status: Planned
+Status: In progress
 Phase: 0 · Requirements: NFR-007, NFR-009, NFR-014 · ADRs: ADR-0010, ADR-0052, ADR-0055, ADR-0064, ADR-0071, ADR-0072
 
 ## Context and goal

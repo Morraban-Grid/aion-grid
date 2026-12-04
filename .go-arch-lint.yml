@@ -1,0 +1,115 @@
+# Architecture rules of section 7.4 (see specs/004-ci-pipeline/plan.md).
+version: 3
+workdir: .
+allow:
+  depOnAnyVendor: false
+
+components:
+  tasks: { in: internal/tasks }
+  tasks-domain: { in: internal/tasks/domain/** }
+  tasks-ports: { in: internal/tasks/ports/** }
+  tasks-app: { in: internal/tasks/app/** }
+  tasks-adapters: { in: internal/tasks/adapters/** }
+  scheduling: { in: internal/scheduling }
+  scheduling-domain: { in: internal/scheduling/domain/** }
+  scheduling-ports: { in: internal/scheduling/ports/** }
+  scheduling-app: { in: internal/scheduling/app/** }
+  scheduling-adapters: { in: internal/scheduling/adapters/** }
+  execution: { in: internal/execution }
+  execution-domain: { in: internal/execution/domain/** }
+  execution-ports: { in: internal/execution/ports/** }
+  execution-app: { in: internal/execution/app/** }
+  execution-adapters: { in: internal/execution/adapters/** }
+  audit: { in: internal/audit }
+  audit-domain: { in: internal/audit/domain/** }
+  audit-ports: { in: internal/audit/ports/** }
+  audit-app: { in: internal/audit/app/** }
+  audit-adapters: { in: internal/audit/adapters/** }
+  identity: { in: internal/identity }
+  identity-domain: { in: internal/identity/domain/** }
+  identity-ports: { in: internal/identity/ports/** }
+  identity-app: { in: internal/identity/app/** }
+  identity-adapters: { in: internal/identity/adapters/** }
+  platform: { in: internal/platform }
+  platform-domain: { in: internal/platform/domain/** }
+  platform-ports: { in: internal/platform/ports/** }
+  platform-app: { in: internal/platform/app/** }
+  platform-adapters: { in: internal/platform/adapters/** }
+  shared-kernel: { in: internal/shared/kernel/** }
+  shared-config: { in: internal/shared/config/** }
+  shared-observability: { in: internal/shared/observability/** }
+  shared-database: { in: internal/shared/database/** }
+  shared-httpserver: { in: internal/shared/httpserver/** }
+  cmd: { in: cmd/** }
+
+# Every component may use the shared kernel.
+commonComponents:
+  - shared-kernel
+
+# A component without an entry may only use the standard library and the shared kernel.
+deps:
+  tasks:
+    mayDependOn: [tasks-domain, tasks-ports, tasks-app, tasks-adapters]
+  tasks-ports:
+    mayDependOn: [tasks-domain]
+  tasks-app:
+    mayDependOn: [tasks-domain, tasks-ports, scheduling, execution, audit, identity, platform]
+  tasks-adapters:
+    mayDependOn: [tasks-domain, tasks-ports, tasks-app]
+    anyVendorDeps: true
+  scheduling:
+    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters]
+  scheduling-ports:
+    mayDependOn: [scheduling-domain]
+  scheduling-app:
+    mayDependOn: [scheduling-domain, scheduling-ports, tasks, execution, audit, identity, platform]
+  scheduling-adapters:
+    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app]
+    anyVendorDeps: true
+  execution:
+    mayDependOn: [execution-domain, execution-ports, execution-app, execution-adapters]
+  execution-ports:
+    mayDependOn: [execution-domain]
+  execution-app:
+    mayDependOn: [execution-domain, execution-ports, tasks, scheduling, audit, identity, platform]
+  execution-adapters:
+    mayDependOn: [execution-domain, execution-ports, execution-app]
+    anyVendorDeps: true
+  audit:
+    mayDependOn: [audit-domain, audit-ports, audit-app, audit-adapters]
+  audit-ports:
+    mayDependOn: [audit-domain]
+  audit-app:
+    mayDependOn: [audit-domain, audit-ports, tasks, scheduling, execution, identity, platform]
+  audit-adapters:
+    mayDependOn: [audit-domain, audit-ports, audit-app]
+    anyVendorDeps: true
+  identity:
+    mayDependOn: [identity-domain, identity-ports, identity-app, identity-adapters]
+  identity-ports:
+    mayDependOn: [identity-domain]
+  identity-app:
+    mayDependOn: [identity-domain, identity-ports, tasks, scheduling, execution, audit, platform]
+  identity-adapters:
+    mayDependOn: [identity-domain, identity-ports, identity-app]
+    anyVendorDeps: true
+  platform:
+    mayDependOn: [platform-domain, platform-ports, platform-app, platform-adapters]
+  platform-ports:
+    mayDependOn: [platform-domain]
+  platform-app:
+    mayDependOn: [platform-domain, platform-ports, tasks, scheduling, execution, audit, identity]
+  platform-adapters:
+    mayDependOn: [platform-domain, platform-ports, platform-app]
+    anyVendorDeps: true
+  shared-config:
+    anyVendorDeps: true
+  shared-observability:
+    anyVendorDeps: true
+  shared-database:
+    anyVendorDeps: true
+  shared-httpserver:
+    anyVendorDeps: true
+  cmd:
+    anyProjectDeps: true
+    anyVendorDeps: true
