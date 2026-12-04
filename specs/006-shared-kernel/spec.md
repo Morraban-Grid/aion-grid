@@ -1,6 +1,6 @@
 # 006 — Shared kernel
 
-Status: In progress
+Status: Done
 Phase: 0 · Requirements: FR-001, NFR-009, NFR-010, NFR-011 · ADRs: ADR-0026, ADR-0034, ADR-0042, ADR-0077, ADR-0078
 
 ## Context and goal

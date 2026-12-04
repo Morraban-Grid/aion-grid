@@ -5,6 +5,6 @@
 - [x] T3 Add the configuration loader and update `.env.example`
 - [x] T4 Add the logger
 - [x] T5 Run `make test` and `make lint`
-- [ ] T6 Update the traceability table and spec status
+- [x] T6 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, docs updated.
