@@ -1,6 +1,6 @@
 # 002 — Repository skeleton
 
-Status: Planned
+Status: Done
 Phase: 0 · Requirements: NFR-014, NFR-015 · ADRs: ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0054, ADR-0067
 
 ## Context and goal
@@ -63,15 +63,15 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-002-01 | NFR-015 | to be defined in `plan.md` |
-| AC-002-02 | ADR-0067 | to be defined in `plan.md` |
-| AC-002-03 | ADR-0008 | to be defined in `plan.md` |
-| AC-002-04 | NFR-015 | to be defined in `plan.md` |
-| AC-002-05 | ADR-0007, ADR-0009 | to be defined in `plan.md` |
-| AC-002-06 | §12 | to be defined in `plan.md` |
-| AC-002-07 | §13 | to be defined in `plan.md` |
-| AC-002-08 | ADR-0054 | to be defined in `plan.md` |
-| AC-002-09 | NFR-014 | to be defined in `plan.md` |
+| AC-002-01 | NFR-015 | `test_ac_002_01_make_help` |
+| AC-002-02 | ADR-0067 | `test_ac_002_02_build` |
+| AC-002-03 | ADR-0008 | `test_ac_002_03_binary_exits_zero` |
+| AC-002-04 | NFR-015 | `test_ac_002_04_make_test` |
+| AC-002-05 | ADR-0007, ADR-0009 | `test_ac_002_05_layout` |
+| AC-002-06 | §12 | `test_ac_002_06_env_example` |
+| AC-002-07 | §13 | `test_ac_002_07_gitignore` |
+| AC-002-08 | ADR-0054 | `test_ac_002_08_license` |
+| AC-002-09 | NFR-014 | `test_ac_002_09_readme` |
 
 ## Open questions
 
