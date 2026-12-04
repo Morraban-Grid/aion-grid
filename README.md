@@ -3,8 +3,8 @@
 Aion-Grid is a distributed asynchronous task orchestration and processing engine, built as a
 portfolio and learning project.
 
-> **Work in progress.** The repository currently contains the design documentation and an empty
-> code skeleton. No feature is usable yet.
+> **Work in progress.** The repository contains the design documentation, the local
+> dependencies and the shared building blocks of the code. No feature is usable yet.
 
 ## Requirements
 
