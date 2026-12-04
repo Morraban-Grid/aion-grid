@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build test lint lint-go lint-arch
+.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
+COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
 	@awk -F':.*## ' '/^[a-z0-9-]+:.*## / { printf "  %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -27,3 +28,18 @@ lint-go: ## Lint and check the format of the Go code
 
 lint-arch: ## Check the architecture rules
 	$(GO_ARCH_LINT) check
+
+env:
+	@sh deploy/compose/generate-env.sh .env
+
+dev-deps: env ## Start the local dependencies and wait until healthy
+	$(COMPOSE) up -d --wait --wait-timeout 300
+
+dev-deps-down: env ## Stop the local dependencies, keeping data
+	$(COMPOSE) down
+
+dev-deps-reset: env ## Stop the local dependencies and DELETE their data
+	$(COMPOSE) down --volumes
+
+test-deps: dev-deps ## Check the running dependencies
+	python3 -B -m unittest discover -v -s tests/deps

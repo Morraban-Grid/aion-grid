@@ -1,0 +1,13 @@
+# Local development configuration of Ory Hydra. DSN and secrets come from the environment.
+serve:
+  cookies:
+    same_site_mode: Lax
+
+urls:
+  self:
+    issuer: http://localhost:4444
+  login: http://localhost:5173/auth/login
+  consent: http://localhost:5173/auth/consent
+
+strategies:
+  access_token: jwt
