@@ -1,5 +1,5 @@
 # 010 — Task domain
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-001, FR-009, FR-020…FR-027, FR-033, NFR-010 · ADRs: ADR-0019, ADR-0058, ADR-0084, ADR-0085
 
 ## Context and goal
