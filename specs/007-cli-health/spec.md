@@ -1,6 +1,6 @@
 # 007 — `aion` CLI and health endpoints
 
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-045, NFR-007, NFR-010, NFR-012 · ADRs: ADR-0006, ADR-0008, ADR-0044, ADR-0045, ADR-0079
 
 ## Context and goal

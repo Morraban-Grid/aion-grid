@@ -6,7 +6,7 @@
 - [x] T4 Add `make run`, `make test-integration`, `make coverage` and the CI job
 - [x] T5 Mark AC-002-03 as superseded; update README and `.env.example`
 - [x] T6 Run all checks and try the four roles against the local dependencies
-- [ ] T7 Check CI and add `test-integration` to the required checks
-- [ ] T8 Update the traceability table and spec status
+- [x] T7 Check CI and add `test-integration` to the required checks
+- [x] T8 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.
