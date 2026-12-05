@@ -206,8 +206,10 @@ stateDiagram-v2
     running --> failed: permanent error
     running --> dead: retries exhausted
     running --> queued: graceful shutdown / worker lost (no retry consumed)
-    failed --> queued: retried from DLQ
-    dead --> queued: retried from DLQ
+    failed --> queued: retried from DLQ (retries reset)
+    dead --> queued: retried from DLQ (retries reset)
+    failed --> cancelled: discarded from DLQ
+    dead --> cancelled: discarded from DLQ
     pending --> cancelled
     scheduled --> cancelled
     queued --> cancelled
@@ -217,7 +219,8 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-- Terminal states: `succeeded`, `cancelled`. `failed` and `dead` are terminal unless retried from the DLQ.
+- Terminal states: `succeeded`, `cancelled`. `failed` and `dead` are terminal unless retried or discarded from the DLQ.
+- Retrying from the DLQ sets `attempt_count` to 0 (ADR-0085). Discarding cancels the task (ADR-0084); a client still cannot cancel a `failed` or `dead` task.
 - Transitions are implemented **only** in `internal/tasks/domain` and covered by table-driven tests of every valid and invalid transition.
 - Asynq states are mapped to domain states in an adapter; the domain never depends on Asynq.
 
