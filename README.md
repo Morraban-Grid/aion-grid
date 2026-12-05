@@ -32,6 +32,8 @@ commit messages and reject commits that contain secrets.
 | `make dev-deps-reset` | Stop them and delete their data |
 | `make test-deps` | Check the running dependencies |
 | `make run ROLE=api` | Run one role locally |
+| `make migrate` | Apply the migrations to the local database |
+| `make generate` | Generate the query code from `db/` |
 | `make test-integration` | Run the integration tests (needs Docker) |
 | `make coverage` | Check the coverage of `domain/` and `app/` |
 | `make build` | Compile every package and create `bin/aion` |
@@ -57,6 +59,12 @@ commit messages and reject commits that contain secrets.
 With the local dependencies running, `make run ROLE=api` starts a role. The roles are `api`
 (port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one only answers
 `/healthz` and `/readyz` for now. Stop it with Ctrl+C.
+
+## Database
+
+With the local dependencies running, `make migrate` creates or updates the tables. `bin/aion
+migrate status` and `bin/aion migrate down` need `AION_DATABASE_URL`. `down` deletes the data
+held by what it reverts.
 
 ## Documentation
 
