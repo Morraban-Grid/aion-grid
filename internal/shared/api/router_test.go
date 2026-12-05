@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -144,7 +145,7 @@ func TestAC_009_06_RequestID(t *testing.T) {
 
 	for _, rejected := range []string{"", strings.Repeat("a", 129), "with space", "line\nbreak", `"quote"`, "ñ"} {
 		generated := serve(engine, http.MethodGet, "/ok", rejected).Header().Get("X-Request-ID")
-		id, err := kernel.ParseID(generated)
+		id, err := uuid.Parse(generated)
 		require.NoError(t, err, "%q", rejected)
 		assert.EqualValues(t, 7, id[6]>>4, "UUIDv7")
 	}

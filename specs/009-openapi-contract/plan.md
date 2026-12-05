@@ -46,7 +46,7 @@ None.
 
 | Item | Content |
 |---|---|
-| `api/oapi-codegen.yaml` | Gin strict server and models, unused components kept; output `internal/shared/api/openapi.gen.go` |
+| `api/oapi-codegen.yaml` | Gin strict server and models, unused components kept; `make generate` writes `internal/shared/api/openapi.gen.go` |
 | `make generate` | also runs oapi-codegen |
 | `make check-generate` | also generates into `bin/` and fails if it differs from the committed file |
 | `.go-arch-lint.yml` | component `api-contract` (ADR-0083) |

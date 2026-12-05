@@ -1,6 +1,6 @@
 # 009 — API contract, Problem Details and cursor pagination
 
-Status: Planned
+Status: In progress
 Phase: 1 · Requirements: FR-007, NFR-007, NFR-010 · ADRs: ADR-0025, ADR-0026, ADR-0077, ADR-0082
 
 ## Context and goal
@@ -61,14 +61,14 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-009-01 | §10.1 | to be defined in `plan.md` |
-| AC-009-02 | §10.1 | to be defined in `plan.md` |
-| AC-009-03 | §10.1 | to be defined in `plan.md` |
-| AC-009-04 | §10.1 | to be defined in `plan.md` |
-| AC-009-05 | NFR-007 | to be defined in `plan.md` |
-| AC-009-06 | §10.1 | to be defined in `plan.md` |
-| AC-009-07 | FR-007, §10.1 | to be defined in `plan.md` |
-| AC-009-08 | FR-007, §10.1 | to be defined in `plan.md` |
+| AC-009-01 | §10.1 | `test_ac_009_01_stale_contract_code` |
+| AC-009-02 | §10.1 | `TestAC_009_02_UnknownPath`, `TestAPIRoleUsesTheContractRouter` |
+| AC-009-03 | §10.1 | `TestAC_009_03_WrongMethod` |
+| AC-009-04 | §10.1 | `TestAC_009_04_ErrorKinds` |
+| AC-009-05 | NFR-007 | `TestAC_009_05_InternalErrorsAndPanics` |
+| AC-009-06 | §10.1 | `TestAC_009_06_RequestID`, `TestAPIRoleUsesTheContractRouter` |
+| AC-009-07 | FR-007, §10.1 | `TestAC_009_07_CursorRoundTrip` |
+| AC-009-08 | FR-007, §10.1 | `TestAC_009_08_InvalidPage` |
 
 ## Open questions
 
