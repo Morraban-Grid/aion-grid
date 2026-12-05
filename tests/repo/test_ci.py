@@ -62,5 +62,20 @@ class CiTest(unittest.TestCase):
                 self.assertRegex(tool, r"@v\d+\.\d+\.\d+$")
 
 
+class CoverageGateTest(unittest.TestCase):
+    def test_ac_007_08_coverage_gate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "repo"
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            body = "".join(f"\tx += {n}\n" for n in range(300))
+            (copy / "internal/audit/domain/bad.go").write_text(
+                f"package domain\n\n// Untested has no test.\nfunc Untested() (x int) {{\n{body}\treturn x\n}}\n",
+                encoding="utf-8",
+            )
+            result = make("coverage", copy)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("below the required 80%", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

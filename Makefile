@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env
+.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
@@ -20,6 +20,7 @@ test: ## Run the Go tests and the repository checks
 	go test ./...
 	python3 -B -m unittest discover -s tests/docs
 	python3 -B -m unittest discover -s tests/repo
+	@$(MAKE) --no-print-directory coverage
 
 lint: lint-go lint-arch ## Run all linters
 
@@ -43,3 +44,14 @@ dev-deps-reset: env ## Stop the local dependencies and DELETE their data
 
 test-deps: dev-deps ## Check the running dependencies
 	python3 -B -m unittest discover -v -s tests/deps
+
+run: build ## Run one role locally: make run ROLE=api
+	@sh deploy/compose/run.sh $(ROLE)
+
+coverage: ## Require 80% coverage of the domain and app packages
+	@mkdir -p bin
+	go test -coverprofile=bin/coverage.out $$(go list ./internal/... | grep -E '/internal/[^/]+/(domain|app)(/|$$)')
+	@go tool cover -func=bin/coverage.out | awk '/^total:/ { sub("%", "", $$3); print "coverage of domain and app: " $$3 "%"; if ($$3 + 0 < 80) { print "below the required 80%"; exit 1 } }'
+
+test-integration: ## Run the integration tests (needs Docker)
+	go test -tags=integration ./...

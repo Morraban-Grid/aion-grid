@@ -63,10 +63,6 @@ class SkeletonTest(unittest.TestCase):
         self.assert_succeeds(run("make", "build"))
         self.assertTrue((ROOT / "bin" / "aion").is_file())
 
-    def test_ac_002_03_binary_exits_zero(self):
-        self.assert_succeeds(run("make", "build"))
-        self.assert_succeeds(run(str(ROOT / "bin" / "aion")))
-
     @unittest.skipIf(os.environ.get("SKELETON_NESTED") == "1", "nested run")
     def test_ac_002_04_make_test(self):
         result = run("make", "test", SKELETON_NESTED="1")

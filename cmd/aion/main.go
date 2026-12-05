@@ -1,4 +1,95 @@
-// Command aion is the single binary that will run every Aion-Grid role.
+// Command aion is the single binary that runs every Aion-Grid role.
 package main
 
-func main() {}
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/Morraban-Grid/aion-grid/internal/platform"
+	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
+	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/database"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/httpserver"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/observability"
+)
+
+// defaultAddresses lists the roles with their default AION_HTTP_ADDR (ADR-0079).
+var defaultAddresses = map[string]string{
+	"api":       "127.0.0.1:8080",
+	"scheduler": "127.0.0.1:8081",
+	"worker":    "127.0.0.1:8082",
+	"gateway":   "127.0.0.1:8083",
+}
+
+const usage = `usage: aion <role>
+
+roles:
+  api         HTTP API
+  scheduler   background coordinator
+  worker      Go worker
+  gateway     Worker Gateway
+`
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// After the first signal the default behaviour returns, so a second one ends the process.
+	context.AfterFunc(ctx, stop)
+	os.Exit(run(ctx, os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr))
+}
+
+// run executes a role until ctx is done and returns the exit code.
+func run(ctx context.Context, args []string, lookup func(string) (string, bool), stdout, stderr io.Writer) int {
+	if len(args) != 1 || defaultAddresses[args[0]] == "" {
+		_, _ = fmt.Fprint(stderr, usage)
+		return 2
+	}
+	if err := serve(ctx, args[0], lookup, stdout); err != nil {
+		_, _ = fmt.Fprintf(stderr, "aion %s: %v\n", args[0], err)
+		return 1
+	}
+	return 0
+}
+
+func serve(ctx context.Context, role string, lookup func(string) (string, bool), stdout io.Writer) error {
+	settings, settingsErr := config.Load(lookup)
+	server, serverErr := config.LoadServer(defaultAddresses[role], lookup)
+	if err := errors.Join(settingsErr, serverErr); err != nil {
+		return err
+	}
+	logger := observability.NewLogger(stdout, "aion", role, settings.LogLevel)
+
+	pool, err := database.NewPostgres(ctx, server.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	broker, err := database.NewRedis(server.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = broker.Close() }()
+
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.HTTPAddr)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
+	}
+	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
+	logger.Info("listening", "addr", listener.Addr().String())
+
+	err = httpserver.Serve(ctx, listener, module.Handler(), settings.ShutdownGrace, func() {
+		module.Stopping()
+		logger.Info("stopping")
+	})
+	if err != nil {
+		return err
+	}
+	logger.Info("stopped")
+	return nil
+}
