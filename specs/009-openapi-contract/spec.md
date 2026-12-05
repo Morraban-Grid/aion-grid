@@ -1,6 +1,6 @@
 # 009 — API contract, Problem Details and cursor pagination
 
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-007, NFR-007, NFR-010 · ADRs: ADR-0025, ADR-0026, ADR-0077, ADR-0082
 
 ## Context and goal
