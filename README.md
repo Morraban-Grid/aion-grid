@@ -33,7 +33,7 @@ commit messages and reject commits that contain secrets.
 | `make test-deps` | Check the running dependencies |
 | `make run ROLE=api` | Run one role locally |
 | `make migrate` | Apply the migrations to the local database |
-| `make generate` | Generate the query code from `db/` |
+| `make generate` | Generate the code from `db/` and `api/` |
 | `make test-integration` | Run the integration tests (needs Docker) |
 | `make coverage` | Check the coverage of `domain/` and `app/` |
 | `make build` | Compile every package and create `bin/aion` |
@@ -59,6 +59,12 @@ commit messages and reject commits that contain secrets.
 With the local dependencies running, `make run ROLE=api` starts a role. The roles are `api`
 (port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one only answers
 `/healthz` and `/readyz` for now. Stop it with Ctrl+C.
+
+## API
+
+The contract of the REST API is `api/openapi.yaml`; the endpoints are added to it as they are
+built. Errors are RFC 9457 Problem Details and every response of `aion api` carries
+`X-Request-ID`.
 
 ## Database
 

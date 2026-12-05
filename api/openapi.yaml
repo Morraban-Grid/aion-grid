@@ -1,0 +1,83 @@
+# The contract of the REST API. Server code is generated from it: run `make generate`.
+openapi: 3.1.0
+info:
+  title: Aion-Grid API
+  version: "1"
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api/v1
+# Each endpoint is added by the spec that builds it.
+paths: {}
+components:
+  headers:
+    X-Request-ID:
+      description: Identifier of the request. A valid one sent by the client is kept (ADR-0082).
+      schema:
+        type: string
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of items in the page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the previous page.
+      schema:
+        type: string
+  responses:
+    Problem:
+      description: Every error, as RFC 9457 Problem Details.
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: urn:aion:problem:<name> (ADR-0082).
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Path of the request.
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+        trace_id:
+          type: string
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    Page:
+      description: Part shared by every list, which adds its `items`.
+      type: object
+      required: [next_cursor]
+      properties:
+        next_cursor:
+          type: [string, "null"]
+          description: Null on the last page.

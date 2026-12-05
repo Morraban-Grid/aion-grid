@@ -9,6 +9,7 @@ excludeFiles:
   - "^.*_test\\.go$"
 
 components:
+  api-contract: { in: internal/shared/api }
   db-migrations: { in: db/migrations }
   tasks: { in: internal/tasks }
   tasks-domain: { in: internal/tasks/domain/** }
@@ -60,7 +61,7 @@ deps:
   tasks-app:
     mayDependOn: [tasks-domain, tasks-ports, scheduling, execution, audit, identity, platform]
   tasks-adapters:
-    mayDependOn: [tasks-domain, tasks-ports, tasks-app]
+    mayDependOn: [tasks-domain, tasks-ports, tasks-app, api-contract]
     anyVendorDeps: true
   scheduling:
     mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters]
@@ -69,7 +70,7 @@ deps:
   scheduling-app:
     mayDependOn: [scheduling-domain, scheduling-ports, tasks, execution, audit, identity, platform]
   scheduling-adapters:
-    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app]
+    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, api-contract]
     anyVendorDeps: true
   execution:
     mayDependOn: [execution-domain, execution-ports, execution-app, execution-adapters]
@@ -78,7 +79,7 @@ deps:
   execution-app:
     mayDependOn: [execution-domain, execution-ports, tasks, scheduling, audit, identity, platform]
   execution-adapters:
-    mayDependOn: [execution-domain, execution-ports, execution-app]
+    mayDependOn: [execution-domain, execution-ports, execution-app, api-contract]
     anyVendorDeps: true
   audit:
     mayDependOn: [audit-domain, audit-ports, audit-app, audit-adapters]
@@ -87,7 +88,7 @@ deps:
   audit-app:
     mayDependOn: [audit-domain, audit-ports, tasks, scheduling, execution, identity, platform]
   audit-adapters:
-    mayDependOn: [audit-domain, audit-ports, audit-app]
+    mayDependOn: [audit-domain, audit-ports, audit-app, api-contract]
     anyVendorDeps: true
   identity:
     mayDependOn: [identity-domain, identity-ports, identity-app, identity-adapters]
@@ -96,7 +97,7 @@ deps:
   identity-app:
     mayDependOn: [identity-domain, identity-ports, tasks, scheduling, execution, audit, platform]
   identity-adapters:
-    mayDependOn: [identity-domain, identity-ports, identity-app]
+    mayDependOn: [identity-domain, identity-ports, identity-app, api-contract]
     anyVendorDeps: true
   platform:
     mayDependOn: [platform-domain, platform-ports, platform-app, platform-adapters]
@@ -105,7 +106,7 @@ deps:
   platform-app:
     mayDependOn: [platform-domain, platform-ports, tasks, scheduling, execution, audit, identity]
   platform-adapters:
-    mayDependOn: [platform-domain, platform-ports, platform-app]
+    mayDependOn: [platform-domain, platform-ports, platform-app, api-contract]
     anyVendorDeps: true
   shared-config:
     anyVendorDeps: true
@@ -114,6 +115,8 @@ deps:
   shared-database:
     anyVendorDeps: true
   shared-httpserver:
+    anyVendorDeps: true
+  api-contract:
     anyVendorDeps: true
   cmd:
     anyProjectDeps: true

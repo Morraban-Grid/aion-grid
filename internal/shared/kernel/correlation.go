@@ -5,15 +5,27 @@ import (
 	"log/slog"
 )
 
-// The correlation fields of §14, in the order they are logged.
+// The correlation fields of §14 and the request identifier of the API, in the order they are logged.
 const (
-	fieldTraceID  correlationKey = "trace_id"
-	fieldSpanID   correlationKey = "span_id"
-	fieldTaskID   correlationKey = "task_id"
-	fieldWorkerID correlationKey = "worker_id"
+	fieldRequestID correlationKey = "request_id"
+	fieldTraceID   correlationKey = "trace_id"
+	fieldSpanID    correlationKey = "span_id"
+	fieldTaskID    correlationKey = "task_id"
+	fieldWorkerID  correlationKey = "worker_id"
 )
 
 type correlationKey string
+
+// WithRequestID returns a context that carries the request identifier.
+func WithRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, fieldRequestID, id)
+}
+
+// RequestID returns the request identifier of the context, or "" if it has none.
+func RequestID(ctx context.Context) string {
+	id, _ := ctx.Value(fieldRequestID).(string)
+	return id
+}
 
 // WithTraceID returns a context that carries the trace ID.
 func WithTraceID(ctx context.Context, id string) context.Context {
@@ -38,7 +50,7 @@ func WithWorkerID(ctx context.Context, id string) context.Context {
 // CorrelationFields returns the correlation fields present in the context.
 func CorrelationFields(ctx context.Context) []slog.Attr {
 	var attrs []slog.Attr
-	for _, key := range []correlationKey{fieldTraceID, fieldSpanID, fieldTaskID, fieldWorkerID} {
+	for _, key := range []correlationKey{fieldRequestID, fieldTraceID, fieldSpanID, fieldTaskID, fieldWorkerID} {
 		if value, ok := ctx.Value(key).(string); ok && value != "" {
 			attrs = append(attrs, slog.String(string(key), value))
 		}
