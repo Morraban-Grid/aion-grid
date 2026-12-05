@@ -77,5 +77,24 @@ class CoverageGateTest(unittest.TestCase):
             self.assertIn("below the required 80%", result.stdout)
 
 
+class GeneratedCodeTest(unittest.TestCase):
+    def test_ac_008_08_stale_generated_code(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("make check-generate", workflow)
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "repo"
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            current = make("check-generate", copy)
+            self.assertEqual(current.returncode, 0, current.stdout + current.stderr)
+            queries = copy / "db/queries/tasks.sql"
+            queries.write_text(
+                queries.read_text(encoding="utf-8")
+                + "\n-- name: CountTasks :one\nselect count(*) from tasks;\n",
+                encoding="utf-8",
+            )
+            stale = make("check-generate", copy)
+            self.assertNotEqual(stale.returncode, 0, stale.stdout + stale.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
