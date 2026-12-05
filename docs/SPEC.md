@@ -227,7 +227,7 @@ Database `aion` (Hydra uses database `hydra`). All IDs are `uuid` (v7, generated
 
 | Table | Key columns | Indexes / notes |
 |---|---|---|
-| `tasks` | id, type, priority, status, payload jsonb, process_at, timeout_seconds, max_retries, attempt_count, result jsonb, result_refs jsonb, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at | `(status, created_at)`, `(type, created_at)`, unique `(client_id, idempotency_key)` where key not null |
+| `tasks` | id, type, priority, status, payload jsonb, process_at, timeout_seconds, max_retries, attempt_count, result jsonb, result_refs jsonb, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at | `(status, created_at)`, `(type, created_at)`; the idempotency key is not unique here (ADR-0080) |
 | `idempotency_keys` | client_id, key, body_hash, task_id, expires_at | PK `(client_id, key)`; expires after 24 h |
 | `executions` | id, task_id, attempt_number, worker_id, started_at, finished_at, outcome, error | `(task_id, attempt_number)` |
 | `outbox_events` | id, task_id, kind, created_at, published_at | partial index on `published_at IS NULL` |

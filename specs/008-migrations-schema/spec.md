@@ -1,6 +1,6 @@
 # 008 — Migrations, sqlc setup and initial schema
 
-Status: Planned
+Status: In progress
 Phase: 1 · Requirements: FR-004, FR-035, NFR-007, NFR-010 · ADRs: ADR-0032, ADR-0033, ADR-0080, ADR-0081
 
 ## Context and goal
@@ -63,14 +63,14 @@ Out of scope:
 
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-008-01 | §7.2, §9 | to be defined in `plan.md` |
-| AC-008-02 | §7.2 | to be defined in `plan.md` |
-| AC-008-03 | §7.2 | to be defined in `plan.md` |
-| AC-008-04 | §9, §6.2 | to be defined in `plan.md` |
-| AC-008-05 | FR-004 | to be defined in `plan.md` |
-| AC-008-06 | FR-035 | to be defined in `plan.md` |
-| AC-008-07 | NFR-007 | to be defined in `plan.md` |
-| AC-008-08 | NFR-010 | to be defined in `plan.md` |
+| AC-008-01 | §7.2, §9 | `TestAC_008_01_Up`, `TestGetTaskReadsTheSchema` |
+| AC-008-02 | §7.2 | `TestAC_008_02_UpTwice` |
+| AC-008-03 | §7.2 | `TestAC_008_03_DownStatusUp`, `TestMigrationFailureLeavesNothing` |
+| AC-008-04 | §9, §6.2 | `TestAC_008_04_AllowedValues` |
+| AC-008-05 | FR-004 | `TestAC_008_05_IdempotencyKeys` |
+| AC-008-06 | FR-035 | `TestAC_008_06_DeleteTask` |
+| AC-008-07 | NFR-007 | `TestAC_008_07_Failures` |
+| AC-008-08 | NFR-010 | `test_ac_008_08_stale_generated_code` |
 
 ## Open questions
 

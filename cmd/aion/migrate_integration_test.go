@@ -49,8 +49,8 @@ func createdTables(t *testing.T, url string) []string {
 	return names
 }
 
-// migrate runs `aion migrate <action>`, requires success and returns the log messages.
-func migrate(t *testing.T, url, action string) []map[string]any {
+// runMigrate runs `aion migrate <action>`, requires success and returns the log messages.
+func runMigrate(t *testing.T, url, action string) []map[string]any {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	values := lookup(map[string]string{"AION_DATABASE_URL": url})
@@ -93,22 +93,22 @@ func TestAC_008_01_Up(t *testing.T) {
 // AC-008-02
 func TestAC_008_02_UpTwice(t *testing.T) {
 	url := emptyDatabase(t)
-	assert.Contains(t, messages(migrate(t, url, "up")), "migration applied")
-	assert.Equal(t, []string{"schema is up to date"}, messages(migrate(t, url, "up")))
+	assert.Contains(t, messages(runMigrate(t, url, "up")), "migration applied")
+	assert.Equal(t, []string{"schema is up to date"}, messages(runMigrate(t, url, "up")))
 	assert.Equal(t, tables, createdTables(t, url))
 }
 
 // AC-008-03
 func TestAC_008_03_DownStatusUp(t *testing.T) {
 	url := emptyDatabase(t)
-	migrate(t, url, "up")
-	assert.Equal(t, "applied", migrate(t, url, "status")[0]["state"])
+	runMigrate(t, url, "up")
+	assert.Equal(t, "applied", runMigrate(t, url, "status")[0]["state"])
 
-	assert.Equal(t, []string{"migration reverted"}, messages(migrate(t, url, "down")))
+	assert.Equal(t, []string{"migration reverted"}, messages(runMigrate(t, url, "down")))
 	assert.Empty(t, createdTables(t, url))
-	assert.Equal(t, "pending", migrate(t, url, "status")[0]["state"])
-	assert.Equal(t, []string{"no migration to revert"}, messages(migrate(t, url, "down")))
+	assert.Equal(t, "pending", runMigrate(t, url, "status")[0]["state"])
+	assert.Equal(t, []string{"no migration to revert"}, messages(runMigrate(t, url, "down")))
 
-	migrate(t, url, "up")
+	runMigrate(t, url, "up")
 	assert.Equal(t, tables, createdTables(t, url))
 }

@@ -9,6 +9,7 @@ excludeFiles:
   - "^.*_test\\.go$"
 
 components:
+  db-migrations: { in: db/migrations }
   tasks: { in: internal/tasks }
   tasks-domain: { in: internal/tasks/domain/** }
   tasks-ports: { in: internal/tasks/ports/** }

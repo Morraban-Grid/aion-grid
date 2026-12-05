@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration
+.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
+SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
@@ -55,3 +56,12 @@ coverage: ## Require 80% coverage of the domain and app packages
 
 test-integration: ## Run the integration tests (needs Docker)
 	go test -tags=integration ./...
+
+migrate: build ## Apply the migrations to the local database
+	@sh deploy/compose/run.sh migrate up
+
+generate: ## Generate the query code from db/
+	$(SQLC) generate
+
+check-generate: ## Fail if the generated code is out of date
+	$(SQLC) diff

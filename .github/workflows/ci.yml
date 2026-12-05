@@ -19,6 +19,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: make lint-go
+      - run: make check-generate
 
   lint-arch:
     runs-on: ubuntu-24.04

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs one role against the local dependencies. Use it through `make run ROLE=<role>`.
+# Runs aion against the local dependencies. Use it through `make run` or `make migrate`.
 set -eu
 
 [ -f .env ] || { echo "run: .env not found, run make dev-deps first" >&2; exit 1; }

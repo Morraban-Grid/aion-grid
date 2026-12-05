@@ -1,4 +1,4 @@
-// Command aion is the single binary that runs every Aion-Grid role.
+// Command aion is the single binary that runs every Aion-Grid role and its migrations.
 package main
 
 import (
@@ -29,6 +29,7 @@ var defaultAddresses = map[string]string{
 }
 
 const usage = `usage: aion <role>
+       aion migrate up|down|status
 
 roles:
   api         HTTP API
@@ -44,13 +45,19 @@ func main() {
 	os.Exit(run(ctx, os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr))
 }
 
-// run executes a role until ctx is done and returns the exit code.
+// run executes a command until it ends or ctx is done, and returns the exit code.
 func run(ctx context.Context, args []string, lookup func(string) (string, bool), stdout, stderr io.Writer) int {
-	if len(args) != 1 || defaultAddresses[args[0]] == "" {
+	var err error
+	switch {
+	case isMigration(args):
+		err = migrate(ctx, args[1], lookup, stdout)
+	case len(args) == 1 && defaultAddresses[args[0]] != "":
+		err = serve(ctx, args[0], lookup, stdout)
+	default:
 		_, _ = fmt.Fprint(stderr, usage)
 		return 2
 	}
-	if err := serve(ctx, args[0], lookup, stdout); err != nil {
+	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "aion %s: %v\n", args[0], err)
 		return 1
 	}
