@@ -96,5 +96,22 @@ class GeneratedCodeTest(unittest.TestCase):
             self.assertNotEqual(stale.returncode, 0, stale.stdout + stale.stderr)
 
 
+class ContractCodeTest(unittest.TestCase):
+    def test_ac_009_01_stale_contract_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "repo"
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            contract = copy / "api/openapi.yaml"
+            text = contract.read_text(encoding="utf-8")
+            anchor = "  schemas:\n"
+            self.assertIn(anchor, text)
+            contract.write_text(
+                text.replace(anchor, anchor + "    Added:\n      type: object\n", 1), encoding="utf-8"
+            )
+            stale = make("check-generate", copy)
+            self.assertNotEqual(stale.returncode, 0, stale.stdout + stale.stderr)
+            self.assertIn("Added", stale.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

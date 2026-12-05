@@ -6,17 +6,23 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/database"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/httpserver"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/observability"
 )
 
@@ -88,9 +94,13 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
 	}
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
+	handler := module.Handler()
+	if role == "api" {
+		handler = apiHandler(logger, handler)
+	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
-	err = httpserver.Serve(ctx, listener, module.Handler(), settings.ShutdownGrace, func() {
+	err = httpserver.Serve(ctx, listener, handler, settings.ShutdownGrace, func() {
 		module.Stopping()
 		logger.Info("stopping")
 	})
@@ -99,4 +109,12 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("stopped")
 	return nil
+}
+
+// apiHandler serves the REST contract router, with the health endpoints of the platform module.
+func apiHandler(logger *slog.Logger, health http.Handler) http.Handler {
+	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
+	router.GET("/healthz", gin.WrapH(health))
+	router.GET("/readyz", gin.WrapH(health))
+	return router
 }

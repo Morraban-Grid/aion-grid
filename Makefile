@@ -4,6 +4,7 @@
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+OAPI := go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0 --config api/oapi-codegen.yaml
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
@@ -60,8 +61,12 @@ test-integration: ## Run the integration tests (needs Docker)
 migrate: build ## Apply the migrations to the local database
 	@sh deploy/compose/run.sh migrate up
 
-generate: ## Generate the query code from db/
+generate: ## Generate the code from db/ and api/
 	$(SQLC) generate
+	$(OAPI) -o internal/shared/api/openapi.gen.go api/openapi.yaml
 
 check-generate: ## Fail if the generated code is out of date
 	$(SQLC) diff
+	@mkdir -p bin
+	$(OAPI) -o bin/openapi.gen.tmp api/openapi.yaml
+	diff -u internal/shared/api/openapi.gen.go bin/openapi.gen.tmp
