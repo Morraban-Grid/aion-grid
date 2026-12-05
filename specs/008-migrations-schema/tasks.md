@@ -6,7 +6,7 @@
 - [x] T4 Add sqlc, the first query, `make generate`, `make check-generate`, `make migrate` and the CI step
 - [x] T5 Update README and `docs/SPEC.md`
 - [x] T6 Run all checks and migrate the local database
-- [ ] T7 Check CI
-- [ ] T8 Update the traceability table and spec status
+- [x] T7 Check CI
+- [x] T8 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.

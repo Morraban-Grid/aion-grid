@@ -1,6 +1,6 @@
 # 008 — Migrations, sqlc setup and initial schema
 
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-004, FR-035, NFR-007, NFR-010 · ADRs: ADR-0032, ADR-0033, ADR-0080, ADR-0081
 
 ## Context and goal
