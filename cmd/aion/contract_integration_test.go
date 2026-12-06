@@ -72,7 +72,12 @@ func schemathesis(t *testing.T, address string) (int, string) {
 // AC-011-09
 func TestAC_011_09_Contract(t *testing.T) {
 	t.Run("the api role follows the contract", func(t *testing.T) {
-		base, _, _ := migratedAPI(t)
+		base, pool, _ := migratedAPI(t)
+		status, body := submit(t, base, chaosTask, "")
+		require.Equal(t, 202, status, body)
+		_, err := pool.Exec(context.Background(), `insert into executions (id, task_id, attempt_number, worker_id,
+			started_at) values (gen_random_uuid(), $1, 1, gen_random_uuid(), now())`, decode(t, body).ID)
+		require.NoError(t, err)
 
 		exit, report := schemathesis(t, strings.TrimPrefix(base, "http://"))
 		t.Log(report)
