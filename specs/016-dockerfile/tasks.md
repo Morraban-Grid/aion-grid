@@ -1,6 +1,6 @@
 # 016 — Tasks
 
-- [ ] T1 Write failing tests for AC-016-01 to AC-016-09
+- [x] T1 Write failing tests for AC-016-01 to AC-016-09
 - [ ] T2 Add the Dockerfile, `.dockerignore` and `make images`
 - [ ] T3 Add the job `image` (build and Trivy scan) to the CI workflow
 - [ ] T4 Update README and run all checks locally, scan the image with Trivy
