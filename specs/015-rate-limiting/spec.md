@@ -1,5 +1,5 @@
 # 015 — Rate limiting
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-046 · ADRs: ADR-0077, ADR-0082, ADR-0097
 
 ## Context and goal

@@ -5,7 +5,7 @@
 - [x] T3 Add the Redis token bucket and the HTTP middleware
 - [x] T4 Wire the limit in `cmd/aion`; update the contract, README and generated code
 - [x] T5 Run all checks and try the limit by hand against the real Redis
-- [ ] T6 Check CI
-- [ ] T7 Update the traceability table and spec status
+- [x] T6 Check CI
+- [x] T7 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.
