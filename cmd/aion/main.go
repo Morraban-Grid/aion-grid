@@ -19,6 +19,7 @@ import (
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
@@ -97,7 +98,18 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 
 	// Built before listening, so that a wrong default stops the start.
 	var taskModule *tasks.Module
+	var identityModule *identity.Module
 	if role == "api" {
+		auth, err := config.LoadAuth(lookup)
+		if err != nil {
+			return err
+		}
+		identityModule, err = identity.New(
+			identity.Settings{Issuer: auth.Issuer, JWKSURL: auth.JWKSURL, Audience: auth.Audience},
+			identity.Dependencies{Clock: kernel.SystemClock{}, Logger: logger})
+		if err != nil {
+			return err
+		}
 		clock, ids := kernel.SystemClock{}, kernel.UUIDv7Generator{}
 		repository := taskspg.NewRepository(pool)
 		taskModule, err = tasks.New(tasks.Settings{
@@ -128,7 +140,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
 	handler := module.Handler()
 	if role == "api" {
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()}, taskModule.Middleware())
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()},
+			identityModule.Middleware(tasks.Scopes()), taskModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/app"
@@ -34,8 +35,6 @@ const (
 	// bodyAllowance is what a body may hold besides the payload (ADR-0090).
 	bodyAllowance = 16 * 1024
 	maxKeyLength  = 255
-	// anonymous is the client of every task until spec 014 (ADR-0089).
-	anonymous = "anonymous"
 )
 
 // Middleware runs before the generated server.
@@ -45,6 +44,12 @@ type Middleware = gin.HandlerFunc
 // unknown fields and would not tell the wrong ones apart. Other requests pass.
 func (h *Handler) ReadSubmission(c *gin.Context) {
 	if c.Request.Method != http.MethodPost || c.FullPath() != submitPath {
+		return
+	}
+	// The authentication of the identity module runs before this; without it nothing is stored.
+	principal, authenticated := identity.PrincipalFrom(c.Request.Context())
+	if !authenticated {
+		api.WriteError(c, kernel.NewError(kernel.KindUnauthenticated, "The access token is missing or not valid."))
 		return
 	}
 	key, err := readKey(c.Request.Header.Values(keyHeader))
@@ -79,7 +84,7 @@ func (h *Handler) ReadSubmission(c *gin.Context) {
 		api.WriteError(c, kernel.InvalidInput("the task is not valid", fields...))
 		return
 	}
-	command.ClientID, command.Key = anonymous, key
+	command.ClientID, command.Key = principal.ClientID, key
 	if command.BodyHash, err = hash(body); err != nil {
 		api.WriteError(c, err)
 		return

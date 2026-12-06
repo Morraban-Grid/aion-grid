@@ -14,8 +14,8 @@ paths:
     get:
       operationId: getTask
       summary: Read one task.
-      # Open until token verification is added (ADR-0093).
-      security: []
+      security:
+        - bearerAuth: [tasks:read]
       parameters:
         - $ref: "#/components/parameters/TaskId"
       responses:
@@ -30,6 +30,12 @@ paths:
                 $ref: "#/components/schemas/Task"
         "404":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
         default:
           $ref: "#/components/responses/Problem"
   /tasks/{id}/executions:
@@ -37,8 +43,8 @@ paths:
       operationId: listTaskExecutions
       summary: List the attempts of a task, from the first to the last.
       description: All of them in one page (ADR-0094).
-      # Open until token verification is added (ADR-0093).
-      security: []
+      security:
+        - bearerAuth: [tasks:read]
       parameters:
         - $ref: "#/components/parameters/TaskId"
       responses:
@@ -53,14 +59,20 @@ paths:
                 $ref: "#/components/schemas/ExecutionPage"
         "404":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
         default:
           $ref: "#/components/responses/Problem"
   /tasks:
     get:
       operationId: listTasks
       summary: List tasks, newest first.
-      # Open until token verification is added (ADR-0093).
-      security: []
+      security:
+        - bearerAuth: [tasks:read]
       parameters:
         - name: status
           in: query
@@ -103,6 +115,12 @@ paths:
                 $ref: "#/components/schemas/TaskPage"
         "422":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
         default:
           $ref: "#/components/responses/Problem"
     post:
@@ -111,8 +129,8 @@ paths:
       description: >-
         The payload has to fit the schema of its type. A key used again within 24 hours with the
         same data answers with the original task (ADR-0089, ADR-0090).
-      # Open until token verification is added (ADR-0089).
-      security: []
+      security:
+        - bearerAuth: [tasks:write]
       parameters:
         - name: Idempotency-Key
           in: header
@@ -154,6 +172,12 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
         default:
           $ref: "#/components/responses/Problem"
   /task-types:
@@ -161,8 +185,8 @@ paths:
       operationId: listTaskTypes
       summary: List the task types and their payload schemas.
       description: Every type is returned in one page (ADR-0087).
-      # Open until token verification is added (ADR-0086).
-      security: []
+      security:
+        - bearerAuth: [tasks:read]
       responses:
         "200":
           description: The task types.
@@ -173,6 +197,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TaskTypePage"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
         default:
           $ref: "#/components/responses/Problem"
 components:
@@ -204,7 +234,49 @@ components:
       schema:
         type: string
         minLength: 1
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        The access token of an OAuth2 client of Ory Hydra (client credentials), asked for the
+        audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
+        submits tasks.
   responses:
+    Unauthenticated:
+      description: The access token is missing or not valid.
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: The token does not have the scope that the operation needs.
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: The keys to verify tokens cannot be had at the moment (ADR-0096).
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     Problem:
       description: Every error, as RFC 9457 Problem Details.
       headers:
