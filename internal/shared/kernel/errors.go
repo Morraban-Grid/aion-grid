@@ -14,6 +14,7 @@ const (
 	KindConflict        Kind = "conflict"
 	KindRateLimited     Kind = "rate_limited"
 	KindContentTooLarge Kind = "content_too_large" // ADR-0090
+	KindUnavailable     Kind = "unavailable"       // ADR-0096
 	KindInternal        Kind = "internal"
 )
 
@@ -66,3 +67,10 @@ func KindOf(err error) Kind {
 	}
 	return KindInternal
 }
+
+// Reason is a short cause of an error, such as why a token was refused. It is for logs and never
+// reaches a client.
+type Reason string
+
+// Error returns the reason.
+func (r Reason) Error() string { return string(r) }

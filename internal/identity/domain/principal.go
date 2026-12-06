@@ -1,0 +1,61 @@
+package domain
+
+import (
+	"context"
+	"slices"
+
+	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
+)
+
+// The scopes of machine clients (FR-036).
+const (
+	ScopeTasksRead  = "tasks:read"
+	ScopeTasksWrite = "tasks:write"
+)
+
+// Principal is who made a request: the client of a verified token and what it may do.
+type Principal struct {
+	ClientID string
+	Scopes   []string
+}
+
+// HasScope reports whether the principal was granted the scope.
+func (p Principal) HasScope(scope string) bool { return slices.Contains(p.Scopes, scope) }
+
+// Requirement is the scope that an HTTP route needs. Path is the route pattern, as in `/tasks/:id`.
+type Requirement struct {
+	Method string
+	Path   string
+	Scope  string
+}
+
+// Reason tells why a token was refused. It is for logs and never reaches a client.
+type Reason = kernel.Reason
+
+// The reasons.
+const (
+	ReasonMissing     Reason = "missing"
+	ReasonMalformed   Reason = "malformed"
+	ReasonExpired     Reason = "expired"
+	ReasonNotYetValid Reason = "not_yet_valid"
+	ReasonSignature   Reason = "signature"
+	ReasonIssuer      Reason = "issuer"
+	ReasonAudience    Reason = "audience"
+	ReasonClaims      Reason = "claims"
+	ReasonKey         Reason = "key"
+	ReasonKeys        Reason = "keys"
+	ReasonScope       Reason = "scope"
+)
+
+type principalKey struct{}
+
+// WithPrincipal returns a context that carries the principal of a request.
+func WithPrincipal(ctx context.Context, principal Principal) context.Context {
+	return context.WithValue(ctx, principalKey{}, principal)
+}
+
+// PrincipalFrom returns the principal of a request, if it was authenticated.
+func PrincipalFrom(ctx context.Context) (Principal, bool) {
+	principal, ok := ctx.Value(principalKey{}).(Principal)
+	return principal, ok
+}
