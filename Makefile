@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build test lint lint-go lint-arch dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
+.PHONY: help setup build images test lint lint-go lint-arch images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
@@ -17,6 +17,10 @@ setup: ## Activate the Git hooks (once per clone)
 build: ## Compile every package and create bin/aion
 	go build ./...
 	go build -o bin/aion ./cmd/aion
+
+images: ## Build the container image aion-grid/aion:dev (needs Docker)
+	@command -v docker >/dev/null || { echo "Docker is needed to build the image"; exit 1; }
+	docker build -f deploy/docker/aion.Dockerfile -t aion-grid/aion:dev .
 
 test: ## Run the Go tests and the repository checks
 	go test ./...

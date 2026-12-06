@@ -1,5 +1,5 @@
 # 016 — Dockerfile for `aion` and image scan in CI
-Status: Draft
+Status: In progress
 Phase: 1 · Requirements: NFR-008 · ADRs: ADR-0052, ADR-0073, ADR-0098
 
 ## Context and goal
@@ -66,15 +66,15 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-016-01 | NFR-008 | (to be named in the implementation) |
-| AC-016-02 | NFR-008 | (to be named in the implementation) |
-| AC-016-03 | NFR-008 | (to be named in the implementation) |
-| AC-016-04 | NFR-008 | (to be named in the implementation) |
-| AC-016-05 | NFR-008 | (to be named in the implementation) |
-| AC-016-06 | NFR-008 | (to be named in the implementation) |
-| AC-016-07 | NFR-008 | (to be named in the implementation) |
-| AC-016-08 | NFR-008 | (to be named in the implementation) |
-| AC-016-09 | NFR-008 | (to be named in the implementation) |
+| AC-016-01 | NFR-008 | `TestAC_016_01_Image` |
+| AC-016-02 | NFR-008 | `TestAC_016_02_Usage` |
+| AC-016-03 | NFR-008 | `TestAC_016_03_ReadOnlyWithoutCapabilities` |
+| AC-016-04 | NFR-008 | `TestAC_016_04_Sigterm` |
+| AC-016-05 | NFR-008 | `TestAC_016_05_MigrateInImage` |
+| AC-016-06 | NFR-008 | `TestAC_016_06_OnlyTheBinary`, `test_dockerignore_sends_only_the_build_inputs` |
+| AC-016-07 | NFR-008 | `test_ac_016_07_pinned` |
+| AC-016-08 | NFR-008 | `test_ac_016_08_ci_job`, the job `image` |
+| AC-016-09 | NFR-008 | `TestAC_016_09_MakeImages` |
 
 ## Open questions
 - None.

@@ -66,7 +66,7 @@ None.
 
 ## Dependencies added (exact versions, license)
 
-No Go dependency. Build images, pinned by digest and updated by hand (ADR-0073):
+No new Go dependency. `github.com/moby/moby/api` v1.56.1 (Apache-2.0, already in the graph through testcontainers) becomes direct, only for the test that sets the host configuration of a container. Build images, pinned by digest and updated by hand (ADR-0073):
 `golang:1.27.4-alpine` (BSD-3-Clause) and `gcr.io/distroless/static-debian13:nonroot`
 (Apache-2.0). CI tools: `aquasecurity/trivy-action` v0.36.0 and Trivy v0.70.0 (Apache-2.0).
 All free and open source.
