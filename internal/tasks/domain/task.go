@@ -84,7 +84,7 @@ func (p NewTaskParams) check() []kernel.FieldError {
 	if strings.TrimSpace(p.ClientID) == "" {
 		wrong("client_id", "is required")
 	}
-	if !p.Priority.valid() {
+	if !p.Priority.Valid() {
 		wrong("priority", "must be critical, high, default or low")
 	}
 	if !wholeSeconds(p.Timeout) {

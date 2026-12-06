@@ -10,7 +10,101 @@ servers:
   - url: /api/v1
 # Each endpoint is added by the spec that builds it.
 paths:
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      summary: Read one task.
+      # Open until token verification is added (ADR-0093).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      responses:
+        "200":
+          description: The task.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /tasks/{id}/executions:
+    get:
+      operationId: listTaskExecutions
+      summary: List the attempts of a task, from the first to the last.
+      description: All of them in one page (ADR-0094).
+      # Open until token verification is added (ADR-0093).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      responses:
+        "200":
+          description: The executions.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutionPage"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /tasks:
+    get:
+      operationId: listTasks
+      summary: List tasks, newest first.
+      # Open until token verification is added (ADR-0093).
+      security: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/Status"
+        - name: type
+          in: query
+          schema:
+            type: string
+            minLength: 1
+        - name: priority
+          in: query
+          schema:
+            $ref: "#/components/schemas/Priority"
+        - name: created_from
+          in: query
+          description: Only tasks created at or after this time.
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - name: created_to
+          in: query
+          description: Only tasks created before this time.
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of tasks.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskPage"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
     post:
       operationId: submitTask
       summary: Submit a task.
@@ -88,6 +182,12 @@ components:
       schema:
         type: string
   parameters:
+    TaskId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     Limit:
       name: limit
       in: query
@@ -103,6 +203,7 @@ components:
       description: The `next_cursor` of the previous page.
       schema:
         type: string
+        minLength: 1
   responses:
     Problem:
       description: Every error, as RFC 9457 Problem Details.
@@ -114,6 +215,153 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - type
+        - status
+        - priority
+        - payload
+        - process_at
+        - timeout_seconds
+        - max_retries
+        - attempt_count
+        - result
+        - result_refs
+        - last_error
+        - client_id
+        - trace_id
+        - created_at
+        - updated_at
+        - finished_at
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        status:
+          $ref: "#/components/schemas/Status"
+        priority:
+          $ref: "#/components/schemas/Priority"
+        payload:
+          type: object
+          description: Exactly as it was submitted, with its numbers unchanged.
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+        process_at:
+          type: [string, "null"]
+          format: date-time
+        timeout_seconds:
+          type: integer
+        max_retries:
+          type: integer
+        attempt_count:
+          type: integer
+        result:
+          description: JSON of at most 64 KiB, or null.
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+        result_refs:
+          type: [array, "null"]
+          items:
+            type: string
+        last_error:
+          type: [string, "null"]
+        client_id:
+          type: string
+        trace_id:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+    TaskSummary:
+      type: object
+      required:
+        - id
+        - type
+        - status
+        - priority
+        - attempt_count
+        - last_error
+        - process_at
+        - created_at
+        - updated_at
+        - finished_at
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        status:
+          $ref: "#/components/schemas/Status"
+        priority:
+          $ref: "#/components/schemas/Priority"
+        attempt_count:
+          type: integer
+        last_error:
+          type: [string, "null"]
+        process_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+    TaskPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/TaskSummary"
+    Execution:
+      type: object
+      required: [id, attempt_number, worker_id, started_at, finished_at, outcome, error]
+      properties:
+        id:
+          type: string
+        attempt_number:
+          type: integer
+        worker_id:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+        outcome:
+          type: [string, "null"]
+          enum: [succeeded, retryable_error, permanent_error, timeout, cancelled, lost, requeued, null]
+        error:
+          type: [string, "null"]
+    ExecutionPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Execution"
     SubmitTask:
       type: object
       additionalProperties: false

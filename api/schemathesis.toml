@@ -3,3 +3,8 @@
 include-name = "POST /tasks"
 # The defaults of the check, plus 422.
 checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+# A cursor is only valid when this API made it, which the contract cannot say (ADR-0092).
+[[operations]]
+include-name = "GET /tasks"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]

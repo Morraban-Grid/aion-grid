@@ -83,7 +83,8 @@ deps:
     deepScan: false # ADR-0088
     mayDependOn: [execution-domain, execution-ports, tasks, scheduling, audit, identity, platform]
   execution-adapters:
-    mayDependOn: [execution-domain, execution-ports, execution-app, api-contract]
+    # Itself: the postgres adapter imports its generated code.
+    mayDependOn: [execution-adapters, execution-domain, execution-ports, execution-app, api-contract, shared-database]
     anyVendorDeps: true
   audit:
     mayDependOn: [audit-domain, audit-ports, audit-app, audit-adapters]
