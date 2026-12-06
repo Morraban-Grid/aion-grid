@@ -1,5 +1,5 @@
 # 013 — Query tasks
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-006, FR-007, FR-008, NFR-007 · ADRs: ADR-0025, ADR-0082, ADR-0092, ADR-0093, ADR-0094
 
 ## Context and goal
