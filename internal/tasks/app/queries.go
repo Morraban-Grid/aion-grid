@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
@@ -120,8 +121,9 @@ func (r ListRequest) filter() (ports.TaskFilter, error) {
 		filter.Priority = &priority
 	}
 	if r.Type != nil {
-		if *r.Type == "" {
-			wrong("type", "must not be empty")
+		// PostgreSQL cannot compare with a NUL character or with bytes that are not UTF-8.
+		if *r.Type == "" || !utf8.ValidString(*r.Type) || strings.ContainsRune(*r.Type, 0) {
+			wrong("type", "must be a non-empty text without NUL characters")
 		}
 		filter.Type = r.Type
 	}

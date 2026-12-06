@@ -89,6 +89,8 @@ func TestAC_013_06_InvalidQuery(t *testing.T) {
 		"empty status":  {app.ListRequest{Status: text("")}, []string{"status"}},
 		"priority":      {app.ListRequest{Priority: text("urgent")}, []string{"priority"}},
 		"empty type":    {app.ListRequest{Type: text("")}, []string{"type"}},
+		"NUL in type":   {app.ListRequest{Type: text("a\x00b")}, []string{"type"}},
+		"bad UTF-8":     {app.ListRequest{Type: text("a\xffb")}, []string{"type"}},
 		"from":          {app.ListRequest{CreatedFrom: text("yesterday")}, []string{"created_from"}},
 		"to":            {app.ListRequest{CreatedTo: text("2026-13-01T00:00:00Z")}, []string{"created_to"}},
 		"limit zero":    {app.ListRequest{Limit: &zero}, []string{"limit"}},

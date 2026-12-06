@@ -211,6 +211,26 @@ func TestAC_013_05_Filters(t *testing.T) {
 	assert.Equal(t, 422, status, body)
 }
 
+// No query turns into an internal error, whatever the text of the filters.
+func TestExtremeQueries(t *testing.T) {
+	base, _, _ := migratedAPI(t)
+	for _, query := range []string{
+		"type=%00", "type=%C3%98%00%0Dr", "type=%FF", "type=%ED%A0%80", "status=%00", "priority=%00",
+		"created_from=%00", "created_to=0000-01-01T00:00:00Z", "created_from=9999-12-31T23:59:59.999999999-23:59",
+		"created_from=1761-08-20T23:15:10Z&limit=2", "limit=%00", "limit=99999999999999999999", "cursor=%00",
+		"cursor=" + url.QueryEscape("MDAwMC0wMS0wMVQwMDowMDowMFp8MDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAw"),
+	} {
+		status, body := fetch(t, base, "/api/v1/tasks?"+query)
+		assert.Less(t, status, 500, "%s: %s", query, body)
+	}
+	for _, path := range []string{"/%00", "/%FF", "/0000", "/" + uuid.NewV7().String() + "%00"} {
+		status, body := fetch(t, base, "/api/v1/tasks"+path)
+		assert.Less(t, status, 500, "%s: %s", path, body)
+		status, body = fetch(t, base, "/api/v1/tasks"+path+"/executions")
+		assert.Less(t, status, 500, "%s: %s", path, body)
+	}
+}
+
 // AC-013-08
 func TestAC_013_08_Executions(t *testing.T) {
 	base, pool, _ := migratedAPI(t)
