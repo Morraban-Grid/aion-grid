@@ -87,7 +87,7 @@ func (p NewTaskParams) check() []kernel.FieldError {
 	if !p.Priority.valid() {
 		wrong("priority", "must be critical, high, default or low")
 	}
-	if p.Timeout <= 0 || p.Timeout%time.Second != 0 {
+	if !wholeSeconds(p.Timeout) {
 		wrong("timeout_seconds", "must be a positive number of whole seconds")
 	}
 	if p.MaxRetries < 0 {

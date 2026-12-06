@@ -57,14 +57,17 @@ commit messages and reject commits that contain secrets.
 ## Running a role
 
 With the local dependencies running, `make run ROLE=api` starts a role. The roles are `api`
-(port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one only answers
-`/healthz` and `/readyz` for now. Stop it with Ctrl+C.
+(port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one answers
+`/healthz` and `/readyz`; `api` also serves the REST API. Stop it with Ctrl+C.
 
 ## API
 
 The contract of the REST API is `api/openapi.yaml`; the endpoints are added to it as they are
 built. Errors are RFC 9457 Problem Details and every response of `aion api` carries
 `X-Request-ID`.
+
+`GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads. It needs no
+token until authentication is added (ADR-0086).
 
 ## Database
 

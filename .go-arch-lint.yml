@@ -59,6 +59,7 @@ deps:
   tasks-ports:
     mayDependOn: [tasks-domain]
   tasks-app:
+    deepScan: false # ADR-0088
     mayDependOn: [tasks-domain, tasks-ports, scheduling, execution, audit, identity, platform]
   tasks-adapters:
     mayDependOn: [tasks-domain, tasks-ports, tasks-app, api-contract]
@@ -68,6 +69,7 @@ deps:
   scheduling-ports:
     mayDependOn: [scheduling-domain]
   scheduling-app:
+    deepScan: false # ADR-0088
     mayDependOn: [scheduling-domain, scheduling-ports, tasks, execution, audit, identity, platform]
   scheduling-adapters:
     mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, api-contract]
@@ -77,6 +79,7 @@ deps:
   execution-ports:
     mayDependOn: [execution-domain]
   execution-app:
+    deepScan: false # ADR-0088
     mayDependOn: [execution-domain, execution-ports, tasks, scheduling, audit, identity, platform]
   execution-adapters:
     mayDependOn: [execution-domain, execution-ports, execution-app, api-contract]
@@ -86,6 +89,7 @@ deps:
   audit-ports:
     mayDependOn: [audit-domain]
   audit-app:
+    deepScan: false # ADR-0088
     mayDependOn: [audit-domain, audit-ports, tasks, scheduling, execution, identity, platform]
   audit-adapters:
     mayDependOn: [audit-domain, audit-ports, audit-app, api-contract]
@@ -95,6 +99,7 @@ deps:
   identity-ports:
     mayDependOn: [identity-domain]
   identity-app:
+    deepScan: false # ADR-0088
     mayDependOn: [identity-domain, identity-ports, tasks, scheduling, execution, audit, platform]
   identity-adapters:
     mayDependOn: [identity-domain, identity-ports, identity-app, api-contract]
@@ -104,6 +109,7 @@ deps:
   platform-ports:
     mayDependOn: [platform-domain]
   platform-app:
+    deepScan: false # ADR-0088
     mayDependOn: [platform-domain, platform-ports, tasks, scheduling, execution, audit, identity]
   platform-adapters:
     mayDependOn: [platform-domain, platform-ports, platform-app, api-contract]

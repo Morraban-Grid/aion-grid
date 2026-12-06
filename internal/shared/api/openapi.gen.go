@@ -4,10 +4,56 @@
 package api
 
 import (
+	"bytes"
+	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/oapi-codegen/runtime"
 )
+
+// Defines values for Priority.
+const (
+	Critical Priority = "critical"
+	Default  Priority = "default"
+	High     Priority = "high"
+	Low      Priority = "low"
+)
+
+// Valid indicates whether the value is a known member of the Priority enum.
+func (e Priority) Valid() bool {
+	switch e {
+	case Critical:
+		return true
+	case Default:
+		return true
+	case High:
+		return true
+	case Low:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskTypeRuntime.
+const (
+	Go     TaskTypeRuntime = "go"
+	Python TaskTypeRuntime = "python"
+)
+
+// Valid indicates whether the value is a known member of the TaskTypeRuntime enum.
+func (e TaskTypeRuntime) Valid() bool {
+	switch e {
+	case Go:
+		return true
+	case Python:
+		return true
+	default:
+		return false
+	}
+}
 
 // FieldError defines model for FieldError.
 type FieldError struct {
@@ -20,6 +66,9 @@ type Page struct {
 	// NextCursor Null on the last page.
 	NextCursor *string `json:"next_cursor"`
 }
+
+// Priority defines model for Priority.
+type Priority string
 
 // Problem defines model for Problem.
 type Problem struct {
@@ -36,6 +85,30 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// TaskType defines model for TaskType.
+type TaskType struct {
+	DefaultMaxRetries     int             `json:"default_max_retries"`
+	DefaultPriority       Priority        `json:"default_priority"`
+	DefaultTimeoutSeconds int             `json:"default_timeout_seconds"`
+	MaxTimeoutSeconds     int             `json:"max_timeout_seconds"`
+	Name                  string          `json:"name"`
+	Runtime               TaskTypeRuntime `json:"runtime"`
+
+	// Schema JSON Schema (draft 2020-12) of the payload.
+	Schema map[string]any `json:"schema"`
+}
+
+// TaskTypeRuntime defines model for TaskType.Runtime.
+type TaskTypeRuntime string
+
+// TaskTypePage defines model for TaskTypePage.
+type TaskTypePage struct {
+	Items []TaskType `json:"items"`
+
+	// NextCursor Null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
 // Cursor defines model for Cursor.
 type Cursor = string
 
@@ -44,6 +117,9 @@ type Limit = int
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListTaskTypes List the task types and their payload schemas.
+	// (GET /task-types)
+	ListTaskTypes(c *gin.Context)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -54,6 +130,19 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// ListTaskTypes operation middleware
+func (siw *ServerInterfaceWrapper) ListTaskTypes(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListTaskTypes(c)
+}
 
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
@@ -69,7 +158,20 @@ func RegisterHandlers(router gin.IRouter, si ServerInterface) {
 
 // RegisterHandlersWithOptions creates http.Handler with additional options
 func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options GinServerOptions) {
+	errorHandler := options.ErrorHandler
+	if errorHandler == nil {
+		errorHandler = func(c *gin.Context, err error, statusCode int) {
+			c.JSON(statusCode, gin.H{"msg": err.Error()})
+		}
+	}
 
+	wrapper := ServerInterfaceWrapper{
+		Handler:            si,
+		HandlerMiddlewares: options.Middlewares,
+		ErrorHandler:       errorHandler,
+	}
+
+	router.GET(options.BaseURL+"/task-types", wrapper.ListTaskTypes)
 }
 
 type ProblemResponseHeaders struct {
@@ -81,8 +183,75 @@ type ProblemApplicationProblemPlusJSONResponse struct {
 	Headers ProblemResponseHeaders
 }
 
+type ListTaskTypesRequestObject struct {
+}
+
+type ListTaskTypesResponseObject interface {
+	VisitListTaskTypesResponse(w http.ResponseWriter) error
+}
+
+type ListTaskTypes200ResponseHeaders struct {
+	XRequestID *string
+}
+
+type ListTaskTypes200JSONResponse struct {
+	Body    TaskTypePage
+	Headers ListTaskTypes200ResponseHeaders
+}
+
+func (response ListTaskTypes200JSONResponse) VisitListTaskTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaskTypesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ListTaskTypesdefaultApplicationProblemPlusJSONResponse) VisitListTaskTypesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListTaskTypes List the task types and their payload schemas.
+	// (GET /task-types)
+	ListTaskTypes(ctx context.Context, request ListTaskTypesRequestObject) (ListTaskTypesResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -143,4 +312,28 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictGinServerOptions
+}
+
+// ListTaskTypes operation middleware
+func (sh *strictHandler) ListTaskTypes(ctx *gin.Context) {
+	var request ListTaskTypesRequestObject
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListTaskTypes(ctx, request.(ListTaskTypesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTaskTypes")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListTaskTypesResponseObject); ok {
+		if err := validResponse.VisitListTaskTypesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
