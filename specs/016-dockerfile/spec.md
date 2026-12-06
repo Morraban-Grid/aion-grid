@@ -1,5 +1,5 @@
 # 016 — Dockerfile for `aion` and image scan in CI
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: NFR-008 · ADRs: ADR-0052, ADR-0073, ADR-0098
 
 ## Context and goal
