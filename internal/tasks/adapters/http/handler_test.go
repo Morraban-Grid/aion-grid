@@ -1,26 +1,16 @@
 package httpadapter_test
 
 import (
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
-	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
-	"github.com/Morraban-Grid/aion-grid/internal/tasks"
 )
 
 // AC-011-01
 func TestAC_011_01_ListTaskTypes(t *testing.T) {
-	module, err := tasks.New(tasks.Settings{DefaultTimeout: 300_000_000_000, DefaultMaxRetries: 5})
-	require.NoError(t, err)
-	router := api.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), kernel.UUIDv7Generator{})
-	api.Register(router, module.HTTP())
+	router, _ := newAPI(t)
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/task-types", nil))

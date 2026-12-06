@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,8 +41,13 @@ func schemathesis(t *testing.T, address string) (int, string) {
 				HostFilePath:      "../../api/openapi.yaml",
 				ContainerFilePath: "/tmp/openapi.yaml",
 				FileMode:          0o644,
+			}, {
+				HostFilePath:      "../../api/schemathesis.toml",
+				ContainerFilePath: "/tmp/schemathesis.toml",
+				FileMode:          0o644,
 			}},
 			Cmd: []string{
+				"--config-file", "/tmp/schemathesis.toml",
 				"run", "/tmp/openapi.yaml",
 				"--url", "http://" + testcontainers.HostInternal + ":" + portText + "/api/v1",
 				"--checks", "all",
@@ -66,16 +72,9 @@ func schemathesis(t *testing.T, address string) (int, string) {
 // AC-011-09
 func TestAC_011_09_Contract(t *testing.T) {
 	t.Run("the api role follows the contract", func(t *testing.T) {
-		ctx, cancel := context.WithCancel(context.Background())
-		var stdout, stderr syncBuffer
-		code := make(chan int, 1)
-		go func() { code <- run(ctx, []string{"api"}, lookup(settings(nil)), &stdout, &stderr) }()
-		defer func() {
-			cancel()
-			assert.Equal(t, 0, <-code, stderr.String())
-		}()
+		base, _, _ := migratedAPI(t)
 
-		exit, report := schemathesis(t, address(t, &stdout))
+		exit, report := schemathesis(t, strings.TrimPrefix(base, "http://"))
 		t.Log(report)
 		assert.Equal(t, 0, exit)
 		assert.Regexp(t, `Tested: [1-9]`, report, "no operation was tested")
