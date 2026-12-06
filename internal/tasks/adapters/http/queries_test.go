@@ -54,7 +54,7 @@ func queryAPI(t *testing.T, reader *fakeReader, executions fakeExecutions) http.
 		tasks.Dependencies{Reader: reader, Executions: executions, Clock: kernel.SystemClock{}, IDs: kernel.UUIDv7Generator{}, Logger: logger})
 	require.NoError(t, err)
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
-	api.Register(router, module.HTTP(), module.Middleware())
+	api.Register(router, module.HTTP(), asClient, module.Middleware())
 	return router
 }
 

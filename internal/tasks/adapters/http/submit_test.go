@@ -11,10 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
@@ -51,6 +53,12 @@ func (m *memory) WithinTransaction(ctx context.Context, fn func(context.Context)
 
 const maxPayload = 1024
 
+// asClient does what the authentication of the identity module does for a valid token.
+func asClient(c *gin.Context) {
+	principal := identity.Principal{ClientID: "unit-client", Scopes: []string{identity.ScopeTasksRead, identity.ScopeTasksWrite}}
+	c.Request = c.Request.WithContext(identity.WithPrincipal(c.Request.Context(), principal))
+}
+
 func newAPI(t *testing.T) (http.Handler, *memory) {
 	t.Helper()
 	store := &memory{keys: map[string]tasks.KeyRecord{}}
@@ -66,7 +74,7 @@ func newAPI(t *testing.T) (http.Handler, *memory) {
 		})
 	require.NoError(t, err)
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
-	api.Register(router, module.HTTP(), module.Middleware())
+	api.Register(router, module.HTTP(), asClient, module.Middleware())
 	return router, store
 }
 
@@ -121,7 +129,7 @@ func TestSubmitAccepted(t *testing.T) {
 	require.Len(t, store.tasks, 1)
 	task := store.tasks[0]
 	assert.Equal(t, got.id, task.ID.String())
-	assert.Equal(t, "anonymous", task.ClientID)
+	assert.Equal(t, "unit-client", task.ClientID)
 	assert.EqualValues(t, "high", task.Priority)
 	assert.Equal(t, time.Date(2027, 1, 2, 8, 4, 5, 0, time.UTC), *task.ProcessAt)
 	assert.Equal(t, time.Minute, task.Timeout)
@@ -222,4 +230,37 @@ func TestAC_012_10_BadKey(t *testing.T) {
 	for _, key := range []string{"k", strings.Repeat("k", 255), "!~"} {
 		assert.Equal(t, http.StatusAccepted, post(t, handler, valid, "Idempotency-Key", key).status, key)
 	}
+}
+
+// AC-014-01: without the principal of the authentication, nothing is submitted.
+func TestSubmissionNeedsAClient(t *testing.T) {
+	store := &memory{keys: map[string]tasks.KeyRecord{}}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	module, err := tasks.New(
+		tasks.Settings{DefaultTimeout: time.Minute, DefaultMaxRetries: 1, MaxPayload: maxPayload, IdempotencyTTL: time.Hour},
+		tasks.Dependencies{Tasks: store, Outbox: store, Transactor: store, Audit: store,
+			Clock: kernel.SystemClock{}, IDs: kernel.UUIDv7Generator{}, Logger: logger})
+	require.NoError(t, err)
+	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
+	api.Register(router, module.HTTP(), module.Middleware())
+
+	got := post(t, router, `{"type":"chaos.run","payload":{}}`)
+	assert.Equal(t, http.StatusUnauthorized, got.status)
+	assert.Equal(t, "unauthenticated", got.kind)
+	assert.Empty(t, store.tasks)
+}
+
+// AC-014-10: every route of the module has its scope.
+func TestScopesOfTheRoutes(t *testing.T) {
+	got := map[string]string{}
+	for _, requirement := range tasks.Scopes() {
+		got[requirement.Method+" "+requirement.Path] = requirement.Scope
+	}
+	assert.Equal(t, map[string]string{
+		"POST /api/v1/tasks":               "tasks:write",
+		"GET /api/v1/tasks":                "tasks:read",
+		"GET /api/v1/tasks/:id":            "tasks:read",
+		"GET /api/v1/tasks/:id/executions": "tasks:read",
+		"GET /api/v1/task-types":           "tasks:read",
+	}, got)
 }

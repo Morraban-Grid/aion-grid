@@ -5,8 +5,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
 	"net/url"
 	"slices"
 	"testing"
@@ -40,13 +38,8 @@ func seed(t *testing.T, pool *pgxpool.Pool, task seeded) {
 
 func fetch(t *testing.T, base, path string) (int, string) {
 	t.Helper()
-	client := http.Client{Timeout: 30 * time.Second}
-	response, err := client.Get(base + path)
-	require.NoError(t, err)
-	defer func() { _ = response.Body.Close() }()
-	body, err := io.ReadAll(response.Body)
-	require.NoError(t, err)
-	return response.StatusCode, string(body)
+	status, body, _ := getAs(t, base, path, "Bearer "+fullToken(t))
+	return status, body
 }
 
 type listed struct {
@@ -91,7 +84,7 @@ func TestAC_013_01_GetTask(t *testing.T) {
 	assert.Equal(t, map[string]any{"sleep_ms": float64(5)}, task["payload"])
 	assert.EqualValues(t, 90, task["timeout_seconds"])
 	assert.EqualValues(t, 5, task["max_retries"])
-	assert.Equal(t, "anonymous", task["client_id"])
+	assert.Equal(t, testClient, task["client_id"])
 	assert.Nil(t, task["result"])
 	assert.Nil(t, task["finished_at"])
 	assert.NotContains(t, body, "key")
