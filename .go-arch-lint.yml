@@ -55,7 +55,7 @@ commonComponents:
 # A component without an entry may only use the standard library and the shared kernel.
 deps:
   tasks:
-    mayDependOn: [tasks-domain, tasks-ports, tasks-app, tasks-adapters]
+    mayDependOn: [tasks-domain, tasks-ports, tasks-app, tasks-adapters, identity]
   tasks-ports:
     mayDependOn: [tasks-domain]
   tasks-app:
@@ -63,7 +63,7 @@ deps:
     mayDependOn: [tasks-domain, tasks-ports, scheduling, execution, audit, identity, platform]
   tasks-adapters:
     # Itself: the postgres adapter imports its generated code.
-    mayDependOn: [tasks-adapters, tasks-domain, tasks-ports, tasks-app, api-contract, shared-database]
+    mayDependOn: [tasks-adapters, tasks-domain, tasks-ports, tasks-app, api-contract, shared-database, identity]
     anyVendorDeps: true
   scheduling:
     mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters]
@@ -105,6 +105,7 @@ deps:
     deepScan: false # ADR-0088
     mayDependOn: [identity-domain, identity-ports, tasks, scheduling, execution, audit, platform]
   identity-adapters:
+    # Itself: the adapters of identity import each other's package paths only through the module.
     mayDependOn: [identity-domain, identity-ports, identity-app, api-contract]
     anyVendorDeps: true
   platform:

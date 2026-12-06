@@ -66,21 +66,45 @@ The contract of the REST API is `api/openapi.yaml`; the endpoints are added to i
 built. Errors are RFC 9457 Problem Details and every response of `aion api` carries
 `X-Request-ID`.
 
-`GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads. It needs no
-token until authentication is added (ADR-0086).
+Every endpoint under `/api/v1` needs an access token of Ory Hydra in `Authorization: Bearer
+<token>`, except what is said otherwise; `/healthz` and `/readyz` are public. The token has to be
+a JWT for the audience `aion-api` with the scope `tasks:read` (read tasks and task types) or
+`tasks:write` (submit tasks). A missing or wrong token gives 401, a missing scope gives 403 and
+Hydra not answering gives 503 (ADR-0095, ADR-0096).
+
+`GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads.
 
 `GET /api/v1/tasks/{id}`, `GET /api/v1/tasks` (filters `status`, `type`, `priority`, `created_from`,
-`created_to`; pages with `limit` and `cursor`) and `GET /api/v1/tasks/{id}/executions` read tasks. They
-need no token yet either (ADR-0093).
+`created_to`; pages with `limit` and `cursor`) and `GET /api/v1/tasks/{id}/executions` read tasks.
+Every client sees every task (ADR-0093).
 
-`POST /api/v1/tasks` submits a task (run `make migrate` first). It needs no token yet and every
-task belongs to the client `anonymous` (ADR-0089). Nothing runs tasks yet, so they stay `pending`.
+`POST /api/v1/tasks` submits a task (run `make migrate` first); it belongs to the client of the
+token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so they stay `pending`.
+
+### Getting a token
+
+With `make dev-deps` running, register a client once (Hydra's admin API is on port 4445) and ask
+for a token with the audience:
+
+```sh
+docker compose --env-file .env -f deploy/compose/docker-compose.yml exec hydra \
+  hydra create oauth2-client --endpoint http://127.0.0.1:4445 --name my-client \
+  --grant-type client_credentials --scope "tasks:read tasks:write" --audience aion-api \
+  --token-endpoint-auth-method client_secret_post
+
+curl -s http://127.0.0.1:4444/oauth2/token -d grant_type=client_credentials \
+  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write" -d audience=aion-api
+```
 
 ```sh
 curl -i http://127.0.0.1:8080/api/v1/tasks \
-  -H 'Content-Type: application/json' -H 'Idempotency-Key: example-1' \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'Idempotency-Key: example-1' \
   -d '{"type":"chaos.run","payload":{"sleep_ms":100}}'
 ```
+
+The API reads the keys of Hydra from `AION_AUTH_JWKS_URL` when the first token arrives and again,
+at most every 10 seconds, when a token names an unknown key. `AION_AUTH_ISSUER` has to be the
+`iss` that Hydra writes in its tokens.
 
 ## Database
 

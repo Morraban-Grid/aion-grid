@@ -26,6 +26,7 @@ const schemathesisImage = "schemathesis/schemathesis:4.35.0" +
 // and the report.
 func schemathesis(t *testing.T, address string) (int, string) {
 	t.Helper()
+	token := fullToken(t)
 	_, portText, err := net.SplitHostPort(address)
 	require.NoError(t, err)
 	port, err := strconv.Atoi(portText)
@@ -51,6 +52,7 @@ func schemathesis(t *testing.T, address string) (int, string) {
 				"run", "/tmp/openapi.yaml",
 				"--url", "http://" + testcontainers.HostInternal + ":" + portText + "/api/v1",
 				"--checks", "all",
+				"--header", "Authorization: Bearer " + token,
 			},
 			WaitingFor: wait.ForExit(),
 		},

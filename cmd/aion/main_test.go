@@ -61,9 +61,12 @@ func address(t *testing.T, output *syncBuffer) string {
 // settings point to dependencies that are not there, which must not stop a start.
 func settings(overrides map[string]string) map[string]string {
 	values := map[string]string{
-		"AION_HTTP_ADDR":    "127.0.0.1:0",
-		"AION_DATABASE_URL": "postgres://aion:s3cr3t-db@127.0.0.1:1/aion?sslmode=disable",
-		"AION_REDIS_URL":    "redis://:s3cr3t-redis@127.0.0.1:1/0",
+		"AION_HTTP_ADDR":     "127.0.0.1:0",
+		"AION_DATABASE_URL":  "postgres://aion:s3cr3t-db@127.0.0.1:1/aion?sslmode=disable",
+		"AION_REDIS_URL":     "redis://:s3cr3t-redis@127.0.0.1:1/0",
+		"AION_AUTH_ISSUER":   testIssuerName,
+		"AION_AUTH_JWKS_URL": sharedIssuer().server.URL,
+		"AION_AUTH_AUDIENCE": testAudience,
 	}
 	for name, value := range overrides {
 		values[name] = value

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	httpadapter "github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/http"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/jsonschema"
@@ -91,6 +92,9 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 	queries := app.NewQueries(dependencies.Reader, dependencies.Executions)
 	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, settings.MaxPayload)}, nil
 }
+
+// Scopes tells the scope that each route of the module needs.
+func Scopes() []identity.Requirement { return httpadapter.Scopes() }
 
 // HTTP returns the handler of the task endpoints.
 func (m *Module) HTTP() *HTTPHandler { return m.handler }

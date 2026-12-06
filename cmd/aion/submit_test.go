@@ -29,9 +29,18 @@ func startAPI(t *testing.T, values map[string]string) (string, *syncBuffer) {
 // submit posts a task and returns the status code and the body.
 func submit(t *testing.T, base, body, key string) (int, string) {
 	t.Helper()
+	return submitAs(t, base, "Bearer "+fullToken(t), body, key)
+}
+
+// submitAs posts a task with the given Authorization header, which may be empty.
+func submitAs(t *testing.T, base, authorization, body, key string) (int, string) {
+	t.Helper()
 	request, err := http.NewRequest(http.MethodPost, base+"/api/v1/tasks", strings.NewReader(body))
 	require.NoError(t, err)
 	request.Header.Set("Content-Type", "application/json")
+	if authorization != "" {
+		request.Header.Set("Authorization", authorization)
+	}
 	if key != "" {
 		request.Header.Set("Idempotency-Key", key)
 	}

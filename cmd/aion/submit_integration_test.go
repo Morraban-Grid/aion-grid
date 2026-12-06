@@ -80,7 +80,7 @@ func TestAC_012_01_Submit(t *testing.T) {
 		client_id, idempotency_key, timeout_seconds, max_retries, attempt_count from tasks where id = $1`,
 		got.ID).Scan(&row.kind, &row.priority, &row.state, &row.payload, &row.client, &row.key,
 		&row.timeout, &row.retries, &row.attempts))
-	assert.Equal(t, []string{"chaos.run", "default", "pending", `{"sleep_ms": 1}`, "anonymous", "key-1"},
+	assert.Equal(t, []string{"chaos.run", "default", "pending", `{"sleep_ms": 1}`, testClient, "key-1"},
 		[]string{row.kind, row.priority, row.state, row.payload, row.client, row.key})
 	assert.Equal(t, []int{300, 5, 0}, []int{row.timeout, row.retries, row.attempts})
 
@@ -90,7 +90,7 @@ func TestAC_012_01_Submit(t *testing.T) {
 	assert.Equal(t, "enqueue", event)
 	require.NoError(t, pool.QueryRow(context.Background(), `select concat_ws(' ', entity, action,
 		coalesce(from_state, '-'), to_state, actor) from audit_log where entity_id = $1`, got.ID).Scan(&entry))
-	assert.Equal(t, "task submit - pending anonymous", entry)
+	assert.Equal(t, "task submit - pending "+testClient, entry)
 	require.NotNil(t, logs.entry("task submitted"))
 	assert.Equal(t, got.ID, logs.entry("task submitted")["task_id"])
 }
