@@ -6,7 +6,7 @@
 - [x] T4 Add the contract test
 - [x] T5 Update the docs
 - [x] T6 Run all checks and try the endpoint
-- [ ] T7 Check CI
-- [ ] T8 Update the traceability table and spec status
+- [x] T7 Check CI
+- [x] T8 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.

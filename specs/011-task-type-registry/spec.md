@@ -1,5 +1,5 @@
 # 011 — Task type registry
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-002, FR-003, FR-010, FR-011, NFR-007 · ADRs: ADR-0059, ADR-0086, ADR-0087, ADR-0088
 
 ## Context and goal
