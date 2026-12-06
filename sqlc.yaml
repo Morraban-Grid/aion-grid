@@ -3,11 +3,22 @@ version: "2"
 sql:
   - engine: postgresql
     schema: db/migrations
-    queries: db/queries
+    queries: db/queries/tasks.sql
     gen:
       go:
         package: sqlcgen
         out: internal/tasks/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        overrides:
+          - db_type: uuid
+            go_type: { import: uuid, type: UUID }
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/audit.sql
+    gen:
+      go:
+        package: sqlcgen
+        out: internal/audit/adapters/postgres/sqlcgen
         sql_package: pgx/v5
         overrides:
           - db_type: uuid

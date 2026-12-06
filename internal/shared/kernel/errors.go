@@ -13,6 +13,7 @@ const (
 	KindNotFound        Kind = "not_found"
 	KindConflict        Kind = "conflict"
 	KindRateLimited     Kind = "rate_limited"
+	KindContentTooLarge Kind = "content_too_large" // ADR-0090
 	KindInternal        Kind = "internal"
 )
 

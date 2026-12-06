@@ -69,6 +69,15 @@ built. Errors are RFC 9457 Problem Details and every response of `aion api` carr
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads. It needs no
 token until authentication is added (ADR-0086).
 
+`POST /api/v1/tasks` submits a task (run `make migrate` first). It needs no token yet and every
+task belongs to the client `anonymous` (ADR-0089). Nothing runs tasks yet, so they stay `pending`.
+
+```sh
+curl -i http://127.0.0.1:8080/api/v1/tasks \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: example-1' \
+  -d '{"type":"chaos.run","payload":{"sleep_ms":100}}'
+```
+
 ## Database
 
 With the local dependencies running, `make migrate` creates or updates the tables. `bin/aion
