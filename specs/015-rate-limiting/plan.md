@@ -109,7 +109,7 @@ integration suite (the same helper as the other integration tests).
 ## Risks and rollback
 
 - Clock: the script uses the Redis `TIME`, so replicas with different clocks agree.
-- Redis down: the API stays up without a limit (ADR-0097); it is logged on every request.
+- Redis slow or down: a request waits at most 200 ms for the limiter, then passes. The API stays up without a limit (ADR-0097); it is logged on every request.
 - A wrong Lua script would limit nothing or everything; the bucket tests cover empty, refill,
   burst cap and key expiry.
 - Rollback: remove the middleware from `cmd/aion`; the keys expire by themselves.

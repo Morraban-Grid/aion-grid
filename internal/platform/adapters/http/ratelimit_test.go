@@ -69,7 +69,7 @@ func TestHeadersOfAnAllowedRequest(t *testing.T) {
 	assert.Equal(t, "4", recorder.Header().Get("RateLimit-Remaining"))
 	assert.Equal(t, "3", recorder.Header().Get("RateLimit-Reset"), "rounded up to whole seconds")
 	assert.Empty(t, recorder.Header().Get("Retry-After"))
-	assert.Equal(t, []string{"client-a"}, store.taken)
+	assert.Equal(t, []string{"aion:ratelimit:client-a"}, store.taken)
 }
 
 // AC-015-02

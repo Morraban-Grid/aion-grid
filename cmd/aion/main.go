@@ -140,8 +140,11 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
 	handler := module.Handler()
 	if role == "api" {
+		limit := platform.RateLimit(
+			platform.RateLimitSettings{Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst},
+			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf})
 		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()},
-			identityModule.Middleware(tasks.Scopes()), taskModule.Middleware())
+			identityModule.Middleware(tasks.Scopes()), limit, taskModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -154,6 +157,12 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("stopped")
 	return nil
+}
+
+// clientOf tells which client made an authenticated request.
+func clientOf(ctx context.Context) (string, bool) {
+	principal, ok := identity.PrincipalFrom(ctx)
+	return principal.ClientID, ok
 }
 
 // apiServer joins the operations of the modules into the generated server interface.

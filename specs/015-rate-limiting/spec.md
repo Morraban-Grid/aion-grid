@@ -1,5 +1,5 @@
 # 015 — Rate limiting
-Status: Draft
+Status: In progress
 Phase: 1 · Requirements: FR-046 · ADRs: ADR-0077, ADR-0082, ADR-0097
 
 ## Context and goal
@@ -65,16 +65,16 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-015-01 | FR-046 | (to be named in the implementation) |
-| AC-015-02 | FR-046 | (to be named in the implementation) |
-| AC-015-03 | FR-046 | (to be named in the implementation) |
-| AC-015-04 | FR-046 | (to be named in the implementation) |
-| AC-015-05 | FR-046 | (to be named in the implementation) |
-| AC-015-06 | FR-046 | (to be named in the implementation) |
-| AC-015-07 | FR-046 | (to be named in the implementation) |
-| AC-015-08 | FR-046 | (to be named in the implementation) |
-| AC-015-09 | FR-046 | (to be named in the implementation) |
-| AC-015-10 | FR-046 | (to be named in the implementation) |
+| AC-015-01 | FR-046 | `TestAC_015_01_Headers`, `TestHeadersOfAnAllowedRequest`, `TestTheBurstIsAllowedAndThenRefused` |
+| AC-015-02 | FR-046 | `TestAC_015_02_OverTheLimit`, `TestARefusedRequest`, `TestRetryAfterIsAtLeastOneSecond` |
+| AC-015-03 | FR-046 | `TestAC_015_03_Refill`, `TestTheBucketRefillsAtTheRateAndNeverBeyondTheBurst`, `TestTheKeyExpires` |
+| AC-015-04 | FR-046 | `TestAC_015_04_ClientsAreSeparate`, `TestEachKeyHasItsOwnBucket` |
+| AC-015-05 | FR-046 | `TestAC_015_05_SharedBetweenInstances`, `TestConcurrentCallsNeverTakeMoreThanTheBurst` |
+| AC-015-06 | FR-046 | `TestAC_015_06_RedisDown`, `TestAllowFailsOpen`, `TestAllowGivesUpWaiting`, `TestStoreDownLetsTheRequestPass`, `TestAnUnreachableRedisIsAnError` |
+| AC-015-07 | FR-046 | `TestAC_015_07_NoTokensForRefusedRequests`, `TestRequestWithoutAClientIsNotCounted` |
+| AC-015-08 | FR-046 | `TestAC_015_08_BeforeTheBody` |
+| AC-015-09 | FR-046 | `TestAC_015_09_Settings` |
+| AC-015-10 | FR-046 | `TestAC_015_10_ContractDeclares429`, `TestAC_011_09_Contract` |
 
 ## Open questions
 - None.

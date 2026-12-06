@@ -81,6 +81,15 @@ Every client sees every task (ADR-0093).
 `POST /api/v1/tasks` submits a task (run `make migrate` first); it belongs to the client of the
 token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so they stay `pending`.
 
+### Rate limit
+
+Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a
+burst (default `50:100`: 50 per second, up to 100 at once). Answers carry `RateLimit-Limit` (the
+burst), `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the bucket is full). Over the
+limit the answer is 429 with `Retry-After` in seconds (ADR-0097). The count is kept in Redis, so
+all replicas share it; when Redis cannot be reached requests are accepted and a warning is logged.
+`/healthz` and `/readyz` have no limit.
+
 ### Getting a token
 
 With `make dev-deps` running, register a client once (Hydra's admin API is on port 4445) and ask
