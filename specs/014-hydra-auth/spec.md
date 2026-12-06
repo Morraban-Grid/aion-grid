@@ -1,5 +1,5 @@
 # 014 — Hydra token verification
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-036, NFR-007 · ADRs: ADR-0089, ADR-0093, ADR-0095, ADR-0096
 
 ## Context and goal

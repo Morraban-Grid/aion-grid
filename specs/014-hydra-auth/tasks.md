@@ -6,7 +6,7 @@
 - [x] T4 Add the middleware, the settings and the scopes of the task routes
 - [x] T5 Update the contract, the contract test, architecture rules, README and `.env.example`
 - [x] T6 Run all checks and try a real token against Hydra
-- [ ] T7 Check CI
-- [ ] T8 Update the traceability table and spec status
+- [x] T7 Check CI
+- [x] T8 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.
