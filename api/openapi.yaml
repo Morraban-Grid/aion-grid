@@ -9,7 +9,26 @@ info:
 servers:
   - url: /api/v1
 # Each endpoint is added by the spec that builds it.
-paths: {}
+paths:
+  /task-types:
+    get:
+      operationId: listTaskTypes
+      summary: List the task types and their payload schemas.
+      description: Every type is returned in one page (ADR-0087).
+      # Open until token verification is added (ADR-0086).
+      security: []
+      responses:
+        "200":
+          description: The task types.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskTypePage"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -43,6 +62,50 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Priority:
+      type: string
+      enum: [critical, high, default, low]
+    TaskType:
+      type: object
+      required:
+        - name
+        - runtime
+        - schema
+        - default_priority
+        - default_timeout_seconds
+        - max_timeout_seconds
+        - default_max_retries
+      properties:
+        name:
+          type: string
+        runtime:
+          type: string
+          enum: [go, python]
+        schema:
+          type: object
+          description: JSON Schema (draft 2020-12) of the payload.
+        default_priority:
+          $ref: "#/components/schemas/Priority"
+        default_timeout_seconds:
+          type: integer
+          minimum: 1
+        max_timeout_seconds:
+          type: integer
+          minimum: 1
+        default_max_retries:
+          type: integer
+          minimum: 0
+          maximum: 100
+    TaskTypePage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/TaskType"
     Problem:
       type: object
       required: [type, title, status]

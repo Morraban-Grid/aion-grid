@@ -24,6 +24,7 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/shared/httpserver"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/observability"
+	"github.com/Morraban-Grid/aion-grid/internal/tasks"
 )
 
 // defaultAddresses lists the roles with their default AION_HTTP_ADDR (ADR-0079).
@@ -89,6 +90,18 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	defer func() { _ = broker.Close() }()
 
+	// Built before listening, so that a wrong default stops the start.
+	var taskModule *tasks.Module
+	if role == "api" {
+		taskModule, err = tasks.New(tasks.Settings{
+			DefaultTimeout:    settings.DefaultTimeout,
+			DefaultMaxRetries: settings.DefaultMaxRetries,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.HTTPAddr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
@@ -96,7 +109,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
 	handler := module.Handler()
 	if role == "api" {
-		handler = apiHandler(logger, handler)
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()})
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -111,10 +124,14 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	return nil
 }
 
-// apiHandler serves the REST contract router, with the health endpoints of the platform module.
-func apiHandler(logger *slog.Logger, health http.Handler) http.Handler {
+// apiServer joins the operations of the modules into the generated server interface.
+type apiServer struct{ *tasks.HTTPHandler }
+
+// apiHandler serves the REST contract, with the health endpoints of the platform module.
+func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface) http.Handler {
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
 	router.GET("/healthz", gin.WrapH(health))
 	router.GET("/readyz", gin.WrapH(health))
+	api.Register(router, server)
 	return router
 }

@@ -10,6 +10,8 @@
 | Load | k6 | NFR-001…003 | nightly / on demand |
 | Chaos | scripted (kill pods/containers, restart Redis) + assertions on DB | NFR-004, 005, 012 | nightly / on demand |
 
+- **Contract tests:** part of `make test-integration` (needs Docker). A pinned Schemathesis image checks
+  the running `aion api` against `api/openapi.yaml`.
 - **Coverage gate:** ≥ 80% on `internal/*/domain` and `internal/*/app` (P40). Generated code excluded. Python worker core ≥ 80%.
 - **Traceability:** every acceptance criterion has an ID `AC-<spec>-<n>` (e.g., `AC-014-02`). Tests reference it in their name or a comment (`// AC-014-02`). Each `spec.md` contains a table AC → test(s).
 - **Test data:** builders/factories per module; no shared mutable fixtures.
