@@ -5,18 +5,46 @@ package tasks
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	httpadapter "github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/http"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/jsonschema"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/app"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/domain"
+	"github.com/Morraban-Grid/aion-grid/internal/tasks/ports"
 )
 
-// Settings are the configured defaults of the task types.
+// The data and ports that the composition root and other modules see.
+type (
+	Snapshot       = domain.Snapshot
+	OutboxEvent    = domain.OutboxEvent
+	KeyRecord      = ports.KeyRecord
+	ExistingKey    = ports.ExistingKey
+	TaskRepository = ports.TaskRepository
+	OutboxWriter   = ports.OutboxWriter
+	Transactor     = ports.Transactor
+	Auditor        = app.Auditor
+)
+
+// Settings are the configured values of the module.
 type Settings struct {
 	DefaultTimeout    time.Duration
 	DefaultMaxRetries int
+	MaxPayload        int64 // bytes
+	IdempotencyTTL    time.Duration
+}
+
+// Dependencies are what the module needs from outside.
+type Dependencies struct {
+	Tasks      TaskRepository
+	Outbox     OutboxWriter
+	Transactor Transactor
+	Audit      Auditor
+	Clock      kernel.Clock
+	IDs        kernel.IDGenerator
+	Logger     *slog.Logger
 }
 
 // HTTPHandler serves the task operations of the REST API.
@@ -25,8 +53,9 @@ type HTTPHandler = httpadapter.Handler
 // Module is the wired tasks module.
 type Module struct{ handler *HTTPHandler }
 
-// New builds the task type registry. The error names the environment variable that is not allowed.
-func New(settings Settings) (*Module, error) {
+// New builds the task type registry and the use cases. The error names the environment variable
+// that is not allowed.
+func New(settings Settings, dependencies Dependencies) (*Module, error) {
 	chaos := domain.ChaosRun(settings.DefaultTimeout, settings.DefaultMaxRetries)
 	var errs []error
 	if d := settings.DefaultTimeout; d <= 0 || d%time.Second != 0 || d > chaos.MaxTimeout {
@@ -42,8 +71,22 @@ func New(settings Settings) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Module{handler: httpadapter.NewHandler(registry)}, nil
+	submitter := app.NewSubmitter(app.SubmitterConfig{
+		Registry:   registry,
+		Tasks:      dependencies.Tasks,
+		Outbox:     dependencies.Outbox,
+		Transactor: dependencies.Transactor,
+		Audit:      dependencies.Audit,
+		Clock:      dependencies.Clock,
+		IDs:        dependencies.IDs,
+		KeyTTL:     settings.IdempotencyTTL,
+		Logger:     dependencies.Logger,
+	})
+	return &Module{handler: httpadapter.NewHandler(registry, submitter, settings.MaxPayload)}, nil
 }
 
 // HTTP returns the handler of the task endpoints.
 func (m *Module) HTTP() *HTTPHandler { return m.handler }
+
+// Middleware returns what has to run before the generated server.
+func (m *Module) Middleware() httpadapter.Middleware { return m.handler.ReadSubmission }

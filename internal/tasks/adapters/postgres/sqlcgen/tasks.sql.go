@@ -8,8 +8,68 @@ package sqlcgen
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
 )
+
+const claimKey = `-- name: ClaimKey :execrows
+insert into idempotency_keys (client_id, key, body_hash, task_id, expires_at)
+values ($1, $2, $3, $4, $5)
+on conflict (client_id, key) do update
+set body_hash = excluded.body_hash, task_id = excluded.task_id, expires_at = excluded.expires_at
+where idempotency_keys.expires_at <= $6::timestamptz
+`
+
+type ClaimKeyParams struct {
+	ClientID  string
+	Key       string
+	BodyHash  string
+	TaskID    uuid.UUID
+	ExpiresAt pgtype.Timestamptz
+	Now       pgtype.Timestamptz
+}
+
+// Inserts the key, or takes over an expired one (ADR-0080). No row means that it is held.
+func (q *Queries) ClaimKey(ctx context.Context, arg ClaimKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimKey,
+		arg.ClientID,
+		arg.Key,
+		arg.BodyHash,
+		arg.TaskID,
+		arg.ExpiresAt,
+		arg.Now,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const findLiveKey = `-- name: FindLiveKey :one
+select k.body_hash, k.task_id, t.status
+from idempotency_keys k
+join tasks t on t.id = k.task_id
+where k.client_id = $1 and k.key = $2 and k.expires_at > $3::timestamptz
+`
+
+type FindLiveKeyParams struct {
+	ClientID string
+	Key      string
+	Now      pgtype.Timestamptz
+}
+
+type FindLiveKeyRow struct {
+	BodyHash string
+	TaskID   uuid.UUID
+	Status   string
+}
+
+func (q *Queries) FindLiveKey(ctx context.Context, arg FindLiveKeyParams) (FindLiveKeyRow, error) {
+	row := q.db.QueryRow(ctx, findLiveKey, arg.ClientID, arg.Key, arg.Now)
+	var i FindLiveKeyRow
+	err := row.Scan(&i.BodyHash, &i.TaskID, &i.Status)
+	return i, err
+}
 
 const getTask = `-- name: GetTask :one
 select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks where id = $1
@@ -39,4 +99,69 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 		&i.FinishedAt,
 	)
 	return i, err
+}
+
+const insertOutboxEvent = `-- name: InsertOutboxEvent :exec
+insert into outbox_events (id, task_id, kind, created_at) values ($1, $2, $3, $4)
+`
+
+type InsertOutboxEventParams struct {
+	ID        uuid.UUID
+	TaskID    uuid.UUID
+	Kind      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error {
+	_, err := q.db.Exec(ctx, insertOutboxEvent,
+		arg.ID,
+		arg.TaskID,
+		arg.Kind,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertTask = `-- name: InsertTask :exec
+insert into tasks (
+    id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count,
+    idempotency_key, client_id, trace_id, created_at, updated_at
+) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+`
+
+type InsertTaskParams struct {
+	ID             uuid.UUID
+	Type           string
+	Priority       string
+	Status         string
+	Payload        []byte
+	ProcessAt      pgtype.Timestamptz
+	TimeoutSeconds int32
+	MaxRetries     int32
+	AttemptCount   int32
+	IdempotencyKey pgtype.Text
+	ClientID       string
+	TraceID        pgtype.Text
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
+	_, err := q.db.Exec(ctx, insertTask,
+		arg.ID,
+		arg.Type,
+		arg.Priority,
+		arg.Status,
+		arg.Payload,
+		arg.ProcessAt,
+		arg.TimeoutSeconds,
+		arg.MaxRetries,
+		arg.AttemptCount,
+		arg.IdempotencyKey,
+		arg.ClientID,
+		arg.TraceID,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
 }

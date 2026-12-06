@@ -62,7 +62,8 @@ deps:
     deepScan: false # ADR-0088
     mayDependOn: [tasks-domain, tasks-ports, scheduling, execution, audit, identity, platform]
   tasks-adapters:
-    mayDependOn: [tasks-domain, tasks-ports, tasks-app, api-contract]
+    # Itself: the postgres adapter imports its generated code.
+    mayDependOn: [tasks-adapters, tasks-domain, tasks-ports, tasks-app, api-contract, shared-database]
     anyVendorDeps: true
   scheduling:
     mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters]
@@ -92,7 +93,8 @@ deps:
     deepScan: false # ADR-0088
     mayDependOn: [audit-domain, audit-ports, tasks, scheduling, execution, identity, platform]
   audit-adapters:
-    mayDependOn: [audit-domain, audit-ports, audit-app, api-contract]
+    # Itself: the postgres adapter imports its generated code.
+    mayDependOn: [audit-adapters, audit-domain, audit-ports, audit-app, api-contract, shared-database]
     anyVendorDeps: true
   identity:
     mayDependOn: [identity-domain, identity-ports, identity-app, identity-adapters]

@@ -32,6 +32,7 @@ var byKind = map[kernel.Kind]problemType{
 	kernel.KindConflict:        {http.StatusConflict, "conflict", "Conflict"},
 	kernel.KindInvalidInput:    {http.StatusUnprocessableEntity, "invalid_input", "Invalid input"},
 	kernel.KindRateLimited:     {http.StatusTooManyRequests, "rate_limited", "Too many requests"},
+	kernel.KindContentTooLarge: {http.StatusRequestEntityTooLarge, "content_too_large", "Content too large"},
 }
 
 const internalDetail = "An unexpected error happened."

@@ -15,6 +15,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/Morraban-Grid/aion-grid/internal/audit"
+	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
@@ -25,6 +27,7 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/observability"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
+	taskspg "github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/postgres"
 )
 
 // defaultAddresses lists the roles with their default AION_HTTP_ADDR (ADR-0079).
@@ -93,9 +96,21 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	// Built before listening, so that a wrong default stops the start.
 	var taskModule *tasks.Module
 	if role == "api" {
+		clock, ids := kernel.SystemClock{}, kernel.UUIDv7Generator{}
+		repository := taskspg.NewRepository(pool)
 		taskModule, err = tasks.New(tasks.Settings{
 			DefaultTimeout:    settings.DefaultTimeout,
 			DefaultMaxRetries: settings.DefaultMaxRetries,
+			MaxPayload:        settings.MaxPayload,
+			IdempotencyTTL:    settings.IdempotencyTTL,
+		}, tasks.Dependencies{
+			Tasks:      repository,
+			Outbox:     repository,
+			Transactor: repository,
+			Audit:      audit.New(auditpg.NewRepository(pool), clock, ids),
+			Clock:      clock,
+			IDs:        ids,
+			Logger:     logger,
 		})
 		if err != nil {
 			return err
@@ -109,7 +124,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
 	handler := module.Handler()
 	if role == "api" {
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()})
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()}, taskModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -128,10 +143,11 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 type apiServer struct{ *tasks.HTTPHandler }
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
-func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface) http.Handler {
+func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface,
+	middlewares ...gin.HandlerFunc) http.Handler {
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
 	router.GET("/healthz", gin.WrapH(health))
 	router.GET("/readyz", gin.WrapH(health))
-	api.Register(router, server)
+	api.Register(router, server, middlewares...)
 	return router
 }

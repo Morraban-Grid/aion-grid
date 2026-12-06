@@ -4,18 +4,49 @@ package httpadapter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks/app"
 )
 
 // Handler implements the task operations of the generated server interface.
-type Handler struct{ registry *app.Registry }
+type Handler struct {
+	registry   *app.Registry
+	submitter  *app.Submitter
+	maxPayload int64
+}
 
-// NewHandler returns the handler of the task endpoints.
-func NewHandler(registry *app.Registry) *Handler { return &Handler{registry: registry} }
+// NewHandler returns the handler of the task endpoints. maxPayload is in bytes.
+func NewHandler(registry *app.Registry, submitter *app.Submitter, maxPayload int64) *Handler {
+	return &Handler{registry: registry, submitter: submitter, maxPayload: maxPayload}
+}
+
+// SubmitTask answers POST /tasks with the command that ReadSubmission prepared.
+func (h *Handler) SubmitTask(ctx context.Context, _ api.SubmitTaskRequestObject) (api.SubmitTaskResponseObject, error) {
+	c, ok := ctx.(*gin.Context)
+	if !ok {
+		return nil, errors.New("submit task: no request context")
+	}
+	command, ok := c.MustGet(commandKey).(app.SubmitCommand)
+	if !ok {
+		return nil, errors.New("submit task: the request was not read")
+	}
+	submitted, err := h.submitter.Submit(c.Request.Context(), command)
+	if err != nil {
+		return nil, err
+	}
+	body := api.SubmittedTask{Id: submitted.ID.String(), Status: api.Status(submitted.Status)}
+	// The router sets X-Request-ID, so the header is left to it.
+	if submitted.Replayed {
+		return api.SubmitTask200JSONResponse{Body: body}, nil
+	}
+	return api.SubmitTask202JSONResponse{Body: body}, nil
+}
 
 // ListTaskTypes answers GET /task-types with every type in one page (ADR-0087).
 func (h *Handler) ListTaskTypes(context.Context, api.ListTaskTypesRequestObject) (api.ListTaskTypesResponseObject, error) {

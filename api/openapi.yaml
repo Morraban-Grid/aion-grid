@@ -10,6 +10,58 @@ servers:
   - url: /api/v1
 # Each endpoint is added by the spec that builds it.
 paths:
+  /tasks:
+    post:
+      operationId: submitTask
+      summary: Submit a task.
+      description: >-
+        The payload has to fit the schema of its type. A key used again within 24 hours with the
+        same data answers with the original task (ADR-0089, ADR-0090).
+      # Open until token verification is added (ADR-0089).
+      security: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+            pattern: "^[!-~]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitTask"
+      responses:
+        "200":
+          description: The task that the same key created before.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmittedTask"
+        "202":
+          description: The task was accepted.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmittedTask"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /task-types:
     get:
       operationId: listTaskTypes
@@ -62,6 +114,42 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    SubmitTask:
+      type: object
+      additionalProperties: false
+      required: [type, payload]
+      properties:
+        type:
+          type: string
+          description: A name from GET /task-types.
+        payload:
+          type: object
+          description: Has to fit the schema of the type.
+        priority:
+          $ref: "#/components/schemas/Priority"
+        process_at:
+          type: string
+          format: date-time
+          description: Do not run before this time.
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          description: Up to the maximum of the type.
+        max_retries:
+          type: integer
+          minimum: 0
+          maximum: 100
+    SubmittedTask:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: "#/components/schemas/Status"
+    Status:
+      type: string
+      enum: [pending, scheduled, queued, running, succeeded, retrying, failed, dead, cancelled]
     Priority:
       type: string
       enum: [critical, high, default, low]

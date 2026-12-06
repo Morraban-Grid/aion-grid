@@ -8,8 +8,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/oapi-codegen/runtime"
 )
 
@@ -31,6 +33,45 @@ func (e Priority) Valid() bool {
 	case High:
 		return true
 	case Low:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Status.
+const (
+	Cancelled Status = "cancelled"
+	Dead      Status = "dead"
+	Failed    Status = "failed"
+	Pending   Status = "pending"
+	Queued    Status = "queued"
+	Retrying  Status = "retrying"
+	Running   Status = "running"
+	Scheduled Status = "scheduled"
+	Succeeded Status = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the Status enum.
+func (e Status) Valid() bool {
+	switch e {
+	case Cancelled:
+		return true
+	case Dead:
+		return true
+	case Failed:
+		return true
+	case Pending:
+		return true
+	case Queued:
+		return true
+	case Retrying:
+		return true
+	case Running:
+		return true
+	case Scheduled:
+		return true
+	case Succeeded:
 		return true
 	default:
 		return false
@@ -85,6 +126,33 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// Status defines model for Status.
+type Status string
+
+// SubmitTask defines model for SubmitTask.
+type SubmitTask struct {
+	MaxRetries *int `json:"max_retries,omitempty"`
+
+	// Payload Has to fit the schema of the type.
+	Payload  map[string]any `json:"payload"`
+	Priority *Priority      `json:"priority,omitempty"`
+
+	// ProcessAt Do not run before this time.
+	ProcessAt *time.Time `json:"process_at,omitempty"`
+
+	// TimeoutSeconds Up to the maximum of the type.
+	TimeoutSeconds *int `json:"timeout_seconds,omitempty"`
+
+	// Type A name from GET /task-types.
+	Type string `json:"type"`
+}
+
+// SubmittedTask defines model for SubmittedTask.
+type SubmittedTask struct {
+	Id     string `json:"id"`
+	Status Status `json:"status"`
+}
+
 // TaskType defines model for TaskType.
 type TaskType struct {
 	DefaultMaxRetries     int             `json:"default_max_retries"`
@@ -115,11 +183,22 @@ type Cursor = string
 // Limit defines model for Limit.
 type Limit = int
 
+// SubmitTaskParams defines parameters for SubmitTask.
+type SubmitTaskParams struct {
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
+}
+
+// SubmitTaskJSONRequestBody defines body for SubmitTask for application/json ContentType.
+type SubmitTaskJSONRequestBody = SubmitTask
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// ListTaskTypes List the task types and their payload schemas.
 	// (GET /task-types)
 	ListTaskTypes(c *gin.Context)
+	// SubmitTask Submit a task.
+	// (POST /tasks)
+	SubmitTask(c *gin.Context, params SubmitTaskParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -142,6 +221,46 @@ func (siw *ServerInterfaceWrapper) ListTaskTypes(c *gin.Context) {
 	}
 
 	siw.Handler.ListTaskTypes(c)
+}
+
+// SubmitTask operation middleware
+func (siw *ServerInterfaceWrapper) SubmitTask(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SubmitTaskParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SubmitTask(c, params)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -171,6 +290,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 		ErrorHandler:       errorHandler,
 	}
 
+	router.POST(options.BaseURL+"/tasks", wrapper.SubmitTask)
 	router.GET(options.BaseURL+"/task-types", wrapper.ListTaskTypes)
 }
 
@@ -247,11 +367,229 @@ func (response ListTaskTypesdefaultApplicationProblemPlusJSONResponse) VisitList
 	return err
 }
 
+type SubmitTaskRequestObject struct {
+	Params SubmitTaskParams
+	Body   *SubmitTaskJSONRequestBody
+}
+
+type SubmitTaskResponseObject interface {
+	VisitSubmitTaskResponse(w http.ResponseWriter) error
+}
+
+type SubmitTask200ResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTask200JSONResponse struct {
+	Body    SubmittedTask
+	Headers SubmitTask200ResponseHeaders
+}
+
+func (response SubmitTask200JSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTask202ResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTask202JSONResponse struct {
+	Body    SubmittedTask
+	Headers SubmitTask202ResponseHeaders
+}
+
+func (response SubmitTask202JSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTask400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitTask400ApplicationProblemPlusJSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTask409ResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTask409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SubmitTask409ResponseHeaders
+}
+
+func (response SubmitTask409ApplicationProblemPlusJSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTask413ResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTask413ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SubmitTask413ResponseHeaders
+}
+
+func (response SubmitTask413ApplicationProblemPlusJSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTask422ResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTask422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SubmitTask422ResponseHeaders
+}
+
+func (response SubmitTask422ApplicationProblemPlusJSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitTaskdefaultResponseHeaders struct {
+	XRequestID *string
+}
+
+type SubmitTaskdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    SubmitTaskdefaultResponseHeaders
+	StatusCode int
+}
+
+func (response SubmitTaskdefaultApplicationProblemPlusJSONResponse) VisitSubmitTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ListTaskTypes List the task types and their payload schemas.
 	// (GET /task-types)
 	ListTaskTypes(ctx context.Context, request ListTaskTypesRequestObject) (ListTaskTypesResponseObject, error)
+	// SubmitTask Submit a task.
+	// (POST /tasks)
+	SubmitTask(ctx context.Context, request SubmitTaskRequestObject) (SubmitTaskResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -331,6 +669,50 @@ func (sh *strictHandler) ListTaskTypes(ctx *gin.Context) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListTaskTypesResponseObject); ok {
 		if err := validResponse.VisitListTaskTypesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitTask operation middleware
+func (sh *strictHandler) SubmitTask(ctx *gin.Context, params SubmitTaskParams) {
+	var request SubmitTaskRequestObject
+
+	request.Params = params
+
+	var body SubmitTaskJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.SubmitTask(ctx, request.(SubmitTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitTask")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SubmitTaskResponseObject); ok {
+		if err := validResponse.VisitSubmitTaskResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

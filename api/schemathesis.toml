@@ -1,0 +1,5 @@
+# Settings of the contract tests. Every check is on; see ADR-0092 for the one adjustment.
+[[operations]]
+include-name = "POST /tasks"
+# The defaults of the check, plus 422.
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
