@@ -1,4 +1,4 @@
-# ADR-0092 — Contract tests accept 422 for schema-valid submissions
+# ADR-0092 — Contract tests accept 422 for schema-valid submissions and lists
 Status: Accepted
 Date: 2026-12-05
 ## Context
@@ -6,7 +6,8 @@ Which payloads and options `POST /tasks` allows depends on the task type, which 
 declares and `api/openapi.yaml` does not repeat. Schemathesis reports a request that fits the
 contract and is answered 422 as a failure of its `positive_data_acceptance` check.
 ## Decision
-For `POST /tasks` only, that check also accepts 422 (`api/schemathesis.toml`). Every other check
+For `POST /tasks` only, that check also accepts 422 (`api/schemathesis.toml`). Spec 013 adds
+`GET /tasks`, where a cursor is only valid when this API made it (2026-12-06). Every other check
 and every other operation keep their defaults.
 ## Alternatives considered
 Copying the task types and their payload schemas into the contract.

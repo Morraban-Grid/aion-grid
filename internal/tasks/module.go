@@ -18,14 +18,18 @@ import (
 
 // The data and ports that the composition root and other modules see.
 type (
-	Snapshot       = domain.Snapshot
-	OutboxEvent    = domain.OutboxEvent
-	KeyRecord      = ports.KeyRecord
-	ExistingKey    = ports.ExistingKey
-	TaskRepository = ports.TaskRepository
-	OutboxWriter   = ports.OutboxWriter
-	Transactor     = ports.Transactor
-	Auditor        = app.Auditor
+	Snapshot        = domain.Snapshot
+	OutboxEvent     = domain.OutboxEvent
+	KeyRecord       = ports.KeyRecord
+	ExistingKey     = ports.ExistingKey
+	TaskRepository  = ports.TaskRepository
+	OutboxWriter    = ports.OutboxWriter
+	Transactor      = ports.Transactor
+	Auditor         = app.Auditor
+	Summary         = domain.Summary
+	TaskFilter      = ports.TaskFilter
+	TaskReader      = ports.TaskReader
+	ExecutionLister = app.ExecutionLister
 )
 
 // Settings are the configured values of the module.
@@ -39,6 +43,8 @@ type Settings struct {
 // Dependencies are what the module needs from outside.
 type Dependencies struct {
 	Tasks      TaskRepository
+	Reader     TaskReader
+	Executions ExecutionLister
 	Outbox     OutboxWriter
 	Transactor Transactor
 	Audit      Auditor
@@ -82,7 +88,8 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 		KeyTTL:     settings.IdempotencyTTL,
 		Logger:     dependencies.Logger,
 	})
-	return &Module{handler: httpadapter.NewHandler(registry, submitter, settings.MaxPayload)}, nil
+	queries := app.NewQueries(dependencies.Reader, dependencies.Executions)
+	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, settings.MaxPayload)}, nil
 }
 
 // HTTP returns the handler of the task endpoints.

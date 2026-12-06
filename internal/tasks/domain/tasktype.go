@@ -41,7 +41,7 @@ func (t TaskType) Check() error {
 	if t.Runtime != RuntimeGo && t.Runtime != RuntimePython {
 		errs = append(errs, errors.New("unknown runtime"))
 	}
-	if !t.DefaultPriority.valid() {
+	if !t.DefaultPriority.Valid() {
 		errs = append(errs, errors.New("unknown default priority"))
 	}
 	if !wholeSeconds(t.DefaultTimeout) || !wholeSeconds(t.MaxTimeout) || t.DefaultTimeout > t.MaxTimeout {
@@ -80,7 +80,7 @@ func (t TaskType) Resolve(options Options) (Resolved, error) {
 	}
 	if p := options.Priority; p != nil {
 		resolved.Priority = *p
-		if !p.valid() {
+		if !p.Valid() {
 			wrong("priority", "must be critical, high, default or low")
 		}
 	}

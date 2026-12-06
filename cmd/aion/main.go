@@ -17,6 +17,8 @@ import (
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
+	"github.com/Morraban-Grid/aion-grid/internal/execution"
+	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
@@ -105,6 +107,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			IdempotencyTTL:    settings.IdempotencyTTL,
 		}, tasks.Dependencies{
 			Tasks:      repository,
+			Reader:     repository,
+			Executions: execution.New(executionpg.NewRepository(pool)),
 			Outbox:     repository,
 			Transactor: repository,
 			Audit:      audit.New(auditpg.NewRepository(pool), clock, ids),

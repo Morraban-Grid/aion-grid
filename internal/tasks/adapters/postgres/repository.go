@@ -3,6 +3,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -120,4 +121,100 @@ func optionalTime(at *time.Time) pgtype.Timestamptz {
 
 func optionalText(value string) pgtype.Text {
 	return pgtype.Text{String: value, Valid: value != ""}
+}
+
+// Get returns one task, and false when there is none.
+func (r *Repository) Get(ctx context.Context, id kernel.ID) (domain.Snapshot, bool, error) {
+	row, err := r.queries(ctx).GetTask(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Snapshot{}, false, nil
+	}
+	if err != nil {
+		return domain.Snapshot{}, false, fmt.Errorf("get task: %w", err)
+	}
+	snapshot := domain.Snapshot{
+		ID:             row.ID,
+		Type:           row.Type,
+		ClientID:       row.ClientID,
+		Priority:       domain.Priority(row.Priority),
+		Status:         domain.Status(row.Status),
+		Payload:        row.Payload,
+		ProcessAt:      utc(row.ProcessAt),
+		Timeout:        time.Duration(row.TimeoutSeconds) * time.Second,
+		MaxRetries:     int(row.MaxRetries),
+		AttemptCount:   int(row.AttemptCount),
+		Result:         row.Result,
+		LastError:      row.LastError.String,
+		IdempotencyKey: row.IdempotencyKey.String,
+		TraceID:        row.TraceID.String,
+		CreatedAt:      row.CreatedAt.Time.UTC(),
+		UpdatedAt:      row.UpdatedAt.Time.UTC(),
+		FinishedAt:     utc(row.FinishedAt),
+	}
+	if row.ResultRefs != nil {
+		if err := json.Unmarshal(row.ResultRefs, &snapshot.ResultRefs); err != nil {
+			return domain.Snapshot{}, false, fmt.Errorf("read result references: %w", err)
+		}
+	}
+	return snapshot, true, nil
+}
+
+// Exists reports whether the task is stored.
+func (r *Repository) Exists(ctx context.Context, id kernel.ID) (bool, error) {
+	found, err := r.queries(ctx).TaskExists(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("check task: %w", err)
+	}
+	return found, nil
+}
+
+// List returns the tasks that fit the filter, newest first.
+func (r *Repository) List(ctx context.Context, filter ports.TaskFilter) ([]domain.Summary, error) {
+	params := sqlcgen.ListTasksParams{
+		Status:      optionalText(string(valueOr(filter.Status, ""))),
+		Type:        optionalText(valueOr(filter.Type, "")),
+		Priority:    optionalText(string(valueOr(filter.Priority, ""))),
+		CreatedFrom: optionalTime(filter.CreatedFrom),
+		CreatedTo:   optionalTime(filter.CreatedTo),
+		PageSize:    int32(min(filter.Limit, math.MaxInt32)), //nolint:gosec // limited above
+	}
+	if filter.After != nil {
+		params.AfterCreatedAt = timestamp(filter.After.CreatedAt)
+		params.AfterID = pgtype.UUID{Bytes: filter.After.ID, Valid: true}
+	}
+	rows, err := r.queries(ctx).ListTasks(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("list tasks: %w", err)
+	}
+	items := make([]domain.Summary, len(rows))
+	for i, row := range rows {
+		items[i] = domain.Summary{
+			ID:           row.ID,
+			Type:         row.Type,
+			Status:       domain.Status(row.Status),
+			Priority:     domain.Priority(row.Priority),
+			AttemptCount: int(row.AttemptCount),
+			LastError:    row.LastError.String,
+			ProcessAt:    utc(row.ProcessAt),
+			CreatedAt:    row.CreatedAt.Time.UTC(),
+			UpdatedAt:    row.UpdatedAt.Time.UTC(),
+			FinishedAt:   utc(row.FinishedAt),
+		}
+	}
+	return items, nil
+}
+
+func valueOr[T any](value *T, fallback T) T {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
+func utc(value pgtype.Timestamptz) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	at := value.Time.UTC()
+	return &at
 }

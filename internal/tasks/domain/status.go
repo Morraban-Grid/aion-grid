@@ -38,9 +38,21 @@ const (
 	PriorityLow      Priority = "low"
 )
 
-func (p Priority) valid() bool {
+// Valid reports whether p is one of the four priorities.
+func (p Priority) Valid() bool {
 	switch p {
 	case PriorityCritical, PriorityHigh, PriorityDefault, PriorityLow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Valid reports whether s is one of the 9 states.
+func (s Status) Valid() bool {
+	switch s {
+	case StatusPending, StatusScheduled, StatusQueued, StatusRunning, StatusSucceeded,
+		StatusRetrying, StatusFailed, StatusDead, StatusCancelled:
 		return true
 	default:
 		return false

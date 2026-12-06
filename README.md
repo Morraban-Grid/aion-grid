@@ -69,6 +69,10 @@ built. Errors are RFC 9457 Problem Details and every response of `aion api` carr
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads. It needs no
 token until authentication is added (ADR-0086).
 
+`GET /api/v1/tasks/{id}`, `GET /api/v1/tasks` (filters `status`, `type`, `priority`, `created_from`,
+`created_to`; pages with `limit` and `cursor`) and `GET /api/v1/tasks/{id}/executions` read tasks. They
+need no token yet either (ADR-0093).
+
 `POST /api/v1/tasks` submits a task (run `make migrate` first). It needs no token yet and every
 task belongs to the client `anonymous` (ADR-0089). Nothing runs tasks yet, so they stay `pending`.
 

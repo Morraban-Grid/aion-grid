@@ -165,3 +165,93 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 	)
 	return err
 }
+
+const listTasks = `-- name: ListTasks :many
+select id, type, status, priority, attempt_count, last_error, process_at, created_at, updated_at, finished_at
+from tasks
+where ($1::text is null or status = $1)
+  and ($2::text is null or type = $2)
+  and ($3::text is null or priority = $3)
+  and ($4::timestamptz is null or created_at >= $4)
+  and ($5::timestamptz is null or created_at < $5)
+  and ($6::timestamptz is null
+       or (created_at, id) < ($6::timestamptz, $7::uuid))
+order by created_at desc, id desc
+limit $8
+`
+
+type ListTasksParams struct {
+	Status         pgtype.Text
+	Type           pgtype.Text
+	Priority       pgtype.Text
+	CreatedFrom    pgtype.Timestamptz
+	CreatedTo      pgtype.Timestamptz
+	AfterCreatedAt pgtype.Timestamptz
+	AfterID        pgtype.UUID
+	PageSize       int32
+}
+
+type ListTasksRow struct {
+	ID           uuid.UUID
+	Type         string
+	Status       string
+	Priority     string
+	AttemptCount int32
+	LastError    pgtype.Text
+	ProcessAt    pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
+// Newest first. A null filter does not filter; after_* continue from a cursor.
+func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error) {
+	rows, err := q.db.Query(ctx, listTasks,
+		arg.Status,
+		arg.Type,
+		arg.Priority,
+		arg.CreatedFrom,
+		arg.CreatedTo,
+		arg.AfterCreatedAt,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTasksRow
+	for rows.Next() {
+		var i ListTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Status,
+			&i.Priority,
+			&i.AttemptCount,
+			&i.LastError,
+			&i.ProcessAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taskExists = `-- name: TaskExists :one
+select exists (select 1 from tasks where id = $1)
+`
+
+func (q *Queries) TaskExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, taskExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

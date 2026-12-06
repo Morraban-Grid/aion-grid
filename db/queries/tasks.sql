@@ -23,3 +23,20 @@ values ($1, $2, $3, $4, $5)
 on conflict (client_id, key) do update
 set body_hash = excluded.body_hash, task_id = excluded.task_id, expires_at = excluded.expires_at
 where idempotency_keys.expires_at <= sqlc.arg(now)::timestamptz;
+
+-- name: TaskExists :one
+select exists (select 1 from tasks where id = $1);
+
+-- name: ListTasks :many
+-- Newest first. A null filter does not filter; after_* continue from a cursor.
+select id, type, status, priority, attempt_count, last_error, process_at, created_at, updated_at, finished_at
+from tasks
+where (sqlc.narg(status)::text is null or status = sqlc.narg(status))
+  and (sqlc.narg(type)::text is null or type = sqlc.narg(type))
+  and (sqlc.narg(priority)::text is null or priority = sqlc.narg(priority))
+  and (sqlc.narg(created_from)::timestamptz is null or created_at >= sqlc.narg(created_from))
+  and (sqlc.narg(created_to)::timestamptz is null or created_at < sqlc.narg(created_to))
+  and (sqlc.narg(after_created_at)::timestamptz is null
+       or (created_at, id) < (sqlc.narg(after_created_at)::timestamptz, sqlc.narg(after_id)::uuid))
+order by created_at desc, id desc
+limit sqlc.arg(page_size);
