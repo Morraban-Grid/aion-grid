@@ -1,5 +1,5 @@
 # 012 — Submit task
-Status: In progress
+Status: Done
 Phase: 1 · Requirements: FR-001…FR-005, FR-033, NFR-006, NFR-007 · ADRs: ADR-0011, ADR-0080, ADR-0089, ADR-0090, ADR-0091, ADR-0092
 
 ## Context and goal
