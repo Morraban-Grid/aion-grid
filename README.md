@@ -36,6 +36,7 @@ commit messages and reject commits that contain secrets.
 | `make generate` | Generate the code from `db/` and `api/` |
 | `make test-integration` | Run the integration tests (needs Docker) |
 | `make coverage` | Check the coverage of `domain/` and `app/` |
+| `make images` | Build the container image `aion-grid/aion:dev` (needs Docker) |
 | `make build` | Compile every package and create `bin/aion` |
 | `make test` | Run the Go tests and the repository checks |
 | `make lint` | Run all linters (`make lint-go`, `make lint-arch`) |
@@ -114,6 +115,20 @@ curl -i http://127.0.0.1:8080/api/v1/tasks \
 The API reads the keys of Hydra from `AION_AUTH_JWKS_URL` when the first token arrives and again,
 at most every 10 seconds, when a token names an unknown key. `AION_AUTH_ISSUER` has to be the
 `iss` that Hydra writes in its tokens.
+
+## Container image
+
+`make images` builds `aion-grid/aion:dev`: only the static `aion` binary on a distroless base, running as
+user 65532 (`deploy/docker/aion.Dockerfile`, ADR-0098). It has no default role and no `AION_*`
+settings, and a role listens on 127.0.0.1 unless told otherwise, so set the address when you run it:
+
+```sh
+docker run --rm -p 8080:8080 -e AION_HTTP_ADDR=0.0.0.0:8080 \
+  -e AION_DATABASE_URL=... -e AION_REDIS_URL=... aion-grid/aion:dev api
+```
+
+It works with `--read-only` and `--cap-drop ALL`. CI builds it and scans it with Trivy; the image is not
+published yet.
 
 ## Database
 
