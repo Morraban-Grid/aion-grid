@@ -60,6 +60,8 @@ func (s *store) ClaimKey(_ context.Context, record ports.KeyRecord, at time.Time
 	return true, nil
 }
 
+func (s *store) UpdateStatus(context.Context, domain.Snapshot) error { return nil }
+
 func (s *store) Add(_ context.Context, event domain.OutboxEvent) error {
 	s.events = append(s.events, event)
 	return nil

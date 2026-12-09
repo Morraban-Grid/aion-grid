@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	httpadapter "github.com/Morraban-Grid/aion-grid/internal/tasks/adapters/http"
@@ -31,6 +32,9 @@ type (
 	TaskFilter      = ports.TaskFilter
 	TaskReader      = ports.TaskReader
 	ExecutionLister = app.ExecutionLister
+	OutboxReader    = ports.OutboxReader
+	ClaimedEvent    = ports.ClaimedEvent
+	Dispatcher      = app.Dispatcher
 )
 
 // Settings are the configured values of the module.
@@ -63,18 +67,7 @@ type Module struct{ handler *HTTPHandler }
 // New builds the task type registry and the use cases. The error names the environment variable
 // that is not allowed.
 func New(settings Settings, dependencies Dependencies) (*Module, error) {
-	chaos := domain.ChaosRun(settings.DefaultTimeout, settings.DefaultMaxRetries)
-	var errs []error
-	if d := settings.DefaultTimeout; d <= 0 || d%time.Second != 0 || d > chaos.MaxTimeout {
-		errs = append(errs, fmt.Errorf("AION_DEFAULT_TIMEOUT: expected whole seconds up to %s", chaos.MaxTimeout))
-	}
-	if n := settings.DefaultMaxRetries; n < 0 || n > domain.MaxClientRetries {
-		errs = append(errs, fmt.Errorf("AION_DEFAULT_MAX_RETRIES: expected at most %d", domain.MaxClientRetries))
-	}
-	if err := errors.Join(errs...); err != nil {
-		return nil, fmt.Errorf("invalid configuration:\n%w", err)
-	}
-	registry, err := app.NewRegistry([]domain.TaskType{chaos}, jsonschema.NewCompiler())
+	registry, err := newRegistry(settings)
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +84,46 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 	})
 	queries := app.NewQueries(dependencies.Reader, dependencies.Executions)
 	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, settings.MaxPayload)}, nil
+}
+
+// newRegistry checks the settings and builds the task type registry, which is the same for every
+// role: the runtime of a type has to be the same everywhere.
+func newRegistry(settings Settings) (*app.Registry, error) {
+	chaos := domain.ChaosRun(settings.DefaultTimeout, settings.DefaultMaxRetries)
+	var errs []error
+	if d := settings.DefaultTimeout; d <= 0 || d%time.Second != 0 || d > chaos.MaxTimeout {
+		errs = append(errs, fmt.Errorf("AION_DEFAULT_TIMEOUT: expected whole seconds up to %s", chaos.MaxTimeout))
+	}
+	if n := settings.DefaultMaxRetries; n < 0 || n > domain.MaxClientRetries {
+		errs = append(errs, fmt.Errorf("AION_DEFAULT_MAX_RETRIES: expected at most %d", domain.MaxClientRetries))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return nil, fmt.Errorf("invalid configuration:\n%w", err)
+	}
+	return app.NewRegistry([]domain.TaskType{chaos}, jsonschema.NewCompiler())
+}
+
+// DispatcherDependencies are what the dispatcher of the outbox needs from outside.
+type DispatcherDependencies struct {
+	Claims     OutboxReader
+	Tasks      TaskRepository
+	Broker     execution.Broker
+	Transactor Transactor
+	Audit      Auditor
+	Clock      kernel.Clock
+	Logger     *slog.Logger
+}
+
+// NewDispatcher returns what publishes the tasks of the outbox to the broker (spec 018).
+func NewDispatcher(settings Settings, deps DispatcherDependencies) (*Dispatcher, error) {
+	registry, err := newRegistry(settings)
+	if err != nil {
+		return nil, err
+	}
+	return app.NewDispatcher(app.DispatcherConfig{
+		Claims: deps.Claims, Tasks: deps.Tasks, Broker: deps.Broker, Transactor: deps.Transactor,
+		Audit: deps.Audit, Registry: registry, Clock: deps.Clock, Logger: deps.Logger,
+	}), nil
 }
 
 // Scopes tells the scope that each route of the module needs.

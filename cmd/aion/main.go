@@ -12,12 +12,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
+	asynqadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/asynq"
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
@@ -133,6 +135,30 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		}
 	}
 
+	var relay *execution.Relay
+	if role == "scheduler" {
+		clock := kernel.SystemClock{}
+		repository := taskspg.NewRepository(pool)
+		dispatcher, err := tasks.NewDispatcher(tasks.Settings{
+			DefaultTimeout:    settings.DefaultTimeout,
+			DefaultMaxRetries: settings.DefaultMaxRetries,
+		}, tasks.DispatcherDependencies{
+			Claims:     repository,
+			Tasks:      repository,
+			Broker:     asynqadapter.NewBroker(broker),
+			Transactor: repository,
+			Audit:      audit.New(auditpg.NewRepository(pool), clock, kernel.UUIDv7Generator{}),
+			Clock:      clock,
+			Logger:     logger,
+		})
+		if err != nil {
+			return err
+		}
+		relay = execution.NewRelay(dispatcher, execution.RelaySettings{
+			Poll: settings.OutboxPoll, Batch: settings.OutboxBatch, Grace: settings.ShutdownGrace, ErrorWait: time.Second,
+		}, logger)
+	}
+
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.HTTPAddr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
@@ -148,10 +174,20 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
+	relayCtx, stopRelay := context.WithCancel(ctx)
+	relayDone := make(chan struct{})
+	go func() {
+		defer close(relayDone)
+		if relay != nil {
+			_ = relay.Run(relayCtx)
+		}
+	}()
 	err = httpserver.Serve(ctx, listener, handler, settings.ShutdownGrace, func() {
 		module.Stopping()
 		logger.Info("stopping")
 	})
+	stopRelay()
+	<-relayDone // a round in progress finishes first
 	if err != nil {
 		return err
 	}

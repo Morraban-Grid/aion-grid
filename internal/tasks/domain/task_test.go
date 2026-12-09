@@ -142,14 +142,27 @@ func TestRestoreKeepsTheDataAndTheStateMachine(t *testing.T) {
 	snapshot := original.Snapshot()
 
 	restored := domain.Restore(snapshot)
-	assert.Equal(t, snapshot, restored.Snapshot())
-	assert.Equal(t, domain.StatusPending, restored.Status())
+	if !reflect.DeepEqual(snapshot, restored.Snapshot()) {
+		t.Fatalf("restored data = %+v, want %+v", restored.Snapshot(), snapshot)
+	}
+	if restored.Status() != domain.StatusPending {
+		t.Fatalf("status = %s", restored.Status())
+	}
 
 	transition, err := restored.Publish(snapshot.CreatedAt.Add(time.Second))
-	require.NoError(t, err)
-	assert.Equal(t, domain.StatusPending, transition.From)
-	assert.Equal(t, domain.StatusQueued, transition.To)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transition.From != domain.StatusPending || transition.To != domain.StatusQueued {
+		t.Fatalf("transition = %+v", transition)
+	}
+	if _, err := restored.Publish(snapshot.CreatedAt.Add(time.Second)); err == nil {
+		t.Fatal("a restored task has to keep the rules of its state")
+	}
 
-	_, err = restored.Publish(snapshot.CreatedAt.Add(time.Second))
-	assert.Error(t, err, "a restored task keeps the rules of its state")
+	// Changing the snapshot that was given does not change the task.
+	snapshot.Payload[0] = 'X'
+	if restored.Snapshot().Payload[0] == 'X' {
+		t.Fatal("Restore has to copy the data")
+	}
 }

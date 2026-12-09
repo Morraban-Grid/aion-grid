@@ -1,5 +1,5 @@
 # 018 — Outbox relay in `aion scheduler`
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-016, FR-012, NFR-006 · ADRs: ADR-0011, ADR-0099, ADR-0100
 
 ## Context and goal
@@ -72,17 +72,17 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-018-01 | FR-016, NFR-006 | (to be named in the implementation) |
-| AC-018-02 | FR-016 | (to be named in the implementation) |
-| AC-018-03 | FR-012 | (to be named in the implementation) |
-| AC-018-04 | NFR-006 | (to be named in the implementation) |
-| AC-018-05 | FR-016 | (to be named in the implementation) |
-| AC-018-06 | NFR-006 | (to be named in the implementation) |
-| AC-018-07 | FR-016 | (to be named in the implementation) |
-| AC-018-08 | FR-016 | (to be named in the implementation) |
-| AC-018-09 | FR-016 | (to be named in the implementation) |
-| AC-018-10 | NFR-006 | (to be named in the implementation) |
-| AC-018-11 | FR-016 | (to be named in the implementation) |
+| AC-018-01 | FR-016, NFR-006 | `TestAC_018_01_PublishesASubmittedTask`, `TestDispatchPublishesTheJob`, `TestRestoreKeepsTheDataAndTheStateMachine` |
+| AC-018-02 | FR-016 | `TestAC_018_02_QueueOfEachPriority`, `TestDispatchQueues` |
+| AC-018-03 | FR-012 | `TestAC_018_03_ScheduledTask`, `TestDispatchScheduledTask` |
+| AC-018-04 | NFR-006 | `TestAC_018_04_AlreadyInTheBroker`, `TestDispatchCountsAJobThatIsAlreadyThereAsPublished` |
+| AC-018-05 | FR-016 | `TestAC_018_05_TwoRelays` |
+| AC-018-06 | NFR-006 | `TestAC_018_06_BrokerDown`, `TestDispatchStopsWhenTheBrokerIsDown`, `TestRelayWaitsLongerAfterAnError`, `TestDispatchLeavesWhatCannotBePublished` |
+| AC-018-07 | FR-016 | `TestAC_018_07_TaskNoLongerPending`, `TestDispatchSkipsATaskThatIsNoLongerPending` |
+| AC-018-08 | FR-016 | `TestAC_018_08_Settings`, `TestDispatchAsksForAtMostTheLimit`, `TestRelayTakesBatchesAtOnce` |
+| AC-018-09 | FR-016 | `TestAC_018_09_StopsOnSigterm`, `TestAC_018_09_OnlySchedulerRelays`, `TestRelayFinishesTheRound`, `TestRelayStopsAtOnceWhenIdle`, `TestRoundIsBoundedByTheGrace` |
+| AC-018-10 | NFR-006 | `TestAC_018_10_DatabaseFailureLeavesNothingHalfSaved`, `TestDispatchSavesNothingHalfWay` |
+| AC-018-11 | FR-016 | `TestAC_018_11_OtherKinds` |
 
 ## Open questions
 - None.

@@ -53,6 +53,17 @@ func (r *Registry) List() []domain.TaskType {
 	return list
 }
 
+// Lookup returns the declaration of a task type.
+func (r *Registry) Lookup(name string) (domain.TaskType, bool) {
+	registered, known := r.types[name]
+	if !known {
+		return domain.TaskType{}, false
+	}
+	declaration := registered.declaration
+	declaration.Schema = bytes.Clone(declaration.Schema)
+	return declaration, true
+}
+
 // Request is what a client asks for a new task.
 type Request struct {
 	Type    string

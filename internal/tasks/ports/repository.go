@@ -31,6 +31,8 @@ type TaskRepository interface {
 	FindKey(ctx context.Context, clientID, key string, now time.Time) (ExistingKey, bool, error)
 	// ClaimKey stores the key, replacing an expired one. It returns false when the key is held.
 	ClaimKey(ctx context.Context, record KeyRecord, now time.Time) (bool, error)
+	// UpdateStatus stores the status, update time and finish time of a task.
+	UpdateStatus(ctx context.Context, task domain.Snapshot) error
 }
 
 // OutboxWriter stores outbox events. It joins the transaction of the context.
@@ -41,4 +43,20 @@ type OutboxWriter interface {
 // Transactor runs fn in one transaction, carried by the context it receives (ADR-0091).
 type Transactor interface {
 	WithinTransaction(ctx context.Context, fn func(context.Context) error) error
+}
+
+// ClaimedEvent is an outbox event with its task, locked by the transaction of the context.
+type ClaimedEvent struct {
+	Event domain.OutboxEvent
+	Task  domain.Snapshot
+}
+
+// OutboxReader takes the events that the relay has to publish. It joins the transaction of the
+// context, and the rows it returns stay locked until that transaction ends.
+type OutboxReader interface {
+	// ClaimEnqueue returns up to limit unpublished enqueue events with their tasks, oldest first,
+	// skipping the ones that another relay holds.
+	ClaimEnqueue(ctx context.Context, limit int) ([]ClaimedEvent, error)
+	// MarkPublished records that the event was published at the given time.
+	MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error
 }
