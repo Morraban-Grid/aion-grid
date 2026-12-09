@@ -38,6 +38,8 @@ func (m *memory) FindKey(_ context.Context, _, key string, _ time.Time) (tasks.E
 	return tasks.ExistingKey{BodyHash: record.BodyHash, TaskID: record.TaskID, Status: "pending"}, found, nil
 }
 
+func (m *memory) UpdateStatus(context.Context, tasks.Snapshot) error { return nil }
+
 func (m *memory) ClaimKey(_ context.Context, record tasks.KeyRecord, _ time.Time) (bool, error) {
 	m.keys[record.Key] = record
 	return true, nil

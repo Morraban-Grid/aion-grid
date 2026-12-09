@@ -12,6 +12,48 @@ import (
 	"uuid"
 )
 
+const claimEnqueueEvents = `-- name: ClaimEnqueueEvents :many
+select e.id, e.task_id, e.kind, e.created_at
+from outbox_events e
+join tasks t on t.id = e.task_id
+where e.published_at is null and e.kind = 'enqueue'
+order by e.created_at, e.id
+limit $1
+for update of e, t skip locked
+`
+
+type ClaimEnqueueEventsRow struct {
+	ID        uuid.UUID
+	TaskID    uuid.UUID
+	Kind      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ClaimEnqueueEvents(ctx context.Context, limit int32) ([]ClaimEnqueueEventsRow, error) {
+	rows, err := q.db.Query(ctx, claimEnqueueEvents, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimEnqueueEventsRow
+	for rows.Next() {
+		var i ClaimEnqueueEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TaskID,
+			&i.Kind,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimKey = `-- name: ClaimKey :execrows
 insert into idempotency_keys (client_id, key, body_hash, task_id, expires_at)
 values ($1, $2, $3, $4, $5)
@@ -245,6 +287,20 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 	return items, nil
 }
 
+const markEventPublished = `-- name: MarkEventPublished :exec
+update outbox_events set published_at = $2 where id = $1
+`
+
+type MarkEventPublishedParams struct {
+	ID          uuid.UUID
+	PublishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) MarkEventPublished(ctx context.Context, arg MarkEventPublishedParams) error {
+	_, err := q.db.Exec(ctx, markEventPublished, arg.ID, arg.PublishedAt)
+	return err
+}
+
 const taskExists = `-- name: TaskExists :one
 select exists (select 1 from tasks where id = $1)
 `
@@ -254,4 +310,25 @@ func (q *Queries) TaskExists(ctx context.Context, id uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const updateTaskStatus = `-- name: UpdateTaskStatus :exec
+update tasks set status = $2, updated_at = $3, finished_at = $4 where id = $1
+`
+
+type UpdateTaskStatusParams struct {
+	ID         uuid.UUID
+	Status     string
+	UpdatedAt  pgtype.Timestamptz
+	FinishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusParams) error {
+	_, err := q.db.Exec(ctx, updateTaskStatus,
+		arg.ID,
+		arg.Status,
+		arg.UpdatedAt,
+		arg.FinishedAt,
+	)
+	return err
 }

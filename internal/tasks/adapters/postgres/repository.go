@@ -132,6 +132,15 @@ func (r *Repository) Get(ctx context.Context, id kernel.ID) (domain.Snapshot, bo
 	if err != nil {
 		return domain.Snapshot{}, false, fmt.Errorf("get task: %w", err)
 	}
+	snapshot, err := snapshotOf(row)
+	if err != nil {
+		return domain.Snapshot{}, false, err
+	}
+	return snapshot, true, nil
+}
+
+// snapshotOf converts a stored row into the data of a task.
+func snapshotOf(row sqlcgen.Task) (domain.Snapshot, error) {
 	snapshot := domain.Snapshot{
 		ID:             row.ID,
 		Type:           row.Type,
@@ -153,10 +162,60 @@ func (r *Repository) Get(ctx context.Context, id kernel.ID) (domain.Snapshot, bo
 	}
 	if row.ResultRefs != nil {
 		if err := json.Unmarshal(row.ResultRefs, &snapshot.ResultRefs); err != nil {
-			return domain.Snapshot{}, false, fmt.Errorf("read result references: %w", err)
+			return domain.Snapshot{}, fmt.Errorf("read result references: %w", err)
 		}
 	}
-	return snapshot, true, nil
+	return snapshot, nil
+}
+
+// ClaimEnqueue returns the unpublished enqueue events with their tasks, locked for the transaction.
+func (r *Repository) ClaimEnqueue(ctx context.Context, limit int) ([]ports.ClaimedEvent, error) {
+	if limit < 1 || limit > math.MaxInt32 {
+		return nil, errors.New("claim outbox events: the limit does not fit")
+	}
+	queries := r.queries(ctx)
+	rows, err := queries.ClaimEnqueueEvents(ctx, int32(limit)) //nolint:gosec // checked above
+	if err != nil {
+		return nil, fmt.Errorf("claim outbox events: %w", err)
+	}
+	claimed := make([]ports.ClaimedEvent, 0, len(rows))
+	for _, row := range rows {
+		// The task is locked by the claim, so reading it here cannot see a change in between.
+		stored, err := queries.GetTask(ctx, row.TaskID)
+		if err != nil {
+			return nil, fmt.Errorf("read the task of an outbox event: %w", err)
+		}
+		task, err := snapshotOf(stored)
+		if err != nil {
+			return nil, err
+		}
+		claimed = append(claimed, ports.ClaimedEvent{
+			Event: domain.OutboxEvent{
+				ID: row.ID, TaskID: row.TaskID, Kind: domain.OutboxKind(row.Kind), CreatedAt: row.CreatedAt.Time.UTC(),
+			},
+			Task: task,
+		})
+	}
+	return claimed, nil
+}
+
+// MarkPublished records that an outbox event was published.
+func (r *Repository) MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error {
+	if err := r.queries(ctx).MarkEventPublished(ctx, sqlcgen.MarkEventPublishedParams{ID: eventID, PublishedAt: timestamp(at)}); err != nil {
+		return fmt.Errorf("mark outbox event published: %w", err)
+	}
+	return nil
+}
+
+// UpdateStatus stores the status of a task and when it changed.
+func (r *Repository) UpdateStatus(ctx context.Context, task domain.Snapshot) error {
+	err := r.queries(ctx).UpdateTaskStatus(ctx, sqlcgen.UpdateTaskStatusParams{
+		ID: task.ID, Status: string(task.Status), UpdatedAt: timestamp(task.UpdatedAt), FinishedAt: optionalTime(task.FinishedAt),
+	})
+	if err != nil {
+		return fmt.Errorf("update task status: %w", err)
+	}
+	return nil
 }
 
 // Exists reports whether the task is stored.

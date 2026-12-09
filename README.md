@@ -82,6 +82,14 @@ Every client sees every task (ADR-0093).
 `POST /api/v1/tasks` submits a task (run `make migrate` first); it belongs to the client of the
 token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so they stay `pending`.
 
+### Publishing tasks
+
+`aion scheduler` runs the outbox relay: every `AION_OUTBOX_POLL` (200 ms) it takes up to
+`AION_OUTBOX_BATCH` (100) events, publishes each task to its Asynq queue (`go.<priority>` or
+`py.<priority>`) and moves it from `pending` to `queued` (or to `scheduled` when `process_at` is in the
+future). Run several schedulers if you want; each task is published once (ADR-0100). Nothing runs the
+tasks yet, so they wait in the queue.
+
 ### Rate limit
 
 Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a

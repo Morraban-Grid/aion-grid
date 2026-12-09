@@ -55,7 +55,7 @@ commonComponents:
 # A component without an entry may only use the standard library and the shared kernel.
 deps:
   tasks:
-    mayDependOn: [tasks-domain, tasks-ports, tasks-app, tasks-adapters, identity]
+    mayDependOn: [tasks-domain, tasks-ports, tasks-app, tasks-adapters, identity, execution]
   tasks-ports:
     mayDependOn: [tasks-domain]
   tasks-app:

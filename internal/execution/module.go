@@ -3,6 +3,8 @@
 package execution
 
 import (
+	"log/slog"
+
 	"github.com/Morraban-Grid/aion-grid/internal/execution/app"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/ports"
@@ -18,7 +20,18 @@ type (
 	Queue = domain.Queue
 	// Weights tell how often each priority is taken.
 	Weights = domain.Weights
+	// Dispatcher publishes the tasks that wait in the outbox.
+	Dispatcher = ports.Dispatcher
+	// Relay publishes the outbox until it is stopped.
+	Relay = app.Relay
+	// RelaySettings are the times and sizes of the relay.
+	RelaySettings = app.RelaySettings
 )
+
+// NewRelay returns the outbox relay.
+func NewRelay(dispatcher Dispatcher, settings RelaySettings, logger *slog.Logger) *Relay {
+	return app.NewRelay(dispatcher, settings, logger)
+}
 
 // Errors of the broker.
 var (

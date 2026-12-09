@@ -135,3 +135,34 @@ func TestAC_010_02_InvalidTask(t *testing.T) {
 		newTask(t, params)
 	}
 }
+
+// A stored task is loaded again and goes on from its state (spec 018).
+func TestRestoreKeepsTheDataAndTheStateMachine(t *testing.T) {
+	original := newTask(t, validParams())
+	snapshot := original.Snapshot()
+
+	restored := domain.Restore(snapshot)
+	if !reflect.DeepEqual(snapshot, restored.Snapshot()) {
+		t.Fatalf("restored data = %+v, want %+v", restored.Snapshot(), snapshot)
+	}
+	if restored.Status() != domain.StatusPending {
+		t.Fatalf("status = %s", restored.Status())
+	}
+
+	transition, err := restored.Publish(snapshot.CreatedAt.Add(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transition.From != domain.StatusPending || transition.To != domain.StatusQueued {
+		t.Fatalf("transition = %+v", transition)
+	}
+	if _, err := restored.Publish(snapshot.CreatedAt.Add(time.Second)); err == nil {
+		t.Fatal("a restored task has to keep the rules of its state")
+	}
+
+	// Changing the snapshot that was given does not change the task.
+	snapshot.Payload[0] = 'X'
+	if restored.Snapshot().Payload[0] == 'X' {
+		t.Fatal("Restore has to copy the data")
+	}
+}

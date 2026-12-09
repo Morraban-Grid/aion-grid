@@ -99,6 +99,12 @@ func (p NewTaskParams) check() []kernel.FieldError {
 	return fields
 }
 
+// Restore returns the task of a stored snapshot, so that its transitions can go on from its state.
+// It trusts the data: the repository only gives back what was stored.
+func Restore(snapshot Snapshot) *Task {
+	return &Task{data: (&Task{data: snapshot}).Snapshot()}
+}
+
 // Status returns the current state.
 func (t *Task) Status() Status { return t.data.Status }
 
