@@ -135,3 +135,21 @@ func TestAC_010_02_InvalidTask(t *testing.T) {
 		newTask(t, params)
 	}
 }
+
+// A stored task is loaded again and goes on from its state (spec 018).
+func TestRestoreKeepsTheDataAndTheStateMachine(t *testing.T) {
+	original := newTask(t, validParams())
+	snapshot := original.Snapshot()
+
+	restored := domain.Restore(snapshot)
+	assert.Equal(t, snapshot, restored.Snapshot())
+	assert.Equal(t, domain.StatusPending, restored.Status())
+
+	transition, err := restored.Publish(snapshot.CreatedAt.Add(time.Second))
+	require.NoError(t, err)
+	assert.Equal(t, domain.StatusPending, transition.From)
+	assert.Equal(t, domain.StatusQueued, transition.To)
+
+	_, err = restored.Publish(snapshot.CreatedAt.Add(time.Second))
+	assert.Error(t, err, "a restored task keeps the rules of its state")
+}
