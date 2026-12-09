@@ -4,7 +4,7 @@
 - [x] T2 Add the execution domain (queues, weights, job, errors) and the Broker port
 - [x] T3 Add the Asynq adapter and the envelope, and the public types in `module.go`
 - [x] T4 Run all checks locally (lint, arch-lint, unit and integration tests, coverage)
-- [ ] T5 Check CI
-- [ ] T6 Update the traceability table and spec status
+- [x] T5 Check CI
+- [x] T6 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.

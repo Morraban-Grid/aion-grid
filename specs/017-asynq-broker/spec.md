@@ -1,5 +1,5 @@
 # 017 — Asynq broker adapter
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-017, NFR-006 · ADRs: ADR-0013, ADR-0017, ADR-0036, ADR-0069, ADR-0099
 
 ## Context and goal
