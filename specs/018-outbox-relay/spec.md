@@ -1,5 +1,5 @@
 # 018 — Outbox relay in `aion scheduler`
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-016, FR-012, NFR-006 · ADRs: ADR-0011, ADR-0099, ADR-0100
 
 ## Context and goal
