@@ -1,5 +1,5 @@
 # 017 — Asynq broker adapter
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-017, NFR-006 · ADRs: ADR-0013, ADR-0017, ADR-0036, ADR-0069, ADR-0099
 
 ## Context and goal
@@ -71,17 +71,17 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-017-01 | FR-017 | (to be named in the implementation) |
-| AC-017-02 | FR-017 | (to be named in the implementation) |
-| AC-017-03 | FR-017 | (to be named in the implementation) |
-| AC-017-04 | FR-017 | (to be named in the implementation) |
-| AC-017-05 | NFR-006 | (to be named in the implementation) |
-| AC-017-06 | FR-017 | (to be named in the implementation) |
-| AC-017-07 | FR-017 | (to be named in the implementation) |
-| AC-017-08 | FR-017 | (to be named in the implementation) |
-| AC-017-09 | FR-017 | (to be named in the implementation) |
-| AC-017-10 | NFR-006 | (to be named in the implementation) |
-| AC-017-11 | FR-017 | (to be named in the implementation) |
+| AC-017-01 | FR-017 | `TestAC_017_01_EnqueueAndReceive` |
+| AC-017-02 | FR-017 | `TestAC_017_02_QueueNames` |
+| AC-017-03 | FR-017 | `TestAC_017_03_Weights`, `TestAC_017_03_WeightedConsumption` |
+| AC-017-04 | FR-017 | `TestAC_017_04_RuntimesAreSeparate` |
+| AC-017-05 | NFR-006 | `TestAC_017_05_AlreadyEnqueued`, `TestErrorsAreConflicts` |
+| AC-017-06 | FR-017 | `TestAC_017_06_Delayed` |
+| AC-017-07 | FR-017 | `TestAC_017_07_Remove` |
+| AC-017-08 | FR-017 | `TestAC_017_08_TimeoutAndRetries`, `TestJobValidate`, `TestEnqueueRefusesAnInvalidJobBeforeRedis` |
+| AC-017-09 | FR-017 | `TestAC_017_09_Redis8` |
+| AC-017-10 | NFR-006 | `TestAC_017_10_BrokerDown` |
+| AC-017-11 | FR-017 | `TestAC_017_11_Envelope`, `TestJobValidate` |
 
 ## Open questions
 - None.

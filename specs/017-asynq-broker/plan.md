@@ -77,8 +77,9 @@ None.
 - `github.com/hibiken/asynq` v0.26.0 (MIT, released 2026-02-03). It needs `github.com/redis/go-redis/v9`
   v9.14.1 or newer (the repository has v9.24.1), and pulls `github.com/google/uuid`,
   `github.com/robfig/cron/v3`, `github.com/spf13/cast`, `golang.org/x/time` and
-  `google.golang.org/protobuf` (all MIT, BSD or Apache-2.0); the exact versions are recorded in
-  `go.sum` and listed here when the module is added.
+  `google.golang.org/protobuf` (all MIT, BSD or Apache-2.0). Added to `go.mod`: asynq v0.26.0,
+  `github.com/robfig/cron/v3` v3.0.1 and `github.com/spf13/cast` v1.10.0; `golang.org/x/time` rises
+  from v0.11.0 to v0.14.0.
 - Only `adapters/asynq` imports it, and the architecture check enforces that.
 
 ## Observability (metrics, logs, spans)
