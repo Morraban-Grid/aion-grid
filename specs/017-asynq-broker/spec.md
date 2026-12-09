@@ -48,7 +48,7 @@ Out of scope:
 - AC-017-07 — Given a task that waits or is scheduled, when it is removed, then it is never delivered; removing a task that is not there is not an error; and removing one that is running returns `ErrActive` and does not stop it.
 - AC-017-08 — Given a job with a timeout and a maximum of retries, when the handler waits longer than the timeout, then its context ends at the timeout, and when it fails it is retried that many times and then archived.
 - AC-017-09 — Given a Redis 8 server, when the tests above run, then they pass, and one test checks that the server is version 8.
-- AC-017-10 — Given Redis cannot be reached, when a job is enqueued, then the error is of the kind unavailable and it does not show the address or the password.
+- AC-017-10 — Given Redis cannot be reached, when a job is enqueued, then the error is of the kind unavailable, its message does not show the address, and nothing in the error shows the password.
 - AC-017-11 — Given an envelope that is damaged, empty or of another version, when it is read, then it is refused with an error, and a good one gives back the payload and trace context that were written.
 
 ## Edge cases and errors
