@@ -290,3 +290,17 @@ func TestAttemptsSaveNothingHalfWay(t *testing.T) {
 	assert.Equal(t, domain.StatusRunning, w.tasks[id].Status)
 	assert.Empty(t, w.executions[0].Outcome)
 }
+
+// AC-021-05, AC-021-06
+func TestAttemptsPermanentError(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, nil)
+	start := w.begin(t, id)
+	next := w.finish(t, start, execution.Ending{Kind: execution.EndRejected, Error: "no use"})
+	assert.Equal(t, execution.NextDone, next)
+	assert.Equal(t, domain.StatusFailed, w.tasks[id].Status, "whatever retries are left")
+	assert.Equal(t, "no use", w.tasks[id].LastError)
+	assert.Equal(t, "permanent_error", w.executions[0].Outcome)
+	assert.Equal(t, "no use", w.executions[0].Error)
+	assert.Equal(t, []string{"worker queued>running", "worker running>failed"}, w.changes())
+}
