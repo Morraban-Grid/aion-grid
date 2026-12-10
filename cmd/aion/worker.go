@@ -24,8 +24,9 @@ type workerSetup struct {
 	retryDelay, waitDelay, taskCheck, delayedCheck time.Duration
 }
 
-// worker has no handlers until spec 021: the jobs wait in their queues (ADR-0101). Tests replace it.
-var worker = workerSetup{handlers: execution.Handlers{}}
+// worker runs the types that have a handler; the jobs of the others wait in their queues (ADR-0101).
+// Tests replace it.
+var worker = workerSetup{handlers: execution.Handlers{"chaos.run": execution.ChaosHandler()}}
 
 // maxSaveTime is what the grace period keeps for saving the interrupted attempts.
 const maxSaveTime = 5 * time.Second

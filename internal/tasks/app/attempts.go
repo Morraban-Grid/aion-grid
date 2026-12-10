@@ -162,6 +162,9 @@ func (a *Attempts) finish(ctx context.Context, start execution.Start, ending exe
 		case ending.Kind == execution.EndInterrupted:
 			action, outcome = "requeue", execution.OutcomeRequeued
 			transition = func() (domain.Transition, error) { return task.Requeue(now) }
+		case ending.Kind == execution.EndRejected:
+			action, outcome, message = "fail", execution.OutcomePermanentError, ending.Error
+			transition = func() (domain.Transition, error) { return task.FailPermanent(ending.Error, now) }
 		default:
 			action, outcome, message = "fail", execution.OutcomeRetryableError, ending.Error
 			transition = func() (domain.Transition, error) { return task.FailRetryable(ending.Error, now) }

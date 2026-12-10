@@ -73,6 +73,7 @@ const (
 	EndSucceeded   = domain.EndSucceeded
 	EndFailed      = domain.EndFailed
 	EndInterrupted = domain.EndInterrupted
+	EndRejected    = domain.EndRejected
 
 	NextDone  = domain.NextDone
 	NextRetry = domain.NextRetry
@@ -95,6 +96,12 @@ type (
 	File          = domain.File
 	Object        = domain.Object
 )
+
+// Permanent marks an error of a handler that retrying cannot fix (ADR-0104).
+func Permanent(err error) error { return domain.Permanent(err) }
+
+// ChaosHandler returns the handler of chaos.run (spec 021).
+func ChaosHandler() Handler { return app.Chaos{} }
 
 // Execution is one attempt to run a task.
 type Execution = domain.Execution
