@@ -89,6 +89,13 @@ func NewRunner(attempts Attempts, handlers Handlers, workerID kernel.ID, logger 
 	return app.NewRunner(attempts, handlers, workerID, logger)
 }
 
+// The files of the tasks (spec 020).
+type (
+	ObjectStorage = ports.ObjectStorage
+	File          = domain.File
+	Object        = domain.Object
+)
+
 // Execution is one attempt to run a task.
 type Execution = domain.Execution
 
