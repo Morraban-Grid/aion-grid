@@ -4,7 +4,7 @@
 - [x] T2 Add the domain rules of files and references, and the `ObjectStorage` port
 - [x] T3 Add the SeaweedFS adapter and `LoadStorage`; update `.env.example` and the README
 - [x] T4 Run all checks locally (lint, arch-lint, unit and integration tests, coverage)
-- [ ] T5 Check CI
-- [ ] T6 Update the traceability table and spec status
+- [x] T5 Check CI
+- [x] T6 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.

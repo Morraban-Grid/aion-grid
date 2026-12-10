@@ -1,5 +1,5 @@
 # 020 — SeaweedFS ObjectStorage adapter
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-009 · ADRs: ADR-0023, ADR-0103
 
 ## Context and goal
