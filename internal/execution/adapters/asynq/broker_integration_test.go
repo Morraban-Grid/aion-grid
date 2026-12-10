@@ -165,7 +165,8 @@ func TestAC_017_01_EnqueueAndReceive(t *testing.T) {
 	assert.Equal(t, "go.default", got.queue)
 	assert.Equal(t, `{"sleep_ms":1}`, got.payload)
 	assert.Equal(t, job.Trace, got.trace)
-	assert.WithinDuration(t, time.Now().Add(time.Minute), got.deadline, 5*time.Second, "the timeout of the job")
+	assert.WithinDuration(t, time.Now().Add(time.Minute+30*time.Second), got.deadline, 5*time.Second,
+		"the timeout of the job and 30 s more (ADR-0102)")
 }
 
 // AC-017-03

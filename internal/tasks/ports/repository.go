@@ -60,3 +60,11 @@ type OutboxReader interface {
 	// MarkPublished records that the event was published at the given time.
 	MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error
 }
+
+// AttemptRepository changes the task of a running attempt. Both join the transaction of the context.
+type AttemptRepository interface {
+	// GetForUpdate returns a task and locks it until the transaction ends.
+	GetForUpdate(ctx context.Context, id kernel.ID) (domain.Snapshot, bool, error)
+	// UpdateExecution stores the status, attempt count, result, references, last error and times.
+	UpdateExecution(ctx context.Context, task domain.Snapshot) error
+}

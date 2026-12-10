@@ -26,7 +26,7 @@ runs handlers lives in `execution`.
     or has to be retried.
 - `execution/ports.ExecutionWriter`: `Open`, `Close`, `FindOpen`, `Count` by task. It joins the
   transaction of the context.
-- `tasks/ports.TaskRepository` gains `GetForUpdate(ctx, id)` and `UpdateExecution(ctx, task)`
+- `tasks/ports.AttemptRepository`: `GetForUpdate(ctx, id)` and `UpdateExecution(ctx, task)`
   (status, attempt count, result, references, last error and times).
 
 ## Application

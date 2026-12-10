@@ -1,5 +1,5 @@
 # 019 — `aion worker` role: execution of Go tasks
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-017, FR-019, FR-009, FR-030, FR-033 · ADRs: ADR-0012, ADR-0061, ADR-0099, ADR-0101
 
 ## Context and goal
@@ -73,21 +73,21 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-019-01 | FR-017, FR-019 | (to be named in the implementation) |
-| AC-019-02 | FR-009, FR-019 | (to be named in the implementation) |
-| AC-019-03 | FR-019 | (to be named in the implementation) |
-| AC-019-04 | FR-019 | (to be named in the implementation) |
-| AC-019-05 | FR-019 | (to be named in the implementation) |
-| AC-019-06 | FR-019 | (to be named in the implementation) |
-| AC-019-07 | FR-009 | (to be named in the implementation) |
-| AC-019-08 | FR-033 | (to be named in the implementation) |
-| AC-019-09 | FR-019 | (to be named in the implementation) |
-| AC-019-10 | FR-017 | (to be named in the implementation) |
-| AC-019-11 | FR-017 | (to be named in the implementation) |
-| AC-019-12 | FR-017 | (to be named in the implementation) |
-| AC-019-13 | FR-030 | (to be named in the implementation) |
-| AC-019-14 | FR-019 | (to be named in the implementation) |
-| AC-019-15 | FR-017 | (to be named in the implementation) |
+| AC-019-01 | FR-017, FR-019 | `TestAC_019_01_02_RunsAndStoresTheResult`, `TestRunnerRunsTheHandler`, `TestAttemptsBeginQueued` |
+| AC-019-02 | FR-009, FR-019 | `TestAC_019_01_02_RunsAndStoresTheResult`, `TestAttemptsSucceed` |
+| AC-019-03 | FR-019 | `TestAC_019_03_04_RetriesAfterErrorsAndPanics`, `TestRunnerFailures`, `TestAttemptsRetryUntilDead` |
+| AC-019-04 | FR-019 | `TestAC_019_03_04_RetriesAfterErrorsAndPanics`, `TestAttemptsRetryUntilDead` |
+| AC-019-05 | FR-019 | `TestAC_019_05_Dead`, `TestAttemptsRetryUntilDead` |
+| AC-019-06 | FR-019 | `TestAC_019_06_Timeout`, `TestRunnerTimeout` |
+| AC-019-07 | FR-009 | `TestAC_019_07_InvalidResult`, `TestAttemptsInvalidResult` |
+| AC-019-08 | FR-033 | `TestAC_019_01_02_RunsAndStoresTheResult`, `TestAttemptsBeginQueued`, `TestAttemptsSucceed` |
+| AC-019-09 | FR-019 | `TestAC_019_09_LeftRunningByADeadWorker`, `TestAttemptsTaskLeftRunning` |
+| AC-019-10 | FR-017 | `TestAC_019_10_JobsOfFinishedTasks`, `TestRunnerWithoutRunning`, `TestAttemptsThatDoNotRun` |
+| AC-019-11 | FR-017 | `TestAC_019_11_WaitsWithoutSpendingRetries`, `TestRunnerWithoutRunning`, `TestAttemptsThatDoNotRun` |
+| AC-019-12 | FR-017 | `TestAC_019_12_ConcurrencyAndQueues` |
+| AC-019-13 | FR-030 | `TestAC_019_13_StopFinishesWhatItCan`, `TestRunnerDrainWaits`, `TestRunnerDrainInterrupts`, `TestAttemptsInterrupted` |
+| AC-019-14 | FR-019 | `TestAC_019_14_DatabaseFailureLeavesNothingHalfSaved`, `TestRunnerDatabaseFailures`, `TestAttemptsSaveNothingHalfWay` |
+| AC-019-15 | FR-017 | `TestAC_019_15_OnlyTheWorkerRunsGoQueues` |
 
 ## Open questions
 - None.

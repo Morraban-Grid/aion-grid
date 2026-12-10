@@ -8,6 +8,7 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/execution/app"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/ports"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
 // Types and errors of the broker (ADR-0099).
@@ -45,6 +46,47 @@ func NewQueue(runtime, priority string) (Queue, error) { return domain.NewQueue(
 // Queues returns the four queues of a runtime with their weights.
 func Queues(runtime string, weights Weights) (map[string]int, error) {
 	return domain.Queues(runtime, weights)
+}
+
+// What a worker needs from the tasks and gives to handlers (spec 019).
+type (
+	Handler         = ports.Handler
+	Handlers        = map[string]ports.Handler
+	Attempts        = ports.Attempts
+	ExecutionWriter = ports.ExecutionWriter
+	Runner          = app.Runner
+	Input           = domain.Input
+	Result          = domain.Result
+	BeginRequest    = domain.BeginRequest
+	Start           = domain.Start
+	Action          = domain.Action
+	Ending          = domain.Ending
+	Next            = domain.Next
+)
+
+// What to do with a job before running it, how an attempt ended and what follows.
+const (
+	ActionRun  = domain.ActionRun
+	ActionDrop = domain.ActionDrop
+	ActionWait = domain.ActionWait
+
+	EndSucceeded   = domain.EndSucceeded
+	EndFailed      = domain.EndFailed
+	EndInterrupted = domain.EndInterrupted
+
+	NextDone  = domain.NextDone
+	NextRetry = domain.NextRetry
+
+	OutcomeSucceeded      = domain.OutcomeSucceeded
+	OutcomeRetryableError = domain.OutcomeRetryableError
+	OutcomePermanentError = domain.OutcomePermanentError
+	OutcomeLost           = domain.OutcomeLost
+	OutcomeRequeued       = domain.OutcomeRequeued
+)
+
+// NewRunner returns what runs the handlers of a worker.
+func NewRunner(attempts Attempts, handlers Handlers, workerID kernel.ID, logger *slog.Logger) *Runner {
+	return app.NewRunner(attempts, handlers, workerID, logger)
 }
 
 // Execution is one attempt to run a task.

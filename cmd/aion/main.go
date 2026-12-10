@@ -159,6 +159,14 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		}, logger)
 	}
 
+	var consumer *asynqadapter.Server
+	if role == "worker" {
+		consumer, err = newWorker(settings, pool, broker, logger)
+		if err != nil {
+			return err
+		}
+	}
+
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.HTTPAddr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
@@ -174,21 +182,32 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
-	relayCtx, stopRelay := context.WithCancel(ctx)
-	relayDone := make(chan struct{})
+	// The relay and the worker run beside the health server and stop with it.
+	serving, stopServing := context.WithCancel(ctx)
+	defer stopServing()
+	background, stopBackground := context.WithCancel(serving)
+	backgroundDone := make(chan error, 1)
 	go func() {
-		defer close(relayDone)
-		if relay != nil {
-			_ = relay.Run(relayCtx)
+		var err error
+		switch {
+		case relay != nil:
+			err = relay.Run(background)
+		case consumer != nil:
+			err = consumer.Run(background)
 		}
+		if err != nil {
+			logger.Error("background work stopped", "reason", err.Error())
+			stopServing() // a role that cannot do its work ends
+		}
+		backgroundDone <- err
 	}()
-	err = httpserver.Serve(ctx, listener, handler, settings.ShutdownGrace, func() {
+	err = httpserver.Serve(serving, listener, handler, settings.ShutdownGrace, func() {
 		module.Stopping()
 		logger.Info("stopping")
 	})
-	stopRelay()
-	<-relayDone // a round in progress finishes first
-	if err != nil {
+	stopBackground()
+	backgroundErr := <-backgroundDone // the work in progress finishes first
+	if err := errors.Join(err, backgroundErr); err != nil {
 		return err
 	}
 	logger.Info("stopped")

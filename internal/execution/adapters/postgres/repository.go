@@ -1,11 +1,14 @@
-// Package postgres reads the executions from PostgreSQL.
+// Package postgres stores the executions in PostgreSQL.
 package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"math"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -49,4 +52,61 @@ func utc(value pgtype.Timestamptz) *time.Time {
 	}
 	at := value.Time.UTC()
 	return &at
+}
+
+func (r *Repository) queries(ctx context.Context) *sqlcgen.Queries {
+	return sqlcgen.New(database.Conn(ctx, r.pool))
+}
+
+// Open stores an attempt that is running.
+func (r *Repository) Open(ctx context.Context, execution domain.Execution) error {
+	if execution.AttemptNumber > math.MaxInt32 {
+		return errors.New("open execution: the attempt number does not fit")
+	}
+	err := r.queries(ctx).OpenExecution(ctx, sqlcgen.OpenExecutionParams{
+		ID: execution.ID, TaskID: execution.TaskID,
+		AttemptNumber: int32(execution.AttemptNumber), //nolint:gosec // checked above
+		WorkerID:      execution.WorkerID,
+		StartedAt:     pgtype.Timestamptz{Time: execution.StartedAt, Valid: true},
+	})
+	if err != nil {
+		return fmt.Errorf("open execution: %w", err)
+	}
+	return nil
+}
+
+// Close records how an attempt ended.
+func (r *Repository) Close(ctx context.Context, id kernel.ID, outcome, message string, at time.Time) error {
+	err := r.queries(ctx).CloseExecution(ctx, sqlcgen.CloseExecutionParams{
+		ID: id, Outcome: pgtype.Text{String: outcome, Valid: true}, Error: pgtype.Text{String: message, Valid: message != ""},
+		FinishedAt: pgtype.Timestamptz{Time: at, Valid: true},
+	})
+	if err != nil {
+		return fmt.Errorf("close execution: %w", err)
+	}
+	return nil
+}
+
+// FindOpen returns the attempt of a task that has not ended, if there is one.
+func (r *Repository) FindOpen(ctx context.Context, taskID kernel.ID) (domain.Execution, bool, error) {
+	row, err := r.queries(ctx).FindOpenExecution(ctx, taskID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Execution{}, false, nil
+	}
+	if err != nil {
+		return domain.Execution{}, false, fmt.Errorf("find the open execution: %w", err)
+	}
+	return domain.Execution{
+		ID: row.ID, TaskID: row.TaskID, AttemptNumber: int(row.AttemptNumber), WorkerID: row.WorkerID,
+		StartedAt: row.StartedAt.Time.UTC(),
+	}, true, nil
+}
+
+// Count returns how many attempts a task has had.
+func (r *Repository) Count(ctx context.Context, taskID kernel.ID) (int, error) {
+	n, err := r.queries(ctx).CountExecutions(ctx, taskID)
+	if err != nil {
+		return 0, fmt.Errorf("count executions: %w", err)
+	}
+	return int(n), nil
 }

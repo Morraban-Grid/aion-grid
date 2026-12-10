@@ -87,8 +87,14 @@ token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so t
 `aion scheduler` runs the outbox relay: every `AION_OUTBOX_POLL` (200 ms) it takes up to
 `AION_OUTBOX_BATCH` (100) events, publishes each task to its Asynq queue (`go.<priority>` or
 `py.<priority>`) and moves it from `pending` to `queued` (or to `scheduled` when `process_at` is in the
-future). Run several schedulers if you want; each task is published once (ADR-0100). Nothing runs the
-tasks yet, so they wait in the queue.
+future). Run several schedulers if you want; each task is published once (ADR-0100). 
+### Running tasks
+
+`aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
+the weights of `AION_QUEUE_WEIGHTS`. Each attempt is recorded, and the task ends `succeeded`,
+`retrying`, `failed` or `dead`. On SIGTERM the worker waits for the running tasks and returns the ones
+that did not finish to their queue without spending a retry. There are no handlers yet, so `chaos.run`
+tasks wait in their queue (ADR-0101).
 
 ### Rate limit
 

@@ -277,3 +277,48 @@ func utc(value pgtype.Timestamptz) *time.Time {
 	at := value.Time.UTC()
 	return &at
 }
+
+// GetForUpdate returns one task and locks it until the end of the transaction of the context.
+func (r *Repository) GetForUpdate(ctx context.Context, id kernel.ID) (domain.Snapshot, bool, error) {
+	row, err := r.queries(ctx).GetTaskForUpdate(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Snapshot{}, false, nil
+	}
+	if err != nil {
+		return domain.Snapshot{}, false, fmt.Errorf("lock task: %w", err)
+	}
+	snapshot, err := snapshotOf(row)
+	if err != nil {
+		return domain.Snapshot{}, false, err
+	}
+	return snapshot, true, nil
+}
+
+// UpdateExecution stores what an attempt changes in a task.
+func (r *Repository) UpdateExecution(ctx context.Context, task domain.Snapshot) error {
+	if task.AttemptCount > math.MaxInt32 {
+		return errors.New("update task: the attempt count does not fit")
+	}
+	var refs []byte
+	if len(task.ResultRefs) > 0 {
+		var err error
+		if refs, err = json.Marshal(task.ResultRefs); err != nil {
+			return fmt.Errorf("write result references: %w", err)
+		}
+	}
+	err := r.queries(ctx).UpdateTaskExecution(ctx, sqlcgen.UpdateTaskExecutionParams{
+		ID: task.ID, Status: string(task.Status),
+		AttemptCount: int32(task.AttemptCount), //nolint:gosec // checked above
+		Result:       task.Result, ResultRefs: refs, LastError: optionalText(task.LastError),
+		UpdatedAt: timestamp(task.UpdatedAt), FinishedAt: optionalTime(task.FinishedAt),
+	})
+	// Class 22 is a data exception: the result holds something PostgreSQL cannot store.
+	var rejected *pgconn.PgError
+	if errors.As(err, &rejected) && strings.HasPrefix(rejected.Code, "22") {
+		return kernel.InvalidInput("the result cannot be stored")
+	}
+	if err != nil {
+		return fmt.Errorf("update task: %w", err)
+	}
+	return nil
+}

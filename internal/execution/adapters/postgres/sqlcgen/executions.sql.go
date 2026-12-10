@@ -8,8 +8,70 @@ package sqlcgen
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
 )
+
+const closeExecution = `-- name: CloseExecution :exec
+update executions set outcome = $2, error = $3, finished_at = $4 where id = $1
+`
+
+type CloseExecutionParams struct {
+	ID         uuid.UUID
+	Outcome    pgtype.Text
+	Error      pgtype.Text
+	FinishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CloseExecution(ctx context.Context, arg CloseExecutionParams) error {
+	_, err := q.db.Exec(ctx, closeExecution,
+		arg.ID,
+		arg.Outcome,
+		arg.Error,
+		arg.FinishedAt,
+	)
+	return err
+}
+
+const countExecutions = `-- name: CountExecutions :one
+select count(*) from executions where task_id = $1
+`
+
+func (q *Queries) CountExecutions(ctx context.Context, taskID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countExecutions, taskID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const findOpenExecution = `-- name: FindOpenExecution :one
+select id, task_id, attempt_number, worker_id, started_at
+from executions
+where task_id = $1 and finished_at is null
+order by attempt_number desc
+limit 1
+`
+
+type FindOpenExecutionRow struct {
+	ID            uuid.UUID
+	TaskID        uuid.UUID
+	AttemptNumber int32
+	WorkerID      uuid.UUID
+	StartedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) FindOpenExecution(ctx context.Context, taskID uuid.UUID) (FindOpenExecutionRow, error) {
+	row := q.db.QueryRow(ctx, findOpenExecution, taskID)
+	var i FindOpenExecutionRow
+	err := row.Scan(
+		&i.ID,
+		&i.TaskID,
+		&i.AttemptNumber,
+		&i.WorkerID,
+		&i.StartedAt,
+	)
+	return i, err
+}
 
 const listExecutions = `-- name: ListExecutions :many
 select id, task_id, attempt_number, worker_id, started_at, finished_at, outcome, error
@@ -45,4 +107,27 @@ func (q *Queries) ListExecutions(ctx context.Context, taskID uuid.UUID) ([]Execu
 		return nil, err
 	}
 	return items, nil
+}
+
+const openExecution = `-- name: OpenExecution :exec
+insert into executions (id, task_id, attempt_number, worker_id, started_at) values ($1, $2, $3, $4, $5)
+`
+
+type OpenExecutionParams struct {
+	ID            uuid.UUID
+	TaskID        uuid.UUID
+	AttemptNumber int32
+	WorkerID      uuid.UUID
+	StartedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) OpenExecution(ctx context.Context, arg OpenExecutionParams) error {
+	_, err := q.db.Exec(ctx, openExecution,
+		arg.ID,
+		arg.TaskID,
+		arg.AttemptNumber,
+		arg.WorkerID,
+		arg.StartedAt,
+	)
+	return err
 }
