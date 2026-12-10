@@ -1,5 +1,5 @@
 # 021 — Handler `chaos.run`
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-017, FR-021 · ADRs: ADR-0002, ADR-0087, ADR-0104
 
 ## Context and goal
