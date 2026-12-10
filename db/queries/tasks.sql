@@ -55,3 +55,11 @@ update outbox_events set published_at = $2 where id = $1;
 
 -- name: UpdateTaskStatus :exec
 update tasks set status = $2, updated_at = $3, finished_at = $4 where id = $1;
+
+-- name: GetTaskForUpdate :one
+select * from tasks where id = $1 for update;
+
+-- name: UpdateTaskExecution :exec
+update tasks
+set status = $2, attempt_count = $3, result = $4, result_refs = $5, last_error = $6, updated_at = $7, finished_at = $8
+where id = $1;

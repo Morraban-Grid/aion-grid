@@ -165,7 +165,8 @@ func TestAC_017_01_EnqueueAndReceive(t *testing.T) {
 	assert.Equal(t, "go.default", got.queue)
 	assert.Equal(t, `{"sleep_ms":1}`, got.payload)
 	assert.Equal(t, job.Trace, got.trace)
-	assert.WithinDuration(t, time.Now().Add(time.Minute), got.deadline, 5*time.Second, "the timeout of the job")
+	assert.WithinDuration(t, time.Now().Add(time.Minute+30*time.Second), got.deadline, 5*time.Second,
+		"the timeout of the job and 30 s more (ADR-0102)")
 }
 
 // AC-017-03
@@ -338,7 +339,7 @@ func TestAC_017_08_TimeoutAndRetries(t *testing.T) {
 	queue := queueOf(t, "go", "default")
 
 	var calls atomic.Int32
-	var ended atomic.Int64
+	deadlines := make(chan time.Time, 10)
 	started := make(chan time.Time, 10)
 	r.listen(t, goQueues(t), 2, func(c context.Context, d delivery) error {
 		switch d.id {
@@ -347,9 +348,8 @@ func TestAC_017_08_TimeoutAndRetries(t *testing.T) {
 			return errors.New("boom")
 		case "slow":
 			started <- time.Now()
-			<-c.Done()
-			ended.Store(time.Now().UnixNano())
-			return c.Err()
+			deadlines <- d.deadline
+			return nil
 		}
 		return nil
 	})
@@ -361,15 +361,15 @@ func TestAC_017_08_TimeoutAndRetries(t *testing.T) {
 		info, err := r.inspector.GetTaskInfo("go.default", "failing")
 		return err == nil && info.State == asynq.TaskStateArchived
 	}, 15*time.Second, 50*time.Millisecond)
-	assert.Equal(t, int32(3), calls.Load(), "one run and two retries")
+	assert.Equal(t, int32(4), calls.Load(), "one run, two retries and the spare one (ADR-0102)")
 
 	slow := jobOn(t, "slow", queue)
 	slow.Timeout, slow.MaxRetry = time.Second, 0
 	require.NoError(t, r.broker.Enqueue(ctx, slow))
 	began := <-started
-	require.Eventually(t, func() bool { return ended.Load() != 0 }, 10*time.Second, 20*time.Millisecond)
-	took := time.Duration(ended.Load() - began.UnixNano())
-	assert.InDelta(t, float64(time.Second), float64(took), float64(700*time.Millisecond), "the context ends at the timeout")
+	deadline := <-deadlines
+	assert.InDelta(t, float64(31*time.Second), float64(deadline.Sub(began)), float64(2*time.Second),
+		"the broker waits 30 s more than the timeout of the task (ADR-0102)")
 }
 
 // AC-017-09

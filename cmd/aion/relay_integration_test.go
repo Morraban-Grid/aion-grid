@@ -162,8 +162,8 @@ func TestAC_018_01_PublishesASubmittedTask(t *testing.T) {
 	payload, trace, err := asynqadapter.Decode(info.Payload)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"sleep_ms":1}`, string(payload))
-	assert.Equal(t, 5, info.MaxRetry)
-	assert.Equal(t, 5*time.Minute, info.Timeout)
+	assert.Equal(t, 6, info.MaxRetry, "one more than the task (ADR-0102)")
+	assert.Equal(t, 5*time.Minute+30*time.Second, info.Timeout, "30 s more than the task (ADR-0102)")
 	_ = trace // the API does not store a trace id yet; the relaySeed tasks of the next tests check it
 
 	assert.True(t, rig.published(t, taskID))

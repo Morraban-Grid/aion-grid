@@ -143,6 +143,36 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 	return i, err
 }
 
+const getTaskForUpdate = `-- name: GetTaskForUpdate :one
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks where id = $1 for update
+`
+
+func (q *Queries) GetTaskForUpdate(ctx context.Context, id uuid.UUID) (Task, error) {
+	row := q.db.QueryRow(ctx, getTaskForUpdate, id)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.Type,
+		&i.Priority,
+		&i.Status,
+		&i.Payload,
+		&i.ProcessAt,
+		&i.TimeoutSeconds,
+		&i.MaxRetries,
+		&i.AttemptCount,
+		&i.Result,
+		&i.ResultRefs,
+		&i.LastError,
+		&i.IdempotencyKey,
+		&i.ClientID,
+		&i.TraceID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
 const insertOutboxEvent = `-- name: InsertOutboxEvent :exec
 insert into outbox_events (id, task_id, kind, created_at) values ($1, $2, $3, $4)
 `
@@ -310,6 +340,37 @@ func (q *Queries) TaskExists(ctx context.Context, id uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const updateTaskExecution = `-- name: UpdateTaskExecution :exec
+update tasks
+set status = $2, attempt_count = $3, result = $4, result_refs = $5, last_error = $6, updated_at = $7, finished_at = $8
+where id = $1
+`
+
+type UpdateTaskExecutionParams struct {
+	ID           uuid.UUID
+	Status       string
+	AttemptCount int32
+	Result       []byte
+	ResultRefs   []byte
+	LastError    pgtype.Text
+	UpdatedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateTaskExecution(ctx context.Context, arg UpdateTaskExecutionParams) error {
+	_, err := q.db.Exec(ctx, updateTaskExecution,
+		arg.ID,
+		arg.Status,
+		arg.AttemptCount,
+		arg.Result,
+		arg.ResultRefs,
+		arg.LastError,
+		arg.UpdatedAt,
+		arg.FinishedAt,
+	)
+	return err
 }
 
 const updateTaskStatus = `-- name: UpdateTaskStatus :exec

@@ -35,6 +35,9 @@ type (
 	OutboxReader    = ports.OutboxReader
 	ClaimedEvent    = ports.ClaimedEvent
 	Dispatcher      = app.Dispatcher
+
+	AttemptRepository = ports.AttemptRepository
+	Attempts          = app.Attempts
 )
 
 // Settings are the configured values of the module.
@@ -124,6 +127,25 @@ func NewDispatcher(settings Settings, deps DispatcherDependencies) (*Dispatcher,
 		Claims: deps.Claims, Tasks: deps.Tasks, Broker: deps.Broker, Transactor: deps.Transactor,
 		Audit: deps.Audit, Registry: registry, Clock: deps.Clock, Logger: deps.Logger,
 	}), nil
+}
+
+// AttemptsDependencies are what the changes of a worker need from outside.
+type AttemptsDependencies struct {
+	Tasks      AttemptRepository
+	Executions execution.ExecutionWriter
+	Transactor Transactor
+	Audit      Auditor
+	Clock      kernel.Clock
+	IDs        kernel.IDGenerator
+	Logger     *slog.Logger
+}
+
+// NewAttempts returns what changes a task as its attempts start and end (spec 019).
+func NewAttempts(deps AttemptsDependencies) *Attempts {
+	return app.NewAttempts(app.AttemptsConfig{
+		Tasks: deps.Tasks, Executions: deps.Executions, Transactor: deps.Transactor, Audit: deps.Audit,
+		Clock: deps.Clock, IDs: deps.IDs, Logger: deps.Logger,
+	})
 }
 
 // Scopes tells the scope that each route of the module needs.

@@ -13,6 +13,13 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
+// The broker is given more room than the task, so that it never ends a job before the worker has
+// recorded the attempt (ADR-0102).
+const (
+	spareRetries = 1
+	spareTimeout = 30 * time.Second
+)
+
 // Broker publishes jobs to Asynq queues and removes them.
 type Broker struct {
 	client    *asynq.Client
@@ -38,8 +45,8 @@ func (b *Broker) Enqueue(ctx context.Context, job domain.Job) error {
 	options := []asynq.Option{
 		asynq.TaskID(job.TaskID),
 		asynq.Queue(job.Queue.String()),
-		asynq.Timeout(job.Timeout),
-		asynq.MaxRetry(job.MaxRetry),
+		asynq.Timeout(job.Timeout + spareTimeout),
+		asynq.MaxRetry(job.MaxRetry + spareRetries),
 	}
 	if job.ProcessAt.After(time.Now()) {
 		options = append(options, asynq.ProcessAt(job.ProcessAt))
