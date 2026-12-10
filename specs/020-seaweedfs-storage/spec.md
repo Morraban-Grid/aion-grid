@@ -1,5 +1,5 @@
 # 020 — SeaweedFS ObjectStorage adapter
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-009 · ADRs: ADR-0023, ADR-0103
 
 ## Context and goal
@@ -54,15 +54,15 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-020-01 | FR-009 | (to be named in the implementation) |
-| AC-020-02 | FR-009 | (to be named in the implementation) |
-| AC-020-03 | FR-009 | (to be named in the implementation) |
-| AC-020-04 | FR-009 | (to be named in the implementation) |
-| AC-020-05 | FR-009 | (to be named in the implementation) |
-| AC-020-06 | FR-009 | (to be named in the implementation) |
-| AC-020-07 | FR-009 | (to be named in the implementation) |
-| AC-020-08 | FR-009 | (to be named in the implementation) |
-| AC-020-09 | FR-009 | (to be named in the implementation) |
+| AC-020-01 | FR-009 | `TestAC_020_01_02_04_05_06_Files`, `TestAC_020_07_References` |
+| AC-020-02 | FR-009 | `TestAC_020_01_02_04_05_06_Files` |
+| AC-020-03 | FR-009 | `TestAC_020_03_Names`, `TestAC_020_07_RefusedWithoutCallingTheStorage` |
+| AC-020-04 | FR-009 | `TestAC_020_01_02_04_05_06_Files`, `TestAC_020_07_RefusedWithoutCallingTheStorage` |
+| AC-020-05 | FR-009 | `TestAC_020_01_02_04_05_06_Files` |
+| AC-020-06 | FR-009 | `TestAC_020_01_02_04_05_06_Files` |
+| AC-020-07 | FR-009 | `TestAC_020_07_References`, `TestAC_020_07_RefusedWithoutCallingTheStorage` |
+| AC-020-08 | FR-009 | `TestAC_020_08_Unavailable` |
+| AC-020-09 | FR-009 | `TestAC_020_09_Storage` |
 
 ## Open questions
 - None.

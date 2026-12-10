@@ -26,7 +26,9 @@ endpoint and at most 3 tries.
 - Object key: `<task_id>/<name>`.
 - `Put` checks the name, the declared size and the limit before sending anything, and fails while
   sending if the content is shorter or longer than declared, so that no file is left. The content
-  type is `application/octet-stream` when none is given.
+  type is `application/octet-stream` when none is given; SeaweedFS may then take it from the
+  extension of the name. The adapter also checks that the bucket exists: SeaweedFS would create it on a write and
+  answers a read in a missing bucket like a missing file.
 - `Get` asks for the object before returning, so that a missing file is reported at once.
 - A missing key is `not_found`; any other failure of the storage is `unavailable`, with the cause
   kept for the logs and a message without address.
