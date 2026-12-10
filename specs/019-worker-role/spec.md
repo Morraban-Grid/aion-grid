@@ -1,5 +1,5 @@
 # 019 — `aion worker` role: execution of Go tasks
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-017, FR-019, FR-009, FR-030, FR-033 · ADRs: ADR-0012, ADR-0061, ADR-0099, ADR-0101
 
 ## Context and goal
