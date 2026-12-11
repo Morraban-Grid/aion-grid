@@ -9,4 +9,7 @@ set +a
 
 export AION_DATABASE_URL="postgres://aion:${AION_DEV_POSTGRES_PASSWORD}@127.0.0.1:${AION_DEV_POSTGRES_PORT:-5432}/aion?sslmode=disable"
 export AION_REDIS_URL="redis://127.0.0.1:6379/0"
+export AION_S3_ENDPOINT="http://127.0.0.1:8333"
+export AION_S3_ACCESS_KEY="${AION_DEV_S3_ACCESS_KEY}"
+export AION_S3_SECRET_KEY="${AION_DEV_S3_SECRET_KEY}"
 exec bin/aion "$@"

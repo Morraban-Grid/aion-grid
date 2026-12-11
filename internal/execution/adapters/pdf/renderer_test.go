@@ -96,8 +96,9 @@ func TestRenderWrapsLongWords(t *testing.T) {
 		{Table: &domain.Table{Columns: []string{"a", "b"}, Rows: [][]string{{word, strings.Repeat("Z", 400)}}}},
 	}})
 	joined := squash(strings.Join(pages(t, document), ""))
-	assert.Contains(t, joined, strings.Repeat("W", 1200))
-	assert.Contains(t, joined, strings.Repeat("Z", 400))
+	// Every letter is there, once: 600 + 600 and the one of the title.
+	assert.Equal(t, 1201, strings.Count(joined, "W"))
+	assert.Equal(t, 400, strings.Count(joined, "Z"))
 }
 
 // AC-023-05

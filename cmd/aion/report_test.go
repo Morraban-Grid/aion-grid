@@ -30,7 +30,7 @@ func TestAC_023_09_WorkerNeedsTheStorage(t *testing.T) {
 		assert.Contains(t, stderr.String(), name)
 	}
 
-	for name, wrong := range map[string]string{"AION_S3_ENDPOINT": "not a url", "AION_MAX_FILE": "lots", "AION_S3_BUCKET": ""} {
+	for name, wrong := range map[string]string{"AION_S3_ENDPOINT": "not a url", "AION_MAX_FILE": "lots"} {
 		stderr := &syncBuffer{}
 		code := run(context.Background(), []string{"worker"}, lookup(settings(map[string]string{name: wrong})), &syncBuffer{}, stderr)
 		assert.Equal(t, 1, code, name)

@@ -103,7 +103,7 @@ func newRegistry(settings Settings) (*app.Registry, error) {
 	if err := errors.Join(errs...); err != nil {
 		return nil, fmt.Errorf("invalid configuration:\n%w", err)
 	}
-	return app.NewRegistry([]domain.TaskType{chaos, domain.EmailSend(settings.DefaultMaxRetries)}, jsonschema.NewCompiler())
+	return app.NewRegistry([]domain.TaskType{chaos, domain.EmailSend(settings.DefaultMaxRetries), domain.ReportPDF(settings.DefaultMaxRetries)}, jsonschema.NewCompiler())
 }
 
 // DispatcherDependencies are what the dispatcher of the outbox needs from outside.
