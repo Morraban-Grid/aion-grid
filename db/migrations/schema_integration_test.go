@@ -191,3 +191,26 @@ func TestGetTaskReadsTheSchema(t *testing.T) {
 	_, err = sqlcgen.New(connection).GetTask(context.Background(), ids.NewID())
 	assert.ErrorIs(t, err, pgx.ErrNoRows)
 }
+
+// AC-024-01: the tasks that wait for their time have a partial index, and the planner uses it.
+func TestScheduledTasksHaveAPartialIndex(t *testing.T) {
+	connection := migrated(t)
+	var definition string
+	require.NoError(t, connection.QueryRow(context.Background(),
+		`select indexdef from pg_indexes where indexname = 'tasks_scheduled_process_at_idx'`).Scan(&definition))
+	assert.Contains(t, definition, "(process_at)")
+	assert.Contains(t, definition, "scheduled")
+
+	require.NoError(t, exec(connection, `set enable_seqscan = off`))
+	var plan string
+	rows, err := connection.Query(context.Background(),
+		`explain select id from tasks where status = 'scheduled' and process_at <= now() order by process_at, id limit 10`)
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var line string
+		require.NoError(t, rows.Scan(&line))
+		plan += line + "\n"
+	}
+	assert.Contains(t, plan, "tasks_scheduled_process_at_idx")
+}

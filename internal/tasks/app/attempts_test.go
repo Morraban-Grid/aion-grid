@@ -241,7 +241,7 @@ func TestAttemptsThatDoNotRun(t *testing.T) {
 	for status, want := range map[domain.Status]execution.Action{
 		domain.StatusSucceeded: execution.ActionDrop, domain.StatusFailed: execution.ActionDrop,
 		domain.StatusDead: execution.ActionDrop, domain.StatusCancelled: execution.ActionDrop,
-		domain.StatusPending: execution.ActionWait, domain.StatusScheduled: execution.ActionWait,
+		domain.StatusPending: execution.ActionWait,
 	} {
 		w := newWork()
 		id := w.add(status, nil)
@@ -303,4 +303,42 @@ func TestAttemptsPermanentError(t *testing.T) {
 	assert.Equal(t, "permanent_error", w.executions[0].Outcome)
 	assert.Equal(t, "no use", w.executions[0].Error)
 	assert.Equal(t, []string{"worker queued>running", "worker running>failed"}, w.changes())
+}
+
+// AC-024-03
+func TestAttemptsReleaseADueScheduledTask(t *testing.T) {
+	w := newWork()
+	due := now.Add(-time.Second)
+	id := w.add(domain.StatusScheduled, func(s *domain.Snapshot) { s.ProcessAt = &due })
+	start := w.begin(t, id)
+	assert.Equal(t, execution.ActionRun, start.Action)
+	assert.Equal(t, domain.StatusRunning, w.tasks[id].Status)
+	assert.Equal(t, []string{"worker scheduled>queued", "worker queued>running"}, w.changes())
+	assert.Equal(t, "release", w.entries[0].Action)
+	require.Len(t, w.executions, 1)
+
+	// A task whose time is exactly now is due too.
+	atNow := now
+	id = w.add(domain.StatusScheduled, func(s *domain.Snapshot) { s.ProcessAt = &atNow })
+	assert.Equal(t, execution.ActionRun, w.begin(t, id).Action)
+}
+
+// AC-024-04
+func TestAttemptsWaitForAScheduledTaskThatIsNotDue(t *testing.T) {
+	w := newWork()
+	later := now.Add(time.Minute)
+	id := w.add(domain.StatusScheduled, func(s *domain.Snapshot) { s.ProcessAt = &later })
+	assert.Equal(t, execution.ActionWait, w.begin(t, id).Action)
+	assert.Equal(t, domain.StatusScheduled, w.tasks[id].Status)
+	assert.Empty(t, w.executions)
+	assert.Empty(t, w.entries)
+
+	// A due task that the worker has no handler for is not released either.
+	due := now.Add(-time.Minute)
+	id = w.add(domain.StatusScheduled, func(s *domain.Snapshot) { s.ProcessAt = &due })
+	start, err := w.attempts.Begin(context.Background(), execution.BeginRequest{TaskID: id, WorkerID: w.worker})
+	require.NoError(t, err)
+	assert.Equal(t, execution.ActionWait, start.Action)
+	assert.Equal(t, domain.StatusScheduled, w.tasks[id].Status)
+	assert.Empty(t, w.entries)
 }
