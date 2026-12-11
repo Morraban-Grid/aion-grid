@@ -1,5 +1,5 @@
 # 022 — Handler `email.send`
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-010, FR-017, FR-021 · ADRs: ADR-0068, ADR-0104, ADR-0105
 
 ## Context and goal
