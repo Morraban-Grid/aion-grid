@@ -59,7 +59,9 @@ func read(t *testing.T, url string, into any) {
 }
 
 // lines undoes the line ends of mail.
-func lines(text string) string { return strings.TrimRight(strings.ReplaceAll(text, "\r\n", "\n"), "\n") }
+func lines(text string) string {
+	return strings.TrimRight(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+}
 
 // AC-022-03, AC-022-04, AC-022-05, AC-022-08
 func TestAC_022_03_04_05_08_Mailpit(t *testing.T) {

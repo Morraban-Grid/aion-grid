@@ -97,9 +97,13 @@ the weights of `AION_QUEUE_WEIGHTS`. Each attempt is recorded, and the task ends
 that did not finish to their queue without spending a retry. Tasks of a type
 without a handler wait in their queue (ADR-0101).
 
-The only handler so far is `chaos.run`, a test task. Its payload says how it behaves: `sleep_ms`
+`chaos.run` is a test task. Its payload says how it behaves: `sleep_ms`
 (wait), `fail_times` (fail the first N attempts), `fail_permanently` (fail without retries), `panic` and
 `ignore_cancellation`. `{}` succeeds at once.
+
+`email.send` sends one message: `to` (1 to 10 addresses), `subject`, `text` and optionally `html`. The
+worker uses `AION_SMTP_ADDR` (`127.0.0.1:1025`, the Mailpit of `make dev-deps`; read the messages at
+http://localhost:8025) and `AION_SMTP_FROM`. There is no login or TLS (ADR-0105).
 
 ### Files of tasks
 

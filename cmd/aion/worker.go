@@ -12,6 +12,7 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	asynqadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/asynq"
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
+	smtpadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/smtp"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
@@ -24,16 +25,27 @@ type workerSetup struct {
 	retryDelay, waitDelay, taskCheck, delayedCheck time.Duration
 }
 
-// worker runs the types that have a handler; the jobs of the others wait in their queues (ADR-0101).
-// Tests replace it.
-var worker = workerSetup{handlers: execution.Handlers{"chaos.run": execution.ChaosHandler()}}
+// worker is empty in the program: newWorker then uses the handlers of the types it knows how to run,
+// and the jobs of the others wait in their queues (ADR-0101). Tests replace it.
+var worker workerSetup
 
 // maxSaveTime is what the grace period keeps for saving the interrupted attempts.
 const maxSaveTime = 5 * time.Second
 
 // newWorker joins the queues, the runner of execution and the changes of tasks (spec 019).
 func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.UniversalClient,
-	logger *slog.Logger) (*asynqadapter.Server, error) {
+	lookup func(string) (string, bool), logger *slog.Logger) (*asynqadapter.Server, error) {
+	mail, err := config.LoadMail(lookup)
+	if err != nil {
+		return nil, err
+	}
+	handlers := worker.handlers
+	if handlers == nil {
+		handlers = execution.Handlers{
+			"chaos.run":  execution.ChaosHandler(),
+			"email.send": execution.EmailHandler(smtpadapter.New(mail.Addr, mail.From)),
+		}
+	}
 	queues, err := execution.Queues("go", execution.Weights(settings.QueueWeights))
 	if err != nil {
 		return nil, err
@@ -49,7 +61,7 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		IDs:        ids,
 		Logger:     logger,
 	})
-	runner := execution.NewRunner(attempts, worker.handlers, ids.NewID(), logger)
+	runner := execution.NewRunner(attempts, handlers, ids.NewID(), logger)
 	return asynqadapter.NewServer(redis, runner, asynqadapter.ServerOptions{
 		Queues:       queues,
 		Concurrency:  settings.WorkerConcurrency,

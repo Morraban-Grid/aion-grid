@@ -1,5 +1,5 @@
 # 022 — Handler `email.send`
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-010, FR-017, FR-021 · ADRs: ADR-0068, ADR-0104, ADR-0105
 
 ## Context and goal
@@ -53,16 +53,16 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-022-01 | FR-010 | (to be named in the implementation) |
-| AC-022-02 | FR-010 | (to be named in the implementation) |
-| AC-022-03 | FR-017 | (to be named in the implementation) |
-| AC-022-04 | FR-017 | (to be named in the implementation) |
-| AC-022-05 | FR-017 | (to be named in the implementation) |
-| AC-022-06 | FR-017 | (to be named in the implementation) |
-| AC-022-07 | FR-021 | (to be named in the implementation) |
-| AC-022-08 | FR-017 | (to be named in the implementation) |
-| AC-022-09 | FR-017 | (to be named in the implementation) |
-| AC-022-10 | FR-017 | (to be named in the implementation) |
+| AC-022-01 | FR-010 | `TestAC_022_01_Declaration`, `TestAC_022_EmailFromTheAPIToTheMailbox` |
+| AC-022-02 | FR-010 | `TestAC_022_02_Payload`, `TestAC_022_EmailFromTheAPIToTheMailbox` |
+| AC-022-03 | FR-017 | `TestAC_022_03_04_05_08_Mailpit`, `TestAC_022_EmailFromTheAPIToTheMailbox`, `TestSendsToEveryRecipient`, `TestEmailSendsOneMessage` |
+| AC-022-04 | FR-017 | `TestAC_022_03_04_05_08_Mailpit`, `TestEmailSendsOneMessage` |
+| AC-022-05 | FR-017 | `TestAC_022_03_04_05_08_Mailpit` |
+| AC-022-06 | FR-017 | `TestAC_022_06_RetryableFailures`, `TestEmailFailures` |
+| AC-022-07 | FR-021 | `TestAC_022_07_PermanentFailures`, `TestEmailFailures` |
+| AC-022-08 | FR-017 | `TestAC_022_03_04_05_08_Mailpit`, `TestEmailSendsOneMessage` |
+| AC-022-09 | FR-017 | `TestAC_022_09_Mail`, `TestAC_022_09_WorkerRefusesWrongMailSettings` |
+| AC-022-10 | FR-017 | `TestAC_022_EmailFromTheAPIToTheMailbox`, `TestAC_022_06_RetryableFailures`, `TestAC_022_07_PermanentFailures`, `TestEmailFailures` |
 
 ## Open questions
 - None.

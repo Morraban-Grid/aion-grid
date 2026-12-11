@@ -38,6 +38,28 @@ func TestAC_011_01_ListTaskTypes(t *testing.T) {
 	        "ignore_cancellation": {"type": "boolean", "default": false}
 	      }
 	    }
+	  }, {
+	    "name": "email.send",
+	    "runtime": "go",
+	    "default_priority": "default",
+	    "default_timeout_seconds": 30,
+	    "max_timeout_seconds": 300,
+	    "default_max_retries": 5,
+	    "schema": {
+	      "$schema": "https://json-schema.org/draft/2020-12/schema",
+	      "type": "object",
+	      "additionalProperties": false,
+	      "required": ["to", "subject", "text"],
+	      "properties": {
+	        "to": {
+	          "type": "array", "minItems": 1, "maxItems": 10,
+	          "items": {"type": "string", "maxLength": 254, "pattern": "^[A-Za-z0-9.!#$%&'*+/=?^_\u0060{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*$"}
+	        },
+	        "subject": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\r\\n]*$"},
+	        "text": {"type": "string", "minLength": 1},
+	        "html": {"type": "string", "minLength": 1}
+	      }
+	    }
 	  }],
 	  "next_cursor": null
 	}`, recorder.Body.String())
