@@ -161,7 +161,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 
 	var consumer *asynqadapter.Server
 	if role == "worker" {
-		consumer, err = newWorker(settings, pool, broker, logger)
+		consumer, err = newWorker(settings, pool, broker, lookup, logger)
 		if err != nil {
 			return err
 		}

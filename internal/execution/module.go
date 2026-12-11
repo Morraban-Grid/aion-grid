@@ -103,6 +103,15 @@ func Permanent(err error) error { return domain.Permanent(err) }
 // ChaosHandler returns the handler of chaos.run (spec 021).
 func ChaosHandler() Handler { return app.Chaos{} }
 
+// What email.send needs (spec 022).
+type (
+	Mailer  = ports.Mailer
+	Message = domain.Message
+)
+
+// EmailHandler returns the handler of email.send.
+func EmailHandler(mailer Mailer) Handler { return app.Email{Mailer: mailer} }
+
 // Execution is one attempt to run a task.
 type Execution = domain.Execution
 
