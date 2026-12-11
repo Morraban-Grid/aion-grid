@@ -105,11 +105,18 @@ without a handler wait in their queue (ADR-0101).
 worker uses `AION_SMTP_ADDR` (`127.0.0.1:1025`, the Mailpit of `make dev-deps`; read the messages at
 http://localhost:8025) and `AION_SMTP_FROM`. There is no login or TLS (ADR-0105).
 
+`report.pdf` makes a PDF from a `title` and 1 to 50 `sections`. A section has an optional `heading`,
+`paragraphs` and a `table` (up to 8 `columns` and 500 `rows`, each row with one cell per column); it needs
+paragraphs, a table or both. The pages are A4 with numbers, long tables repeat their header, and the file
+is `s3://aion-files/<task_id>/report.pdf`. Only Latin, Greek and Cyrillic letters are drawn; other
+characters, such as emoji or Chinese, are skipped (ADR-0106). `aion worker` needs the settings of the file
+storage to start; `make run` gives it the ones of `make dev-deps`.
+
 ### Files of tasks
 
 Handlers keep large files in SeaweedFS and put their references (`s3://aion-files/<task_id>/<name>`)
 in the result (ADR-0103). The connection is set with `AION_S3_ENDPOINT`, `AION_S3_ACCESS_KEY`,
-`AION_S3_SECRET_KEY`, `AION_S3_BUCKET` and `AION_MAX_FILE` (32 MiB). No handler uses it yet, and
+`AION_S3_SECRET_KEY`, `AION_S3_BUCKET` and `AION_MAX_FILE` (32 MiB). Only `report.pdf` uses it, and
 clients cannot download files through Aion.
 
 ### Rate limit

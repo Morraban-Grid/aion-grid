@@ -11,7 +11,9 @@ import (
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	asynqadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/asynq"
+	pdfadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/pdf"
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
+	s3adapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/s3"
 	smtpadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/smtp"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
@@ -39,11 +41,21 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 	if err != nil {
 		return nil, err
 	}
+	files, err := config.LoadStorage(lookup)
+	if err != nil {
+		return nil, err
+	}
 	handlers := worker.handlers
 	if handlers == nil {
+		storage, err := s3adapter.New(s3adapter.Options{Endpoint: files.Endpoint, AccessKey: files.AccessKey,
+			SecretKey: files.SecretKey, Bucket: files.Bucket, MaxFile: files.MaxFile})
+		if err != nil {
+			return nil, err
+		}
 		handlers = execution.Handlers{
 			"chaos.run":  execution.ChaosHandler(),
 			"email.send": execution.EmailHandler(smtpadapter.New(mail.Addr, mail.From)),
+			"report.pdf": execution.ReportHandler(pdfadapter.New(), storage),
 		}
 	}
 	queues, err := execution.Queues("go", execution.Weights(settings.QueueWeights))

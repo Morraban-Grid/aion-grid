@@ -60,6 +60,52 @@ func TestAC_011_01_ListTaskTypes(t *testing.T) {
 	        "html": {"type": "string", "minLength": 1}
 	      }
 	    }
+  }, {
+	    "name": "report.pdf",
+	    "runtime": "go",
+	    "default_priority": "default",
+	    "default_timeout_seconds": 60,
+	    "max_timeout_seconds": 600,
+	    "default_max_retries": 5,
+	    "schema": {
+	      "$schema": "https://json-schema.org/draft/2020-12/schema",
+	      "type": "object",
+	      "additionalProperties": false,
+	      "required": ["title", "sections"],
+	      "properties": {
+	        "title": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\r\\n]*$"},
+	        "sections": {
+	          "type": "array", "minItems": 1, "maxItems": 50,
+	          "items": {
+	            "type": "object",
+	            "additionalProperties": false,
+	            "anyOf": [{"required": ["paragraphs"]}, {"required": ["table"]}],
+	            "properties": {
+	              "heading": {"type": "string", "minLength": 1, "maxLength": 200},
+	              "paragraphs": {
+	                "type": "array", "minItems": 1, "maxItems": 50,
+	                "items": {"type": "string", "minLength": 1, "maxLength": 5000}
+	              },
+	              "table": {
+	                "type": "object",
+	                "additionalProperties": false,
+	                "required": ["columns", "rows"],
+	                "properties": {
+	                  "columns": {
+	                    "type": "array", "minItems": 1, "maxItems": 8,
+	                    "items": {"type": "string", "minLength": 1, "maxLength": 100}
+	                  },
+	                  "rows": {
+	                    "type": "array", "maxItems": 500,
+	                    "items": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 500}}
+	                  }
+	                }
+	              }
+	            }
+	          }
+	        }
+	      }
+	    }
 	  }],
 	  "next_cursor": null
 	}`, recorder.Body.String())

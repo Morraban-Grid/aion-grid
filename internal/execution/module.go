@@ -112,6 +112,18 @@ type (
 // EmailHandler returns the handler of email.send.
 func EmailHandler(mailer Mailer) Handler { return app.Email{Mailer: mailer} }
 
+// What report.pdf needs (spec 023).
+type (
+	ReportRenderer = ports.ReportRenderer
+	Report         = domain.Report
+	Document       = domain.Document
+)
+
+// ReportHandler returns the handler of report.pdf.
+func ReportHandler(renderer ReportRenderer, storage ObjectStorage) Handler {
+	return app.ReportPDF{Renderer: renderer, Storage: storage}
+}
+
 // Execution is one attempt to run a task.
 type Execution = domain.Execution
 
