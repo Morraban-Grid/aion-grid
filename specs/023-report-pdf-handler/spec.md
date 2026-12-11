@@ -1,5 +1,5 @@
 # 023 — Handler `report.pdf`
-Status: Draft
+Status: Done
 Phase: 2 · Requirements: FR-009, FR-010, FR-017, FR-021 · ADRs: ADR-0103, ADR-0104, ADR-0106
 
 ## Context and goal
