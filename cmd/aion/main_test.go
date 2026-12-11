@@ -67,6 +67,9 @@ func settings(overrides map[string]string) map[string]string {
 		"AION_AUTH_ISSUER":   testIssuerName,
 		"AION_AUTH_JWKS_URL": sharedIssuer().server.URL,
 		"AION_AUTH_AUDIENCE": testAudience,
+		"AION_S3_ENDPOINT":   "http://127.0.0.1:1",
+		"AION_S3_ACCESS_KEY": "test-access",
+		"AION_S3_SECRET_KEY": "test-secret",
 	}
 	for name, value := range overrides {
 		values[name] = value
