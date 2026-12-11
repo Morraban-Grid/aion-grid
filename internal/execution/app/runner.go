@@ -133,6 +133,10 @@ func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain
 			done <- domain.Ending{Kind: domain.EndSucceeded, Result: result}
 		case errors.Is(ctx.Err(), context.DeadlineExceeded):
 			done <- timedOut(start.Timeout)
+		case domain.IsPermanent(err):
+			ending := failed(err.Error())
+			ending.Kind = domain.EndRejected
+			done <- ending
 		default:
 			done <- failed(err.Error())
 		}

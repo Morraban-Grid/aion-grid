@@ -94,8 +94,12 @@ future). Run several schedulers if you want; each task is published once (ADR-01
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
 the weights of `AION_QUEUE_WEIGHTS`. Each attempt is recorded, and the task ends `succeeded`,
 `retrying`, `failed` or `dead`. On SIGTERM the worker waits for the running tasks and returns the ones
-that did not finish to their queue without spending a retry. There are no handlers yet, so `chaos.run`
-tasks wait in their queue (ADR-0101).
+that did not finish to their queue without spending a retry. Tasks of a type
+without a handler wait in their queue (ADR-0101).
+
+The only handler so far is `chaos.run`, a test task. Its payload says how it behaves: `sleep_ms`
+(wait), `fail_times` (fail the first N attempts), `fail_permanently` (fail without retries), `panic` and
+`ignore_cancellation`. `{}` succeeds at once.
 
 ### Files of tasks
 

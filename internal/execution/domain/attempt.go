@@ -88,6 +88,8 @@ const (
 	EndFailed
 	// EndInterrupted says that the worker stopped before the handler did.
 	EndInterrupted
+	// EndRejected says that the handler returned a permanent error.
+	EndRejected
 )
 
 // Ending is how an attempt ended.
