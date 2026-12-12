@@ -1,5 +1,5 @@
 # 024 — Delayed tasks
-Status: In progress
+Status: Done
 Phase: 2 · Requirements: FR-001, FR-012 · ADRs: ADR-0107
 
 ## Context and goal
