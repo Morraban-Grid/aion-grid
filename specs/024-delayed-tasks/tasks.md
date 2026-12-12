@@ -4,7 +4,7 @@
 - [x] T2 Add the index of the scheduled tasks, the query `ClaimDueScheduled` and `ClaimDue`
 - [x] T3 Add the `Releaser`, the release in `Attempts.begin` and the name of the relay loop
 - [x] T4 Run the releaser in the scheduler beside the outbox relay; update the README
-- [ ] T5 Run all checks locally (lint, arch-lint, unit and integration tests, coverage)
+- [x] T5 Run all checks locally (lint, arch-lint, unit and integration tests, coverage)
 - [ ] T6 Check CI
 - [ ] T7 Update the traceability table and spec status
 

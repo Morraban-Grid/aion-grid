@@ -1,5 +1,5 @@
 # 024 — Delayed tasks
-Status: Draft
+Status: In progress
 Phase: 2 · Requirements: FR-001, FR-012 · ADRs: ADR-0107
 
 ## Context and goal
@@ -50,13 +50,13 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-024-01 | FR-012 | (to be named in the implementation) |
-| AC-024-02 | FR-012 | (to be named in the implementation) |
-| AC-024-03 | FR-012 | (to be named in the implementation) |
-| AC-024-04 | FR-012 | (to be named in the implementation) |
-| AC-024-05 | FR-012 | (to be named in the implementation) |
-| AC-024-06 | FR-001, FR-012 | (to be named in the implementation) |
-| AC-024-07 | FR-012 | (to be named in the implementation) |
+| AC-024-01 | FR-012 | `TestReleaserQueuesTheDueTasks`, `TestScheduledTasksHaveAPartialIndex`, `TestAC_024_01_02_SchedulerReleasesTheDueTasks` |
+| AC-024-02 | FR-012 | `TestReleaserLeavesTheTasksThatAreNotDue`, `TestAC_024_01_02_SchedulerReleasesTheDueTasks` |
+| AC-024-03 | FR-012 | `TestAttemptsReleaseADueScheduledTask`, `TestAC_024_03_04_WorkerReleasesWithoutTheScheduler` |
+| AC-024-04 | FR-012 | `TestAttemptsWaitForAScheduledTaskThatIsNotDue`, `TestAC_024_03_04_WorkerReleasesWithoutTheScheduler` |
+| AC-024-05 | FR-012 | `TestReleaserSkipsOtherStates`, `TestReleaserSavesNothingHalfWay`, `TestAC_024_05_EachTaskIsReleasedOnce` |
+| AC-024-06 | FR-001, FR-012 | `TestAC_024_06_ADelayedTaskRunsAtItsTime` |
+| AC-024-07 | FR-012 | `TestRelayNamesItsLoopInTheLogs`, `TestReleaserSavesNothingHalfWay` |
 
 ## Open questions
 - None.
