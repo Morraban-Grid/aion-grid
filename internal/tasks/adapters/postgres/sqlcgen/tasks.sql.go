@@ -12,6 +12,60 @@ import (
 	"uuid"
 )
 
+const claimDueScheduled = `-- name: ClaimDueScheduled :many
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+where status = 'scheduled' and process_at <= $1
+order by process_at, id
+limit $2
+for update skip locked
+`
+
+type ClaimDueScheduledParams struct {
+	ProcessAt pgtype.Timestamptz
+	Limit     int32
+}
+
+// The scheduled tasks whose time has come, oldest first, locked and skipping the ones another
+// scheduler or worker holds.
+func (q *Queries) ClaimDueScheduled(ctx context.Context, arg ClaimDueScheduledParams) ([]Task, error) {
+	rows, err := q.db.Query(ctx, claimDueScheduled, arg.ProcessAt, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Priority,
+			&i.Status,
+			&i.Payload,
+			&i.ProcessAt,
+			&i.TimeoutSeconds,
+			&i.MaxRetries,
+			&i.AttemptCount,
+			&i.Result,
+			&i.ResultRefs,
+			&i.LastError,
+			&i.IdempotencyKey,
+			&i.ClientID,
+			&i.TraceID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimEnqueueEvents = `-- name: ClaimEnqueueEvents :many
 select e.id, e.task_id, e.kind, e.created_at
 from outbox_events e

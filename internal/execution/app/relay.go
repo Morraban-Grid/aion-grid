@@ -10,6 +10,8 @@ import (
 
 // RelaySettings are the times and sizes of the outbox relay.
 type RelaySettings struct {
+	// Name tells the loop in the logs: "<name> round failed". It is "outbox" when empty.
+	Name string
 	// Poll is how long to wait when a round did not take a full batch (AION_OUTBOX_POLL).
 	Poll time.Duration
 	// Batch is how many events a round takes at most (AION_OUTBOX_BATCH).
@@ -29,6 +31,9 @@ type Relay struct {
 
 // NewRelay returns a relay.
 func NewRelay(dispatcher ports.Dispatcher, settings RelaySettings, log *slog.Logger) *Relay {
+	if settings.Name == "" {
+		settings.Name = "outbox"
+	}
 	return &Relay{dispatcher: dispatcher, settings: settings, log: log}
 }
 
@@ -43,7 +48,7 @@ func (r *Relay) Run(ctx context.Context) error {
 		wait := r.settings.Poll
 		switch {
 		case err != nil:
-			r.log.WarnContext(ctx, "outbox round failed", "error", err.Error())
+			r.log.WarnContext(ctx, r.settings.Name+" round failed", "error", err.Error())
 			wait = r.settings.ErrorWait
 		case taken >= r.settings.Batch:
 			continue // there is more: go on at once

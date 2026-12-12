@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -147,4 +148,46 @@ type dispatcherFunc func(context.Context, int) (int, error)
 
 func (f dispatcherFunc) DispatchBatch(ctx context.Context, limit int) (int, error) {
 	return f(ctx, limit)
+}
+
+// AC-024-07: a failed round is logged with the name of the loop, and the next one works.
+func TestRelayNamesItsLoopInTheLogs(t *testing.T) {
+	d := &dispatcher{taken: []int{0, 3}, errs: map[int]error{0: errors.New("database away")}}
+	logs := &syncLogs{}
+	r := app.NewRelay(d, app.RelaySettings{
+		Name: "scheduled", Poll: 5 * time.Millisecond, Batch: 10, Grace: time.Second, ErrorWait: 5 * time.Millisecond,
+	}, slog.New(slog.NewJSONHandler(logs, nil)))
+	cancel, done := run(t, r)
+	require.Eventually(t, func() bool { return d.calls() >= 3 }, 3*time.Second, 5*time.Millisecond)
+	cancel()
+	require.NoError(t, <-done)
+	assert.Contains(t, logs.String(), "scheduled round failed")
+	assert.Contains(t, logs.String(), "database away")
+
+	other := &syncLogs{}
+	failing := &dispatcher{errs: map[int]error{0: errors.New("x")}}
+	cancel, done = run(t, app.NewRelay(failing, app.RelaySettings{
+		Poll: 5 * time.Millisecond, Batch: 10, Grace: time.Second, ErrorWait: 5 * time.Millisecond,
+	}, slog.New(slog.NewJSONHandler(other, nil))))
+	require.Eventually(t, func() bool { return failing.calls() >= 2 }, 3*time.Second, 5*time.Millisecond)
+	cancel()
+	require.NoError(t, <-done)
+	assert.Contains(t, other.String(), "outbox round failed")
+}
+
+type syncLogs struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (l *syncLogs) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.Write(p)
+}
+
+func (l *syncLogs) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.String()
 }

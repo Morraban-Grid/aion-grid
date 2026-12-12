@@ -89,6 +89,10 @@ token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so t
 `py.<priority>`) and moves it from `pending` to `queued` (or to `scheduled` when `process_at` is in the
 future). Run several schedulers if you want; each task is published once (ADR-0100).
 
+A `scheduled` task becomes `queued` when its `process_at` comes: the scheduler checks every
+`AION_OUTBOX_POLL`, and a worker that receives the job of a due task releases it itself, so a delayed task
+runs even if the scheduler is stopped (ADR-0107). Nothing runs before its `process_at`.
+
 ### Running tasks
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
