@@ -259,22 +259,26 @@ func TestAC_027_08_InvalidSelectionsAnswer422(t *testing.T) {
 	dead := rig.dlqTask(t, "dead", nil)
 	many := make([]string, 501)
 	for i := range many {
-		many[i] = `"` + uuid.NewString() + `"`
+		many[i] = `"` + uuid.New().String() + `"`
 	}
 	for name, body := range map[string]string{
-		"both":          `{"ids":["` + dead.String() + `"],"filter":{}}`,
-		"neither":       `{}`,
-		"no ids":        `{"ids":[]}`,
-		"too many ids":  `{"ids":[` + strings.Join(many, ",") + `]}`,
-		"wrong status":  `{"filter":{"status":"succeeded"}}`,
-		"wrong time":    `{"filter":{"created_from":"yesterday"}}`,
-		"not an object": `[`,
+		"both":         `{"ids":["` + dead.String() + `"],"filter":{}}`,
+		"neither":      `{}`,
+		"no ids":       `{"ids":[]}`,
+		"too many ids": `{"ids":[` + strings.Join(many, ",") + `]}`,
+		"wrong status": `{"filter":{"status":"succeeded"}}`,
+		"wrong time":   `{"filter":{"created_from":"yesterday"}}`,
 	} {
 		for _, action := range []string{"retry", "discard"} {
 			status, _, text := retryCall(t, api, action, body)
 			assert.Equal(t, 422, status, name+" "+action+" "+text)
 			assert.Contains(t, text, "urn:aion:problem:invalid_input", name+" "+action)
 		}
+	}
+	for _, action := range []string{"retry", "discard"} {
+		status, _, text := retryCall(t, api, action, `[`)
+		assert.Equal(t, 400, status, "a body that is not JSON is unreadable, as in the rest of the API: "+text)
+		assert.Contains(t, text, "urn:aion:problem:bad_request")
 	}
 	assert.Equal(t, "dead", rig.status(t, dead))
 	assert.Zero(t, rig.count(t, `select count(*) from audit_log`))

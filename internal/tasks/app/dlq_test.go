@@ -93,8 +93,8 @@ func (s *dlqStore) ListDLQ(_ context.Context, filter ports.TaskFilter) ([]domain
 		if !s.matches(task, filter) || len(items) == filter.Limit {
 			continue
 		}
-		if p := filter.After; p != nil && !(task.CreatedAt.Before(p.CreatedAt) ||
-			task.CreatedAt.Equal(p.CreatedAt) && bytes.Compare(task.ID[:], p.ID[:]) < 0) {
+		if p := filter.After; p != nil && (task.CreatedAt.After(p.CreatedAt) ||
+			task.CreatedAt.Equal(p.CreatedAt) && bytes.Compare(task.ID[:], p.ID[:]) >= 0) {
 			continue
 		}
 		items = append(items, domain.Summary{
@@ -233,10 +233,12 @@ func TestAC_027_01_02_ListTheDLQ(t *testing.T) {
 	limit := 2
 	page, err = f.dlq.List(context.Background(), app.ListRequest{Limit: &limit})
 	require.NoError(t, err)
-	require.Len(t, page.Items, 1, "one more than the page was asked for tells there is a next page")
-	require.NotNil(t, page.NextCursor)
+	require.Len(t, page.Items, 2)
+	require.NotNil(t, page.NextCursor, "a third task was found")
 	next, err := f.dlq.List(context.Background(), app.ListRequest{Limit: &limit, Cursor: page.NextCursor})
 	require.NoError(t, err)
+	require.Len(t, next.Items, 1)
+	assert.Equal(t, first, next.Items[0].ID)
 	assert.Nil(t, next.NextCursor)
 
 	dead, mail := "dead", "email.send"
@@ -417,7 +419,7 @@ func TestAC_027_08_InvalidSelectionsChangeNothing(t *testing.T) {
 	id := f.store.add(domain.StatusDead, nil)
 	tooMany := make([]string, 501)
 	for i := range tooMany {
-		tooMany[i] = uuid.NewString()
+		tooMany[i] = uuid.New().String()
 	}
 	succeeded, bad := "succeeded", "yesterday"
 	cases := map[string]struct {

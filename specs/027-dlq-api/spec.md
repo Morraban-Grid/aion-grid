@@ -1,5 +1,5 @@
 # 027 — Dead Letter Queue API
-Status: Planned
+Status: In progress
 Phase: 3 · Requirements: FR-022, FR-024, FR-034 · ADRs: ADR-0019, ADR-0084, ADR-0085, ADR-0109, ADR-0110
 
 ## Context and goal
@@ -56,6 +56,8 @@ Out of scope:
 
 ## Edge cases and errors
 
+- A body that is not JSON, or has fields of the wrong type, is unreadable and answers 400 (`bad_request`),
+  as everywhere in the API; 422 is for a readable body whose selection is not valid.
 - A task retried from `dead` that fails again goes through the retries as a new task would, and can
   return to the DLQ.
 - If the broker is down, the retry is still saved: the outbox event waits and the relay publishes it
@@ -76,19 +78,19 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-027-01 | FR-022 | _filled when the tests exist_ |
-| AC-027-02 | FR-022 | _filled when the tests exist_ |
-| AC-027-03 | FR-024 | _filled when the tests exist_ |
-| AC-027-04 | FR-024 | _filled when the tests exist_ |
-| AC-027-05 | FR-024 | _filled when the tests exist_ |
-| AC-027-06 | FR-024 | _filled when the tests exist_ |
-| AC-027-07 | FR-024 | _filled when the tests exist_ |
-| AC-027-08 | FR-024 | _filled when the tests exist_ |
-| AC-027-09 | FR-024 | _filled when the tests exist_ |
-| AC-027-10 | FR-034 | _filled when the tests exist_ |
-| AC-027-11 | FR-024 | _filled when the tests exist_ |
-| AC-027-12 | FR-024 | _filled when the tests exist_ |
-| AC-027-13 | FR-024 | _filled when the tests exist_ |
+| AC-027-01 | FR-022 | `TestAC_027_01_02_ListTheDLQ` (unit and integration) |
+| AC-027-02 | FR-022 | `TestAC_027_01_02_ListTheDLQ` (unit and integration) |
+| AC-027-03 | FR-024 | `TestAC_027_03_RetryPutsTheTasksBackInTheirQueues`, `TestAC_027_03_DispatchPublishesATaskRetriedFromTheDLQ`, `TestAC_027_03_04_RetryRunsTheTaskAgain` |
+| AC-027-04 | FR-024 | `TestAC_027_03_04_RetryRunsTheTaskAgain` |
+| AC-027-05 | FR-024 | `TestAC_027_05_DiscardCancelsTheTasks`, `TestAC_027_05_DiscardCancelsTheTask` |
+| AC-027-06 | FR-024 | `TestAC_027_06_AFilterChangesAtMost500Tasks` (unit and integration), `TestAFilterChoosesTheTasks` |
+| AC-027-07 | FR-024 | `TestAC_027_07_WhatIsNotInTheDLQIsSkipped` (unit and integration) |
+| AC-027-08 | FR-024 | `TestAC_027_08_InvalidSelectionsChangeNothing`, `TestAC_027_08_InvalidSelectionsAnswer422` |
+| AC-027-09 | FR-024 | `TestAC_027_09_TwoAdminsAtOnceChangeEachTaskOnce` |
+| AC-027-10 | FR-034 | `TestAC_027_03_RetryPutsTheTasksBackInTheirQueues`, `TestAC_027_05_DiscardCancelsTheTasks`, `TestAC_027_07_WhatIsNotInTheDLQIsSkipped`, `TestAC_027_03_04_RetryRunsTheTaskAgain` |
+| AC-027-11 | FR-024 | `TestAC_027_11_TheScopesProtectTheDLQ` |
+| AC-027-12 | FR-024 | `TestAC_027_12_AFailureLeavesNothingHalfSaved`, `TestAC_027_12_DatabaseDown` |
+| AC-027-13 | FR-024 | `TestAC_011_09_Contract`, the scope table test of spec 014 |
 
 ## Open questions
 - None.

@@ -76,3 +76,24 @@ type AttemptRepository interface {
 	// UpdateExecution stores the status, attempt count, result, references, last error and times.
 	UpdateExecution(ctx context.Context, task domain.Snapshot) error
 }
+
+// DLQRepository reads and changes the tasks of the dead letter queue: the ones that are failed or
+// dead. The methods that claim join the transaction of the context, and the tasks they return stay
+// locked until it ends, skipping the ones that another transaction holds.
+type DLQRepository interface {
+	// ListDLQ returns at most filter.Limit tasks of the queue, from the newest to the oldest. A nil
+	// status means failed and dead; the priority of the filter is not used.
+	ListDLQ(ctx context.Context, filter TaskFilter) ([]domain.Summary, error)
+	// ClaimDLQ returns the tasks of those identifiers that are in the queue.
+	ClaimDLQ(ctx context.Context, ids []kernel.ID) ([]domain.Snapshot, error)
+	// ClaimDLQByFilter returns up to limit tasks that fit the filter, the oldest first.
+	ClaimDLQByFilter(ctx context.Context, filter TaskFilter, limit int) ([]domain.Snapshot, error)
+	// CountDLQ returns how many tasks of the queue fit the filter.
+	CountDLQ(ctx context.Context, filter TaskFilter) (int, error)
+	// Exists reports whether the task is stored.
+	Exists(ctx context.Context, id kernel.ID) (bool, error)
+	// UpdateStatus stores the status, update time and finish time of a task.
+	UpdateStatus(ctx context.Context, task domain.Snapshot) error
+	// UpdateRetried stores the status, attempt count, update time and finish time of a retried task.
+	UpdateRetried(ctx context.Context, task domain.Snapshot) error
+}

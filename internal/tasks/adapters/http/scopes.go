@@ -11,5 +11,8 @@ func Scopes() []identity.Requirement {
 		{Method: "GET", Path: "/api/v1/tasks/:id", Scope: identity.ScopeTasksRead},
 		{Method: "GET", Path: "/api/v1/tasks/:id/executions", Scope: identity.ScopeTasksRead},
 		{Method: "GET", Path: "/api/v1/task-types", Scope: identity.ScopeTasksRead},
+		{Method: "GET", Path: "/api/v1/dlq", Scope: identity.ScopeDLQRead},
+		{Method: "POST", Path: "/api/v1/dlq/retry", Scope: identity.ScopeDLQWrite},
+		{Method: "POST", Path: "/api/v1/dlq/discard", Scope: identity.ScopeDLQWrite},
 	}
 }

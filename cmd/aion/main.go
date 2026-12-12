@@ -123,6 +123,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		}, tasks.Dependencies{
 			Tasks:      repository,
 			Reader:     repository,
+			DLQ:        repository,
 			Executions: execution.New(executionpg.NewRepository(pool)),
 			Outbox:     repository,
 			Transactor: repository,

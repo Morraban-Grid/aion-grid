@@ -251,6 +251,152 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /dlq:
+    get:
+      operationId: listDlq
+      summary: List the tasks that ended failed or dead, newest first.
+      description: The list of ADR-0094 limited to the dead letter queue (ADR-0110).
+      security:
+        - bearerAuth: [dlq:read]
+      parameters:
+        - name: status
+          in: query
+          description: Only `failed` or only `dead`.
+          schema:
+            $ref: "#/components/schemas/Status"
+        - name: type
+          in: query
+          schema:
+            type: string
+            minLength: 1
+        - name: created_from
+          in: query
+          description: Only tasks created at or after this time.
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - name: created_to
+          in: query
+          description: Only tasks created before this time.
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of tasks.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskPage"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /dlq/retry:
+    post:
+      operationId: retryDlq
+      summary: Put failed or dead tasks back in their queues.
+      description: >-
+        Each task gets all its retries again (ADR-0085). At most 500 tasks are changed per call; the tasks that cannot be changed are skipped with a reason (ADR-0110).
+      security:
+        - bearerAuth: [dlq:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DlqSelection"
+      responses:
+        "200":
+          description: What was done and what was skipped.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DlqResult"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /dlq/discard:
+    post:
+      operationId: discardDlq
+      summary: Cancel failed or dead tasks.
+      description: >-
+        Each task becomes cancelled (ADR-0084). At most 500 tasks are changed per call; the tasks that cannot be changed are skipped with a reason (ADR-0110).
+      security:
+        - bearerAuth: [dlq:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DlqSelection"
+      responses:
+        "200":
+          description: What was done and what was skipped.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DlqResult"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -304,7 +450,8 @@ components:
       description: >-
         The access token of an OAuth2 client of Ory Hydra (client credentials), asked for the
         audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
-        submits tasks.
+        submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
+        tasks (ADR-0109).
   responses:
     Unauthenticated:
       description: The access token is missing or not valid.
@@ -593,6 +740,57 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/TaskType"
+    DlqFilter:
+      description: Chooses tasks of the dead letter queue. Every field is optional and they combine with "and".
+      type: object
+      properties:
+        status:
+          type: string
+          description: "`failed` or `dead`."
+        type:
+          type: string
+        created_from:
+          type: string
+          format: date-time
+          x-go-type: string
+        created_to:
+          type: string
+          format: date-time
+          x-go-type: string
+    DlqSelection:
+      description: Exactly one of `ids` (1 to 500) or `filter`. An empty filter is the whole queue.
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        filter:
+          $ref: "#/components/schemas/DlqFilter"
+    DlqSkipped:
+      type: object
+      required: [id, reason]
+      properties:
+        id:
+          type: string
+        reason:
+          type: string
+          enum: [not_found, not_in_dlq]
+    DlqResult:
+      type: object
+      required: [done, skipped, remaining]
+      properties:
+        done:
+          type: array
+          items:
+            type: string
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/DlqSkipped"
+        remaining:
+          type: integer
+          description: How many tasks still fit the filter; 0 when `ids` were sent.
     Problem:
       type: object
       required: [type, title, status]
