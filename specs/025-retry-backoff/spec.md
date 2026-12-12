@@ -1,5 +1,5 @@
 # 025 — Retries with exponential backoff and jitter
-Status: In progress
+Status: Done
 Phase: 3 · Requirements: FR-019, FR-020, FR-021 · ADRs: ADR-0018, ADR-0108
 
 ## Context and goal
