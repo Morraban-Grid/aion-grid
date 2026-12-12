@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -29,7 +30,13 @@ type ServerOptions struct {
 	Concurrency int
 	// DrainTimeout is how long a stop waits for the running handlers.
 	DrainTimeout time.Duration
-	RetryDelay   time.Duration // default: the delay of Asynq, which grows with each retry
+	// RetryBase and RetryCap give the backoff of the retries (FR-020). Without them the delay of
+	// Asynq is used.
+	RetryBase, RetryCap time.Duration
+	// Jitter returns a number in [0, 1) for the full jitter; the default is random.
+	Jitter func() float64
+	// RetryDelay is a fixed wait between retries; when set it replaces the backoff.
+	RetryDelay   time.Duration
 	WaitDelay    time.Duration // default: 10 s
 	TaskCheck    time.Duration
 	DelayedCheck time.Duration
@@ -47,6 +54,9 @@ type Server struct {
 func NewServer(redis redis.UniversalClient, processor ports.Processor, options ServerOptions) *Server {
 	if options.WaitDelay == 0 {
 		options.WaitDelay = defaultWaitDelay
+	}
+	if options.Jitter == nil {
+		options.Jitter = rand.Float64
 	}
 	return &Server{redis: redis, processor: processor, options: options}
 }
@@ -85,7 +95,7 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 	}
 	switch s.processor.Run(ctx, domain.Delivery{TaskID: id, Type: task.Type(), Trace: trace}) {
 	case domain.VerdictRetry:
-		return errCounted
+		return s.retry(ctx, id)
 	case domain.VerdictWait:
 		return errWait
 	case domain.VerdictRequeue:
@@ -95,9 +105,31 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 	}
 }
 
+// retry says that the job failed and how long it waits for its next delivery. Asynq counts the
+// retries it has already made, so the first retry is the one after the first failure.
+func (s *Server) retry(ctx context.Context, id string) error {
+	o := s.options
+	retried, _ := asynq.GetRetryCount(ctx)
+	if o.RetryDelay > 0 || o.RetryBase <= 0 || o.RetryCap <= 0 {
+		return errCounted
+	}
+	wait := domain.Backoff(o.RetryBase, o.RetryCap, retried+1, o.Jitter())
+	o.Logger.InfoContext(ctx, "retry scheduled", "task_id", id, "attempt", retried+1, "wait", wait)
+	return &retryAfter{wait: wait}
+}
+
+// retryAfter is a counted failure that carries the wait before the next delivery.
+type retryAfter struct{ wait time.Duration }
+
+func (e *retryAfter) Error() string { return "the job failed and waits for its retry" }
+func (e *retryAfter) Unwrap() error { return errCounted }
+
 // delay says when a job is delivered again. A lost lease and any other error wait.
 func (s *Server) delay(retried int, err error, task *asynq.Task) time.Duration {
+	var after *retryAfter
 	switch {
+	case errors.As(err, &after):
+		return after.wait
 	case errors.Is(err, errRequeue):
 		return 0
 	case !errors.Is(err, errCounted):
