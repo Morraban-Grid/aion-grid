@@ -327,3 +327,33 @@ func TestDispatchLeavesWhatCannotBePublished(t *testing.T) {
 	assert.Contains(t, d.logs.String(), unknown.ID.String())
 	assert.NotContains(t, d.logs.String(), "sleep_ms")
 }
+
+// AC-027-03
+func TestAC_027_03_DispatchPublishesATaskRetriedFromTheDLQ(t *testing.T) {
+	d := newDispatch(t)
+	task := d.outbox.add(t, func(s *domain.Snapshot) {
+		s.Status, s.AttemptCount, s.LastError = domain.StatusQueued, 0, "boom"
+	})
+	d.clock.Advance(time.Minute)
+	assert.Equal(t, 1, d.round(t))
+
+	require.Len(t, d.broker.jobs, 1)
+	assert.Equal(t, task.ID.String(), d.broker.jobs[0].TaskID)
+	assert.Equal(t, "go.default", d.broker.jobs[0].Queue.String())
+	assert.Equal(t, domain.StatusQueued, d.outbox.tasks[task.ID].Status)
+	assert.Equal(t, task.UpdatedAt, d.outbox.tasks[task.ID].UpdatedAt, "the task is not changed again")
+	assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID])
+	assert.Empty(t, d.outbox.entries, "the retry was audited when it was made")
+}
+
+// AC-018-07
+func TestDispatchDropsTheEventsOfTasksThatAreNotWaiting(t *testing.T) {
+	for _, status := range []domain.Status{domain.StatusRunning, domain.StatusSucceeded, domain.StatusDead, domain.StatusRetrying} {
+		d := newDispatch(t)
+		task := d.outbox.add(t, func(s *domain.Snapshot) { s.Status = status })
+		d.round(t)
+		assert.Empty(t, d.broker.jobs, status)
+		assert.Equal(t, status, d.outbox.tasks[task.ID].Status, status)
+		assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID], status)
+	}
+}
