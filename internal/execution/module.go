@@ -74,6 +74,7 @@ const (
 	EndFailed      = domain.EndFailed
 	EndInterrupted = domain.EndInterrupted
 	EndRejected    = domain.EndRejected
+	EndTimedOut    = domain.EndTimedOut
 
 	NextDone  = domain.NextDone
 	NextRetry = domain.NextRetry
@@ -82,6 +83,7 @@ const (
 	OutcomeRetryableError = domain.OutcomeRetryableError
 	OutcomePermanentError = domain.OutcomePermanentError
 	OutcomeLost           = domain.OutcomeLost
+	OutcomeTimeout        = domain.OutcomeTimeout
 	OutcomeRequeued       = domain.OutcomeRequeued
 )
 

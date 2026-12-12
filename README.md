@@ -103,7 +103,8 @@ without a handler wait in their queue (ADR-0101).
 
 A failed attempt that can be retried waits before the next one: a random time between 0 and
 `min(AION_RETRY_CAP, AION_RETRY_BASE × 2^(n-1))` for retry `n` (defaults 2 s and 10 min; full jitter,
-ADR-0108). A permanent error, or a task without retries left, is not retried.
+ADR-0108). An attempt that exceeds the timeout of its task (each type has a default and a maximum) is
+recorded with the outcome `timeout` and retried like any other failure. A permanent error, or a task without retries left, is not retried.
 
 `chaos.run` is a test task. Its payload says how it behaves: `sleep_ms`
 (wait), `fail_times` (fail the first N attempts), `fail_permanently` (fail without retries), `panic` and
