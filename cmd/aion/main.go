@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -135,7 +136,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		}
 	}
 
-	var relay *execution.Relay
+	var relays []*execution.Relay
 	if role == "scheduler" {
 		clock := kernel.SystemClock{}
 		repository := taskspg.NewRepository(pool)
@@ -154,9 +155,24 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		if err != nil {
 			return err
 		}
-		relay = execution.NewRelay(dispatcher, execution.RelaySettings{
+		loop := execution.RelaySettings{
 			Poll: settings.OutboxPoll, Batch: settings.OutboxBatch, Grace: settings.ShutdownGrace, ErrorWait: time.Second,
-		}, logger)
+		}
+		releaser := tasks.NewReleaser(tasks.ReleaserDependencies{
+			Due:        repository,
+			Tasks:      repository,
+			Transactor: repository,
+			Audit:      audit.New(auditpg.NewRepository(pool), clock, kernel.UUIDv7Generator{}),
+			Clock:      clock,
+			Logger:     logger,
+		})
+		// The outbox relay publishes new tasks; the releaser queues the delayed ones when their time comes.
+		relays = []*execution.Relay{
+			execution.NewRelay(dispatcher, loop, logger),
+			execution.NewRelay(releaser, execution.RelaySettings{
+				Name: "scheduled", Poll: loop.Poll, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: loop.ErrorWait,
+			}, logger),
+		}
 	}
 
 	var consumer *asynqadapter.Server
@@ -190,8 +206,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	go func() {
 		var err error
 		switch {
-		case relay != nil:
-			err = relay.Run(background)
+		case len(relays) > 0:
+			err = runRelays(background, relays)
 		case consumer != nil:
 			err = consumer.Run(background)
 		}
@@ -212,6 +228,21 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("stopped")
 	return nil
+}
+
+// runRelays runs the loops of the scheduler side by side until ctx ends.
+func runRelays(ctx context.Context, relays []*execution.Relay) error {
+	errs := make([]error, len(relays))
+	var wg sync.WaitGroup
+	for i, relay := range relays {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = relay.Run(ctx)
+		}()
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // clientOf tells which client made an authenticated request.

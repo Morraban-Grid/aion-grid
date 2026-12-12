@@ -50,6 +50,15 @@ order by e.created_at, e.id
 limit $1
 for update of e, t skip locked;
 
+-- name: ClaimDueScheduled :many
+-- The scheduled tasks whose time has come, oldest first, locked and skipping the ones another
+-- scheduler or worker holds.
+select * from tasks
+where status = 'scheduled' and process_at <= $1
+order by process_at, id
+limit $2
+for update skip locked;
+
 -- name: MarkEventPublished :exec
 update outbox_events set published_at = $2 where id = $1;
 

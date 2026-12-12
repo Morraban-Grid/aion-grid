@@ -77,7 +77,8 @@ func TestAC_024_03_04_WorkerReleasesWithoutTheScheduler(t *testing.T) {
 	due := rig.delayed(t, time.Now().Add(-time.Second), time.Now().Add(-time.Second))
 	rig.waitFor(t, due, "succeeded")
 	// Both changes carry the same time, so they come in the order of their names.
-	assert.Equal(t, "release worker scheduled>queued, start worker queued>running", rig.audited(t, due))
+	assert.Equal(t, "release worker scheduled>queued, start worker queued>running, complete worker running>succeeded",
+		rig.audited(t, due))
 	assert.Equal(t, "1:succeeded", rig.executions(t, due))
 
 	// The job reaches the worker before the time of the task: it waits and no retry is spent.

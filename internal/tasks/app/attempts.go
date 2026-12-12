@@ -58,8 +58,13 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 	switch stored.Status {
 	case domain.StatusSucceeded, domain.StatusFailed, domain.StatusDead, domain.StatusCancelled:
 		return execution.Start{Action: execution.ActionDrop}, nil
-	case domain.StatusPending, domain.StatusScheduled:
+	case domain.StatusPending:
 		return execution.Start{Action: execution.ActionWait}, nil
+	case domain.StatusScheduled:
+		// Its job arrived before the task is due, or the scheduler has not released it yet (ADR-0107).
+		if stored.ProcessAt != nil && stored.ProcessAt.After(c.Clock.Now()) {
+			return execution.Start{Action: execution.ActionWait}, nil
+		}
 	}
 	if !request.Runnable {
 		return execution.Start{Action: execution.ActionWait}, nil
@@ -67,6 +72,10 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 
 	task, now := domain.Restore(stored), c.Clock.Now().UTC()
 	switch stored.Status {
+	case domain.StatusScheduled:
+		if err := a.apply(ctx, stored.ID, "release", "", func() (domain.Transition, error) { return task.Release(now) }); err != nil {
+			return execution.Start{}, err
+		}
 	case domain.StatusRetrying:
 		if err := a.apply(ctx, stored.ID, "retry", "", func() (domain.Transition, error) { return task.BackoffElapsed(now) }); err != nil {
 			return execution.Start{}, err

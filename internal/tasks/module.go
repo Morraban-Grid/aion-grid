@@ -3,6 +3,7 @@
 package tasks
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -36,6 +37,7 @@ type (
 	ClaimedEvent    = ports.ClaimedEvent
 	Dispatcher      = app.Dispatcher
 
+	ScheduleReader    = ports.ScheduleReader
 	AttemptRepository = ports.AttemptRepository
 	Attempts          = app.Attempts
 )
@@ -127,6 +129,31 @@ func NewDispatcher(settings Settings, deps DispatcherDependencies) (*Dispatcher,
 		Claims: deps.Claims, Tasks: deps.Tasks, Broker: deps.Broker, Transactor: deps.Transactor,
 		Audit: deps.Audit, Registry: registry, Clock: deps.Clock, Logger: deps.Logger,
 	}), nil
+}
+
+// ReleaserDependencies are what the release of the delayed tasks needs from outside.
+type ReleaserDependencies struct {
+	Due        ScheduleReader
+	Tasks      TaskRepository
+	Transactor Transactor
+	Audit      Auditor
+	Clock      kernel.Clock
+	Logger     *slog.Logger
+}
+
+// releaseRound lets the relay loop run the releaser.
+type releaseRound struct{ releaser *app.Releaser }
+
+func (r releaseRound) DispatchBatch(ctx context.Context, limit int) (int, error) {
+	return r.releaser.ReleaseBatch(ctx, limit)
+}
+
+// NewReleaser returns what moves the delayed tasks whose time has come to queued (spec 024).
+func NewReleaser(deps ReleaserDependencies) execution.Dispatcher {
+	return releaseRound{releaser: app.NewReleaser(app.ReleaserConfig{
+		Due: deps.Due, Tasks: deps.Tasks, Transactor: deps.Transactor, Audit: deps.Audit,
+		Clock: deps.Clock, Logger: deps.Logger,
+	})}
 }
 
 // AttemptsDependencies are what the changes of a worker need from outside.

@@ -61,6 +61,14 @@ type OutboxReader interface {
 	MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error
 }
 
+// ScheduleReader takes the delayed tasks whose time has come. It joins the transaction of the
+// context, and the rows it returns stay locked until that transaction ends.
+type ScheduleReader interface {
+	// ClaimDue returns up to limit tasks that are scheduled with process_at not after the given time,
+	// oldest first, skipping the ones that another transaction holds.
+	ClaimDue(ctx context.Context, at time.Time, limit int) ([]domain.Snapshot, error)
+}
+
 // AttemptRepository changes the task of a running attempt. Both join the transaction of the context.
 type AttemptRepository interface {
 	// GetForUpdate returns a task and locks it until the transaction ends.

@@ -199,6 +199,28 @@ func (r *Repository) ClaimEnqueue(ctx context.Context, limit int) ([]ports.Claim
 	return claimed, nil
 }
 
+// ClaimDue returns the scheduled tasks whose time has come, locked for the transaction.
+func (r *Repository) ClaimDue(ctx context.Context, at time.Time, limit int) ([]domain.Snapshot, error) {
+	if limit < 1 || limit > math.MaxInt32 {
+		return nil, errors.New("claim due tasks: the limit does not fit")
+	}
+	rows, err := r.queries(ctx).ClaimDueScheduled(ctx, sqlcgen.ClaimDueScheduledParams{
+		ProcessAt: timestamp(at), Limit: int32(limit), //nolint:gosec // checked above
+	})
+	if err != nil {
+		return nil, fmt.Errorf("claim due tasks: %w", err)
+	}
+	due := make([]domain.Snapshot, 0, len(rows))
+	for _, row := range rows {
+		snapshot, err := snapshotOf(row)
+		if err != nil {
+			return nil, err
+		}
+		due = append(due, snapshot)
+	}
+	return due, nil
+}
+
 // MarkPublished records that an outbox event was published.
 func (r *Repository) MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error {
 	if err := r.queries(ctx).MarkEventPublished(ctx, sqlcgen.MarkEventPublishedParams{ID: eventID, PublishedAt: timestamp(at)}); err != nil {
