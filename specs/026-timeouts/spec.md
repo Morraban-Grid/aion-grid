@@ -1,5 +1,5 @@
 # 026 — Timeouts per type
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-010, FR-023 · ADRs: ADR-0022
 
 ## Context and goal
