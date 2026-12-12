@@ -64,7 +64,11 @@ func (h *Handler) changeDLQ(ctx context.Context, body *api.DlqSelection,
 	}
 	selection := app.Selection{IDs: body.Ids}
 	if f := body.Filter; f != nil {
-		selection.Filter = &app.DLQFilter{Status: f.Status, Type: f.Type, CreatedFrom: f.CreatedFrom, CreatedTo: f.CreatedTo}
+		selection.Filter = &app.DLQFilter{Type: f.Type, CreatedFrom: f.CreatedFrom, CreatedTo: f.CreatedTo}
+		if f.Status != nil {
+			status := string(*f.Status)
+			selection.Filter.Status = &status
+		}
 	}
 	return change(ctx, selection, principal.ClientID)
 }

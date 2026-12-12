@@ -16,6 +16,24 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for DlqFilterStatus.
+const (
+	DlqFilterStatusDead   DlqFilterStatus = "dead"
+	DlqFilterStatusFailed DlqFilterStatus = "failed"
+)
+
+// Valid indicates whether the value is a known member of the DlqFilterStatus enum.
+func (e DlqFilterStatus) Valid() bool {
+	switch e {
+	case DlqFilterStatusDead:
+		return true
+	case DlqFilterStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DlqSkippedReason.
 const (
 	NotFound DlqSkippedReason = "not_found"
@@ -151,15 +169,34 @@ func (e TaskTypeRuntime) Valid() bool {
 	}
 }
 
+// Defines values for ListDlqParamsStatus.
+const (
+	ListDlqParamsStatusDead   ListDlqParamsStatus = "dead"
+	ListDlqParamsStatusFailed ListDlqParamsStatus = "failed"
+)
+
+// Valid indicates whether the value is a known member of the ListDlqParamsStatus enum.
+func (e ListDlqParamsStatus) Valid() bool {
+	switch e {
+	case ListDlqParamsStatusDead:
+		return true
+	case ListDlqParamsStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
 // DlqFilter Chooses tasks of the dead letter queue. Every field is optional and they combine with "and".
 type DlqFilter struct {
-	CreatedFrom *string `json:"created_from,omitempty"`
-	CreatedTo   *string `json:"created_to,omitempty"`
-
-	// Status `failed` or `dead`.
-	Status *string `json:"status,omitempty"`
-	Type   *string `json:"type,omitempty"`
+	CreatedFrom *string          `json:"created_from,omitempty"`
+	CreatedTo   *string          `json:"created_to,omitempty"`
+	Status      *DlqFilterStatus `json:"status,omitempty"`
+	Type        *string          `json:"type,omitempty"`
 }
+
+// DlqFilterStatus defines model for DlqFilter.Status.
+type DlqFilterStatus string
 
 // DlqResult defines model for DlqResult.
 type DlqResult struct {
@@ -170,11 +207,11 @@ type DlqResult struct {
 	Skipped   []DlqSkipped `json:"skipped"`
 }
 
-// DlqSelection Exactly one of `ids` (1 to 500) or `filter`. An empty filter is the whole queue.
+// DlqSelection Exactly one of `ids` (1 to 500) or `filter`; a `null` is the same as leaving it out. An empty filter is the whole queue.
 type DlqSelection struct {
 	// Filter Chooses tasks of the dead letter queue. Every field is optional and they combine with "and".
-	Filter *DlqFilter `json:"filter,omitempty"`
-	Ids    *[]string  `json:"ids,omitempty"`
+	Filter *DlqFilter `json:"filter"`
+	Ids    *[]string  `json:"ids"`
 }
 
 // DlqSkipped defines model for DlqSkipped.
@@ -360,8 +397,8 @@ type Unavailable = Problem
 // ListDlqParams defines parameters for ListDlq.
 type ListDlqParams struct {
 	// Status Only `failed` or only `dead`.
-	Status *Status `form:"status,omitempty" json:"status,omitempty"`
-	Type   *string `form:"type,omitempty" json:"type,omitempty"`
+	Status *ListDlqParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Type   *string              `form:"type,omitempty" json:"type,omitempty"`
 
 	// CreatedFrom Only tasks created at or after this time.
 	CreatedFrom *string `form:"created_from,omitempty" json:"created_from,omitempty"`
@@ -375,6 +412,9 @@ type ListDlqParams struct {
 	// Cursor The `next_cursor` of the previous page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
+
+// ListDlqParamsStatus defines parameters for ListDlq.
+type ListDlqParamsStatus string
 
 // ListTasksParams defines parameters for ListTasks.
 type ListTasksParams struct {

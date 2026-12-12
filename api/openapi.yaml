@@ -263,7 +263,8 @@ paths:
           in: query
           description: Only `failed` or only `dead`.
           schema:
-            $ref: "#/components/schemas/Status"
+            type: string
+            enum: [failed, dead]
         - name: type
           in: query
           schema:
@@ -742,13 +743,14 @@ components:
                 $ref: "#/components/schemas/TaskType"
     DlqFilter:
       description: Chooses tasks of the dead letter queue. Every field is optional and they combine with "and".
-      type: object
+      type: [object, "null"]
       properties:
         status:
           type: string
-          description: "`failed` or `dead`."
+          enum: [failed, dead]
         type:
           type: string
+          minLength: 1
         created_from:
           type: string
           format: date-time
@@ -758,11 +760,15 @@ components:
           format: date-time
           x-go-type: string
     DlqSelection:
-      description: Exactly one of `ids` (1 to 500) or `filter`. An empty filter is the whole queue.
+      description: >-
+        Exactly one of `ids` (1 to 500) or `filter`; a `null` is the same as leaving it out. An empty
+        filter is the whole queue.
       type: object
       properties:
         ids:
-          type: array
+          type: [array, "null"]
+          minItems: 1
+          maxItems: 500
           items:
             type: string
         filter:
