@@ -79,4 +79,7 @@ just failed: `retried + 1`) and `wait` (the delay chosen). No payload, no result
   only effect is a wait of a different size, never a lost or extra attempt.
 - The log field `attempt` is derived from that count, so it can differ from `attempt_count` in the
   same rare case; the execution rows stay the source of truth.
+- Asynq keeps the time of a retry in whole seconds, so a wait is cut down to the second: a delivery can
+  come up to one second before the wait chosen. With the defaults (base 2 s) this changes nothing that
+  matters, and the tests allow for it.
 - Rollback is reverting the pull request: retries go back to the default delay of Asynq.

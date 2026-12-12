@@ -78,6 +78,8 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		Queues:       queues,
 		Concurrency:  settings.WorkerConcurrency,
 		DrainTimeout: settings.ShutdownGrace - min(maxSaveTime, settings.ShutdownGrace/2),
+		RetryBase:    settings.RetryBase,
+		RetryCap:     settings.RetryCap,
 		RetryDelay:   worker.retryDelay,
 		WaitDelay:    worker.waitDelay,
 		TaskCheck:    worker.taskCheck,

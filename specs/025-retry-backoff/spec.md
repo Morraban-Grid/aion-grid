@@ -1,5 +1,5 @@
 # 025 — Retries with exponential backoff and jitter
-Status: Planned
+Status: In progress
 Phase: 3 · Requirements: FR-019, FR-020, FR-021 · ADRs: ADR-0018, ADR-0108
 
 ## Context and goal
@@ -60,6 +60,7 @@ Out of scope:
 - The jitter is full: a wait can be close to zero. That is the intended behaviour of FR-020.
 - `AION_RETRY_CAP` below `AION_RETRY_BASE` is already rejected at start (spec 004).
 - A base above the cap of the first retry is cut to the cap.
+- Asynq keeps the time of a retry in whole seconds, so a delivery can come up to one second before the wait chosen.
 - The delay is set when the attempt fails, so a restart of the worker does not lose it: Asynq keeps
   the job in Redis with its time.
 
@@ -72,16 +73,16 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-025-01 | FR-020 | _filled when the tests exist_ |
-| AC-025-02 | FR-020 | _filled when the tests exist_ |
-| AC-025-03 | FR-020 | _filled when the tests exist_ |
-| AC-025-04 | FR-020 | _filled when the tests exist_ |
-| AC-025-05 | FR-020 | _filled when the tests exist_ |
-| AC-025-06 | FR-021 | _filled when the tests exist_ |
-| AC-025-07 | FR-019 | _filled when the tests exist_ |
-| AC-025-08 | FR-019 | _filled when the tests exist_ |
-| AC-025-09 | FR-020 | _filled when the tests exist_ |
-| AC-025-10 | FR-017 | _filled when the tests exist_ |
+| AC-025-01 | FR-020 | `TestAC_025_01_BackoffDoublesUpToTheCap`, `TestBackoffClampsTheFraction` |
+| AC-025-02 | FR-020 | `TestAC_025_02_BackoffDoesNotOverflow` |
+| AC-025-03 | FR-020 | `TestAC_025_03_BackoffWithoutBaseOrCap` |
+| AC-025-04 | FR-020 | `TestAC_025_04_RetriesWaitForTheBackoff`, `TestAC_025_04_TheWorkerRetriesWithTheConfiguredBackoff` |
+| AC-025-05 | FR-020 | `TestBackoffWaitsAreSpreadInsideTheirCeiling`, `TestAC_025_04_RetriesWaitForTheBackoff` |
+| AC-025-06 | FR-021 | `TestAC_025_06_APermanentErrorIsNotRetried` |
+| AC-025-07 | FR-019 | `TestAC_025_07_08_TheNumberOfAttemptsIsMaxRetriesPlusOne` |
+| AC-025-08 | FR-019 | `TestAC_025_07_08_TheNumberOfAttemptsIsMaxRetriesPlusOne` |
+| AC-025-09 | FR-020 | `TestAC_025_04_RetriesWaitForTheBackoff`, `TestAC_025_04_TheWorkerRetriesWithTheConfiguredBackoff` |
+| AC-025-10 | FR-017 | `TestAC_025_10_OtherDelaysKeepTheirOwn` |
 
 ## Open questions
 - None.

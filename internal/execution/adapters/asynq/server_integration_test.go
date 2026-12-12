@@ -110,20 +110,22 @@ func TestAC_025_04_RetriesWaitForTheBackoff(t *testing.T) {
 	r := newRig(t)
 	processor := newScripted(domain.VerdictRetry, domain.VerdictRetry, domain.VerdictRetry, domain.VerdictDone)
 	logs := r.serve(t, processor, asynqadapter.ServerOptions{
-		RetryBase: 400 * time.Millisecond, RetryCap: 1500 * time.Millisecond,
-		Jitter: fractions(0.5, 0.9, 0.1),
+		RetryBase: 2 * time.Second, RetryCap: 5 * time.Second,
+		Jitter: fractions(0.6, 0.9, 0.5),
 	})
 	job := jobOn(t, "0190f3c4-0000-7000-8000-000000000025", queueOf(t, "go", "default"))
 	job.MaxRetry = 5
 	require.NoError(t, r.broker.Enqueue(context.Background(), job))
 
+	waits := []time.Duration{1200 * time.Millisecond, 3600 * time.Millisecond, 2500 * time.Millisecond}
 	times := processor.wait(t)
 	require.Len(t, times, 4)
-	// ceilings 400 ms, 800 ms, 1500 ms (cut by the cap); waits 200 ms, 720 ms, 150 ms
-	for i, wait := range []time.Duration{200 * time.Millisecond, 720 * time.Millisecond, 150 * time.Millisecond} {
+	// ceilings 2 s, 4 s, 5 s (8 s cut by the cap); waits 1.2 s, 3.6 s, 2.5 s. Asynq keeps the time of
+	// a retry in whole seconds, so a delivery can come up to a second early.
+	for i, wait := range waits {
 		gap := times[i+1].Sub(times[i])
-		assert.GreaterOrEqual(t, gap, wait, "retry %d waits at least its backoff", i+1)
-		assert.Less(t, gap, wait+1500*time.Millisecond, "retry %d does not wait much longer", i+1)
+		assert.GreaterOrEqual(t, gap, wait-time.Second, "retry %d waits for its backoff", i+1)
+		assert.Less(t, gap, wait+2*time.Second, "retry %d does not wait much longer", i+1)
 	}
 
 	scheduled := 0
@@ -138,7 +140,7 @@ func TestAC_025_04_RetriesWaitForTheBackoff(t *testing.T) {
 		assert.EqualValues(t, scheduled, entry["attempt"])
 		wait, ok := entry["wait"].(float64)
 		require.True(t, ok, "wait is logged as a duration: %v", entry["wait"])
-		assert.EqualValues(t, []time.Duration{200 * time.Millisecond, 720 * time.Millisecond, 150 * time.Millisecond}[scheduled-1], time.Duration(wait))
+		assert.EqualValues(t, waits[scheduled-1], time.Duration(wait))
 	}
 	assert.Equal(t, 3, scheduled)
 	assert.NotContains(t, logs.String(), "sleep_ms", "the payload is never logged")
@@ -150,13 +152,13 @@ func TestAC_025_10_OtherDelaysKeepTheirOwn(t *testing.T) {
 	processor := newScripted(domain.VerdictWait, domain.VerdictRequeue, domain.VerdictDone)
 	r.serve(t, processor, asynqadapter.ServerOptions{
 		RetryBase: time.Hour, RetryCap: time.Hour, Jitter: fractions(0.99),
-		WaitDelay: 300 * time.Millisecond,
+		WaitDelay: 2 * time.Second,
 	})
 	require.NoError(t, r.broker.Enqueue(context.Background(), jobOn(t, "0190f3c4-0000-7000-8000-000000000026", queueOf(t, "go", "default"))))
 
 	times := processor.wait(t)
 	require.Len(t, times, 3)
-	assert.GreaterOrEqual(t, times[1].Sub(times[0]), 300*time.Millisecond, "a job that waits uses the wait delay")
+	assert.GreaterOrEqual(t, times[1].Sub(times[0]), time.Second, "a job that waits uses the wait delay (Asynq counts whole seconds)")
 	assert.Less(t, times[1].Sub(times[0]), 5*time.Second, "not the backoff of an hour")
-	assert.Less(t, times[2].Sub(times[1]), 5*time.Second, "a requeue is delivered at once")
+	assert.Less(t, times[2].Sub(times[1]), time.Second, "a requeue is delivered at once")
 }
