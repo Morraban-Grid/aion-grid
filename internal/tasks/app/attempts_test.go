@@ -342,3 +342,24 @@ func TestAttemptsWaitForAScheduledTaskThatIsNotDue(t *testing.T) {
 	assert.Equal(t, domain.StatusScheduled, w.tasks[id].Status)
 	assert.Empty(t, w.entries)
 }
+
+// AC-026-01, AC-026-02
+func TestAC_026_01_02_AttemptsTimeouts(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, func(s *domain.Snapshot) { s.MaxRetries = 1 })
+	timeout := execution.Ending{Kind: execution.EndTimedOut, Error: "the attempt exceeded its timeout of 1m0s"}
+
+	assert.Equal(t, execution.NextRetry, w.finish(t, w.begin(t, id), timeout))
+	assert.Equal(t, domain.StatusRetrying, w.tasks[id].Status)
+	assert.Equal(t, timeout.Error, w.tasks[id].LastError)
+
+	assert.Equal(t, execution.NextDone, w.finish(t, w.begin(t, id), timeout))
+	assert.Equal(t, domain.StatusDead, w.tasks[id].Status)
+	assert.Equal(t, 2, w.tasks[id].AttemptCount, "a timeout spends a retry")
+
+	require.Len(t, w.executions, 2)
+	for _, e := range w.executions {
+		assert.Equal(t, "timeout", e.Outcome)
+		assert.Equal(t, timeout.Error, e.Error)
+	}
+}

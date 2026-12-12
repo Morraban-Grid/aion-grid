@@ -133,7 +133,7 @@ func TestRunnerFailures(t *testing.T) {
 	}
 }
 
-// AC-019-06
+// AC-019-06, AC-026-01, AC-026-03, AC-026-05
 func TestRunnerTimeout(t *testing.T) {
 	for name, handle := range map[string]handlerFunc{
 		"obeys": func(ctx context.Context, _ domain.Input) (domain.Result, error) {
@@ -147,13 +147,19 @@ func TestRunnerTimeout(t *testing.T) {
 	} {
 		a := running(100 * time.Millisecond)
 		a.next = domain.NextRetry
-		r, _ := runner(a, handle)
+		r, logs := runner(a, handle)
 		began := time.Now()
 		assert.Equal(t, domain.VerdictRetry, r.Run(context.Background(), deliveryOf(a)), name)
 		assert.Less(t, time.Since(began), 2*time.Second, name)
 		ending := a.ending(t)
-		assert.Equal(t, domain.EndFailed, ending.Kind, name)
+		assert.Equal(t, domain.EndTimedOut, ending.Kind, name)
 		assert.Contains(t, ending.Error, "timeout", name)
+		assert.Contains(t, logs.String(), `"msg":"attempt timed out"`, name)
+		assert.Contains(t, logs.String(), `"level":"WARN"`, name)
+		assert.Contains(t, logs.String(), `"task_id":"`+a.start.Input.TaskID.String()+`"`, name)
+		assert.Contains(t, logs.String(), `"attempt":1`, name)
+		assert.Contains(t, logs.String(), `"timeout":100000000`, name)
+		assert.NotContains(t, logs.String(), "secret", name)
 	}
 }
 
@@ -247,4 +253,21 @@ func TestRunnerDrainInterrupts(t *testing.T) {
 	assert.Equal(t, domain.EndInterrupted, a.ending(t).Kind, "saved before Drain returns")
 	assert.Equal(t, domain.VerdictRequeue, <-verdict)
 	<-cancelled
+}
+
+// AC-026-04
+func TestAC_026_04_OnlyTheDeadlineIsATimeout(t *testing.T) {
+	for name, handle := range map[string]handlerFunc{
+		"error": func(context.Context, domain.Input) (domain.Result, error) {
+			return domain.Result{}, errors.New("boom")
+		},
+		"panic": func(context.Context, domain.Input) (domain.Result, error) { panic("boom") },
+	} {
+		a := running(time.Minute)
+		a.next = domain.NextRetry
+		r, logs := runner(a, handle)
+		assert.Equal(t, domain.VerdictRetry, r.Run(context.Background(), deliveryOf(a)), name)
+		assert.Equal(t, domain.EndFailed, a.ending(t).Kind, name)
+		assert.NotContains(t, logs.String(), "attempt timed out", name)
+	}
 }
