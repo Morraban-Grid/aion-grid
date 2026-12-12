@@ -12,6 +12,7 @@ const (
 	OutcomeRetryableError = "retryable_error"
 	OutcomePermanentError = "permanent_error"
 	OutcomeLost           = "lost"
+	OutcomeTimeout        = "timeout"
 	OutcomeRequeued       = "requeued"
 )
 
@@ -84,12 +85,14 @@ type EndingKind int
 const (
 	// EndSucceeded says that the handler returned a result.
 	EndSucceeded EndingKind = iota
-	// EndFailed says that it returned an error, panicked or ran out of time.
+	// EndFailed says that it returned an error or panicked.
 	EndFailed
 	// EndInterrupted says that the worker stopped before the handler did.
 	EndInterrupted
 	// EndRejected says that the handler returned a permanent error.
 	EndRejected
+	// EndTimedOut says that it ran out of time. It is a retryable failure (FR-023).
+	EndTimedOut
 )
 
 // Ending is how an attempt ended.

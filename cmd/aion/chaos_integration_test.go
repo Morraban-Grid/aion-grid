@@ -78,7 +78,7 @@ func TestAC_021_03_08_LongerThanTheTimeout(t *testing.T) {
 		id := rig.chaosJob(t, payload, 1, 0)
 		rig.waitFor(t, id, "dead")
 		assert.Contains(t, rig.lastError(t, id), "timeout", payload)
-		assert.Equal(t, "1:retryable_error", rig.executions(t, id), payload)
+		assert.Equal(t, "1:timeout", rig.executions(t, id), payload)
 	}
 	next := rig.chaosJob(t, `{}`, 30, 0)
 	began := time.Now()

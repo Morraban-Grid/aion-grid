@@ -201,7 +201,7 @@ func TestAC_019_06_Timeout(t *testing.T) {
 
 	rig.waitFor(t, id, "dead")
 	<-cancelled
-	assert.Equal(t, "1:retryable_error", rig.executions(t, id))
+	assert.Equal(t, "1:timeout", rig.executions(t, id))
 	assert.Contains(t, rig.text(t, `select last_error from tasks where id = $1`, id), "timeout")
 }
 

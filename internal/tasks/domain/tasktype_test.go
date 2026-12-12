@@ -50,3 +50,33 @@ func TestTaskTypeCheck(t *testing.T) {
 		}
 	}
 }
+
+// AC-026-06, AC-026-07
+func TestAC_026_06_07_TimeoutsOfTheRegisteredTypes(t *testing.T) {
+	types := map[string]struct {
+		taskType       domain.TaskType
+		fallback, most time.Duration
+	}{
+		"chaos.run":  {domain.ChaosRun(5*time.Minute, 5), 5 * time.Minute, time.Hour},
+		"email.send": {domain.EmailSend(5), 30 * time.Second, 5 * time.Minute},
+		"report.pdf": {domain.ReportPDF(5), time.Minute, 10 * time.Minute},
+	}
+	for name, c := range types {
+		got, err := c.taskType.Resolve(domain.Options{})
+		if err != nil || got.Timeout != c.fallback {
+			t.Errorf("%s default = %v, %v; want %v", name, got.Timeout, err, c.fallback)
+		}
+		for _, ok := range []time.Duration{time.Second, c.fallback, c.most} {
+			got, err := c.taskType.Resolve(domain.Options{Timeout: &ok})
+			if err != nil || got.Timeout != ok {
+				t.Errorf("%s with %v = %v, %v", name, ok, got.Timeout, err)
+			}
+		}
+		for _, bad := range []time.Duration{c.most + time.Second, 0, -time.Second, 1500 * time.Millisecond, time.Millisecond} {
+			_, err := c.taskType.Resolve(domain.Options{Timeout: &bad})
+			if got := fieldNames(t, err); !slices.Equal(got, []string{"timeout_seconds"}) {
+				t.Errorf("%s with %v: fields = %v", name, bad, got)
+			}
+		}
+	}
+}

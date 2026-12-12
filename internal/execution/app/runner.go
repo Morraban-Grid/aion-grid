@@ -87,6 +87,9 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 	logger = logger.With("attempt", start.Input.Attempt)
 	logger.InfoContext(ctx, "attempt started")
 	ending := r.handle(ctx, handler, start, logger)
+	if ending.Kind == domain.EndTimedOut {
+		logger.WarnContext(ctx, "attempt timed out", "timeout", start.Timeout)
+	}
 
 	var next domain.Next
 	err = save(ctx, func(ctx context.Context) error {
@@ -157,7 +160,9 @@ func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain
 }
 
 func timedOut(timeout time.Duration) domain.Ending {
-	return failed(fmt.Sprintf("the attempt exceeded its timeout of %s", timeout))
+	ending := failed(fmt.Sprintf("the attempt exceeded its timeout of %s", timeout))
+	ending.Kind = domain.EndTimedOut
+	return ending
 }
 
 // failed keeps what PostgreSQL can store of an error text: valid UTF-8 without NUL, up to 4 KiB.
