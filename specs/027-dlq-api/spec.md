@@ -1,5 +1,5 @@
 # 027 — Dead Letter Queue API
-Status: In progress
+Status: Done
 Phase: 3 · Requirements: FR-022, FR-024, FR-034 · ADRs: ADR-0019, ADR-0084, ADR-0085, ADR-0109, ADR-0110
 
 ## Context and goal
