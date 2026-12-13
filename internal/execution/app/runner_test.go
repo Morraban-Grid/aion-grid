@@ -271,3 +271,44 @@ func TestAC_026_04_OnlyTheDeadlineIsATimeout(t *testing.T) {
 		assert.NotContains(t, logs.String(), "attempt timed out", name)
 	}
 }
+
+// AC-028-05, AC-028-06
+func TestAC_028_05_06_TheSignalCancelsTheHandler(t *testing.T) {
+	a := running(time.Minute)
+	a.next = domain.NextDone
+	started := make(chan struct{})
+	r, logs := runner(a, func(ctx context.Context, _ domain.Input) (domain.Result, error) {
+		close(started)
+		<-ctx.Done()
+		return domain.Result{}, ctx.Err()
+	})
+	cancelled := make(chan struct{})
+	delivery := deliveryOf(a)
+	delivery.Cancelled = cancelled
+	go func() {
+		<-started
+		close(cancelled)
+	}()
+
+	began := time.Now()
+	assert.Equal(t, domain.VerdictDone, r.Run(context.Background(), delivery))
+	assert.Less(t, time.Since(began), 5*time.Second, "it did not wait for the timeout")
+	ending := a.ending(t)
+	assert.Equal(t, domain.EndFailed, ending.Kind, "the stored request decides the final state, not the runner")
+	assert.Contains(t, ending.Error, "canceled")
+	assert.NotContains(t, logs.String(), "secret")
+}
+
+// AC-028-05
+func TestASignalAfterTheEndChangesNothing(t *testing.T) {
+	a := running(time.Minute)
+	r, _ := runner(a, func(context.Context, domain.Input) (domain.Result, error) {
+		return domain.Result{JSON: []byte(`{}`)}, nil
+	})
+	cancelled := make(chan struct{})
+	delivery := deliveryOf(a)
+	delivery.Cancelled = cancelled
+	assert.Equal(t, domain.VerdictDone, r.Run(context.Background(), delivery))
+	close(cancelled)
+	assert.Equal(t, domain.EndSucceeded, a.ending(t).Kind)
+}

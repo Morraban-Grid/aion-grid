@@ -55,7 +55,7 @@ func (o *outbox) add(t *testing.T, mutate func(*domain.Snapshot)) domain.Snapsho
 	return snapshot
 }
 
-func (o *outbox) ClaimEnqueue(_ context.Context, limit int) ([]ports.ClaimedEvent, error) {
+func (o *outbox) ClaimEvents(_ context.Context, limit int) ([]ports.ClaimedEvent, error) {
 	o.claimed = append(o.claimed, limit)
 	var claimed []ports.ClaimedEvent
 	for _, event := range o.events {
@@ -114,6 +114,9 @@ type broker struct {
 	jobs []execution.Job
 	// fail returns the error for a job, or nil.
 	fail func(execution.Job) error
+
+	removed, cancelled   []string
+	removeErr, cancelErr error
 }
 
 func (b *broker) Enqueue(_ context.Context, job execution.Job) error {
@@ -126,7 +129,15 @@ func (b *broker) Enqueue(_ context.Context, job execution.Job) error {
 	return nil
 }
 
-func (*broker) Remove(context.Context, execution.Queue, string) error { panic("not used") }
+func (b *broker) Remove(_ context.Context, queue execution.Queue, id string) error {
+	b.removed = append(b.removed, queue.String()+" "+id)
+	return b.removeErr
+}
+
+func (b *broker) Cancel(_ context.Context, id string) error {
+	b.cancelled = append(b.cancelled, id)
+	return b.cancelErr
+}
 
 type dispatch struct {
 	outbox     *outbox
@@ -355,5 +366,95 @@ func TestDispatchDropsTheEventsOfTasksThatAreNotWaiting(t *testing.T) {
 		assert.Empty(t, d.broker.jobs, status)
 		assert.Equal(t, status, d.outbox.tasks[task.ID].Status, status)
 		assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID], status)
+	}
+}
+
+// addCancel stores a task with a cancel event, as the cancellation of the tasks module leaves them.
+func (o *outbox) addCancel(t *testing.T, status domain.Status, mutate func(*domain.Snapshot)) domain.Snapshot {
+	t.Helper()
+	task := o.add(t, func(s *domain.Snapshot) {
+		s.Status = status
+		if mutate != nil {
+			mutate(s)
+		}
+	})
+	o.events[len(o.events)-1].Kind = domain.OutboxCancel
+	return task
+}
+
+// AC-028-02
+func TestAC_028_02_DispatchRemovesTheJobOfACancelledTask(t *testing.T) {
+	for _, priority := range []domain.Priority{domain.PriorityCritical, domain.PriorityLow} {
+		d := newDispatch(t)
+		task := d.outbox.addCancel(t, domain.StatusCancelled, func(s *domain.Snapshot) { s.Priority = priority })
+		assert.Equal(t, 1, d.round(t))
+
+		assert.Equal(t, []string{"go." + string(priority) + " " + task.ID.String()}, d.broker.removed)
+		assert.Empty(t, d.broker.cancelled)
+		assert.Empty(t, d.broker.jobs, "nothing is published")
+		assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID])
+		assert.Empty(t, d.outbox.entries)
+		assert.Equal(t, domain.StatusCancelled, d.outbox.tasks[task.ID].Status)
+	}
+}
+
+// AC-028-02
+func TestDispatchIgnoresAJobThatIsRunning(t *testing.T) {
+	d := newDispatch(t)
+	d.outbox.addCancel(t, domain.StatusCancelled, nil)
+	d.broker.removeErr = execution.ErrActive
+	assert.Equal(t, 1, d.round(t))
+	assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID], "the stored state wins over the job")
+}
+
+// AC-028-05
+func TestAC_028_05_DispatchAsksTheWorkerToCancel(t *testing.T) {
+	d := newDispatch(t)
+	requested := now
+	task := d.outbox.addCancel(t, domain.StatusRunning, func(s *domain.Snapshot) { s.CancelRequestedAt = &requested })
+	assert.Equal(t, 1, d.round(t))
+
+	assert.Equal(t, []string{task.ID.String()}, d.broker.cancelled)
+	assert.Empty(t, d.broker.removed)
+	assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID])
+	assert.Equal(t, domain.StatusRunning, d.outbox.tasks[task.ID].Status)
+}
+
+// AC-028-02
+func TestDispatchHasNothingToDoForATaskThatEnded(t *testing.T) {
+	for _, status := range []domain.Status{domain.StatusSucceeded, domain.StatusDead, domain.StatusQueued} {
+		d := newDispatch(t)
+		d.outbox.addCancel(t, status, nil)
+		assert.Equal(t, 1, d.round(t), status)
+		assert.Empty(t, d.broker.removed, status)
+		assert.Empty(t, d.broker.cancelled, status)
+		assert.Empty(t, d.broker.jobs, status)
+		assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID], status)
+	}
+}
+
+// AC-028-13
+func TestAC_028_13_DispatchWaitsForTheBrokerToCancel(t *testing.T) {
+	down := kernel.WrapError(kernel.KindUnavailable, "the broker is not available", errors.New("connection refused"))
+	for name, prepare := range map[string]func(*outbox, *broker){
+		"remove": func(o *outbox, b *broker) {
+			o.addCancel(t, domain.StatusCancelled, nil)
+			b.removeErr = down
+		},
+		"cancel": func(o *outbox, b *broker) {
+			requested := now
+			o.addCancel(t, domain.StatusRunning, func(s *domain.Snapshot) { s.CancelRequestedAt = &requested })
+			b.cancelErr = down
+		},
+	} {
+		d := newDispatch(t)
+		prepare(d.outbox, d.broker)
+		_, err := d.dispatcher.DispatchBatch(context.Background(), 100)
+		assert.Equal(t, kernel.KindUnavailable, kernel.KindOf(err), name)
+		assert.Empty(t, d.outbox.published, name+": the event waits for the broker")
+
+		d.broker.removeErr, d.broker.cancelErr = nil, nil
+		assert.Equal(t, 1, d.round(t), name)
+		assert.NotZero(t, d.outbox.published[d.outbox.events[0].ID], name)
 	}
 }

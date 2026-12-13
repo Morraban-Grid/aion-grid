@@ -363,3 +363,85 @@ func TestAC_026_01_02_AttemptsTimeouts(t *testing.T) {
 		assert.Equal(t, timeout.Error, e.Error)
 	}
 }
+
+// request stores the cancellation request of a running task, as the API does.
+func (w work) request(id kernel.ID) {
+	task := w.tasks[id]
+	at := now
+	task.CancelRequestedAt = &at
+	w.tasks[id] = task
+}
+
+// AC-028-06, AC-028-08
+func TestAC_028_06_08_AttemptsOfACancelledTask(t *testing.T) {
+	for name, ending := range map[string]execution.Ending{
+		"error":     {Kind: execution.EndFailed, Error: "context canceled"},
+		"timeout":   {Kind: execution.EndTimedOut, Error: "the attempt exceeded its timeout of 1m0s"},
+		"permanent": {Kind: execution.EndRejected, Error: "invalid"},
+		"stop":      {Kind: execution.EndInterrupted},
+		"invalid":   {Kind: execution.EndSucceeded, Result: execution.Result{JSON: []byte(`{`)}},
+	} {
+		w := newWork()
+		id := w.add(domain.StatusQueued, nil)
+		start := w.begin(t, id)
+		w.request(id)
+
+		assert.Equal(t, execution.NextDone, w.finish(t, start, ending), name+": the job leaves the broker")
+		task := w.tasks[id]
+		assert.Equal(t, domain.StatusCancelled, task.Status, name)
+		assert.NotNil(t, task.FinishedAt, name)
+		assert.Equal(t, 1, task.AttemptCount, name+": no retry is spent")
+		require.Len(t, w.executions, 1, name)
+		assert.Equal(t, "cancelled", w.executions[0].Outcome, name)
+		assert.Equal(t, []string{"worker queued>running", "worker running>cancelled"}, w.changes(), name)
+		assert.Equal(t, "cancel", w.entries[1].Action, name)
+	}
+}
+
+// AC-028-07
+func TestAC_028_07_AResultWinsOverACancellation(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, nil)
+	start := w.begin(t, id)
+	w.request(id)
+
+	next := w.finish(t, start, execution.Ending{Kind: execution.EndSucceeded, Result: execution.Result{JSON: []byte(`{"a":1}`)}})
+	assert.Equal(t, execution.NextDone, next)
+	assert.Equal(t, domain.StatusSucceeded, w.tasks[id].Status)
+	assert.Equal(t, "succeeded", w.executions[0].Outcome)
+	assert.Equal(t, `{"a":1}`, string(w.tasks[id].Result))
+}
+
+// AC-028-09
+func TestAC_028_09_ACancelledTaskIsNotRunAgain(t *testing.T) {
+	// The job was delivered again before the task ran: it was requeued.
+	w := newWork()
+	id := w.add(domain.StatusQueued, func(s *domain.Snapshot) { at := now; s.CancelRequestedAt = &at })
+	assert.Equal(t, execution.ActionDrop, w.begin(t, id).Action)
+	assert.Equal(t, domain.StatusCancelled, w.tasks[id].Status)
+	assert.Zero(t, w.tasks[id].AttemptCount)
+	assert.Empty(t, w.executions, "nothing ran")
+	assert.Equal(t, []string{"worker queued>cancelled"}, w.changes())
+
+	// The worker of the attempt died.
+	w = newWork()
+	id = w.add(domain.StatusQueued, nil)
+	w.begin(t, id)
+	w.request(id)
+	assert.Equal(t, execution.ActionDrop, w.begin(t, id).Action)
+	task := w.tasks[id]
+	assert.Equal(t, domain.StatusCancelled, task.Status)
+	assert.Equal(t, 1, task.AttemptCount)
+	require.Len(t, w.executions, 1)
+	assert.Equal(t, "lost", w.executions[0].Outcome)
+	assert.Equal(t, []string{"worker queued>running", "worker running>cancelled"}, w.changes())
+}
+
+// AC-028-03
+func TestAC_028_03_ACancelledTaskDoesNotRun(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusCancelled, nil)
+	assert.Equal(t, execution.ActionDrop, w.begin(t, id).Action)
+	assert.Empty(t, w.executions)
+	assert.Empty(t, w.entries)
+}

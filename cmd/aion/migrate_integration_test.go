@@ -104,7 +104,11 @@ func TestAC_008_03_DownStatusUp(t *testing.T) {
 	runMigrate(t, url, "up")
 	assert.Equal(t, "applied", runMigrate(t, url, "status")[0]["state"])
 
-	// Each step reverts the last migration: the index of the scheduled tasks, then the schema.
+	// Each step reverts the last migration: the cancellation column, the index of the scheduled tasks,
+	// then the schema.
+	assert.Equal(t, []string{"migration reverted"}, messages(runMigrate(t, url, "down")))
+	assert.Equal(t, tables, createdTables(t, url))
+	assert.Equal(t, "pending", runMigrate(t, url, "status")[2]["state"])
 	assert.Equal(t, []string{"migration reverted"}, messages(runMigrate(t, url, "down")))
 	assert.Equal(t, tables, createdTables(t, url))
 	assert.Equal(t, "pending", runMigrate(t, url, "status")[1]["state"])
