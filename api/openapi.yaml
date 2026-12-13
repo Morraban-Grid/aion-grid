@@ -1153,17 +1153,17 @@ components:
       type: [object, "null"]
       properties:
         status:
-          type: string
-          enum: [failed, dead]
+          type: [string, "null"]
+          enum: [failed, dead, null]
         type:
-          type: string
+          type: [string, "null"]
           minLength: 1
         created_from:
-          type: string
+          type: [string, "null"]
           format: date-time
           x-go-type: string
         created_to:
-          type: string
+          type: [string, "null"]
           format: date-time
           x-go-type: string
     DlqSelection:

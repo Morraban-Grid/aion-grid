@@ -18,8 +18,9 @@ import (
 
 // Defines values for DlqFilterStatus.
 const (
-	DlqFilterStatusDead   DlqFilterStatus = "dead"
-	DlqFilterStatusFailed DlqFilterStatus = "failed"
+	DlqFilterStatusDead        DlqFilterStatus = "dead"
+	DlqFilterStatusFailed      DlqFilterStatus = "failed"
+	DlqFilterStatusLessThannil DlqFilterStatus = "<nil>"
 )
 
 // Valid indicates whether the value is a known member of the DlqFilterStatus enum.
@@ -28,6 +29,8 @@ func (e DlqFilterStatus) Valid() bool {
 	case DlqFilterStatusDead:
 		return true
 	case DlqFilterStatusFailed:
+		return true
+	case DlqFilterStatusLessThannil:
 		return true
 	default:
 		return false
@@ -189,10 +192,10 @@ func (e ListDlqParamsStatus) Valid() bool {
 
 // DlqFilter Chooses tasks of the dead letter queue. Every field is optional and they combine with "and".
 type DlqFilter struct {
-	CreatedFrom *string          `json:"created_from,omitempty"`
-	CreatedTo   *string          `json:"created_to,omitempty"`
-	Status      *DlqFilterStatus `json:"status,omitempty"`
-	Type        *string          `json:"type,omitempty"`
+	CreatedFrom *string          `json:"created_from"`
+	CreatedTo   *string          `json:"created_to"`
+	Status      *DlqFilterStatus `json:"status"`
+	Type        *string          `json:"type"`
 }
 
 // DlqFilterStatus defines model for DlqFilter.Status.
