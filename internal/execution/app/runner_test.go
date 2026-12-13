@@ -312,3 +312,23 @@ func TestASignalAfterTheEndChangesNothing(t *testing.T) {
 	close(cancelled)
 	assert.Equal(t, domain.EndSucceeded, a.ending(t).Kind)
 }
+
+// AC-029-02
+func TestAC_029_02_TheRunnerCountsTheAttemptsThatRun(t *testing.T) {
+	a := running(time.Minute)
+	a.next = domain.NextDone
+	started, release := make(chan struct{}), make(chan struct{})
+	r, _ := runner(a, func(context.Context, domain.Input) (domain.Result, error) {
+		close(started)
+		<-release
+		return domain.Result{JSON: []byte(`{}`)}, nil
+	})
+	assert.Zero(t, r.Running())
+	done := make(chan domain.Verdict, 1)
+	go func() { done <- r.Run(context.Background(), deliveryOf(a)) }()
+	<-started
+	assert.Equal(t, 1, r.Running())
+	close(release)
+	<-done
+	assert.Zero(t, r.Running())
+}

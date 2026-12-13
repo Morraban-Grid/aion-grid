@@ -30,6 +30,7 @@ func defaults() config.Config {
 		DefaultTimeout:    5 * time.Minute,
 		HeartbeatInterval: 10 * time.Second,
 		HeartbeatMisses:   3,
+		WorkerRetention:   24 * time.Hour,
 		ShutdownGrace:     30 * time.Second,
 		OutboxPoll:        200 * time.Millisecond,
 		OutboxBatch:       100,
@@ -55,7 +56,7 @@ func TestAC_006_01_Defaults(t *testing.T) {
 	for _, match := range regexp.MustCompile(`(?m)^# (AION_\w+)= +# default: (.+)$`).FindAllStringSubmatch(string(example), -1) {
 		documented[match[1]] = match[2]
 	}
-	assert.Len(t, documented, 17)
+	assert.Len(t, documented, 18)
 	got, err = config.Load(lookup(documented))
 	require.NoError(t, err)
 	assert.Equal(t, defaults(), got)
@@ -72,6 +73,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		"AION_DEFAULT_TIMEOUT":     "90s",
 		"AION_HEARTBEAT_INTERVAL":  "5s",
 		"AION_HEARTBEAT_MISSES":    "2",
+		"AION_WORKER_RETENTION":    "12h",
 		"AION_SHUTDOWN_GRACE":      "20s",
 		"AION_OUTBOX_POLL":         "50ms",
 		"AION_OUTBOX_BATCH":        "10",
@@ -87,7 +89,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		QueueWeights:      config.QueueWeights{Critical: 9, High: 5, Default: 3, Low: 2},
 		WorkerConcurrency: 4, DefaultMaxRetries: 7,
 		RetryBase: time.Second, RetryCap: time.Minute, DefaultTimeout: 90 * time.Second,
-		HeartbeatInterval: 5 * time.Second, HeartbeatMisses: 2, ShutdownGrace: 20 * time.Second,
+		HeartbeatInterval: 5 * time.Second, HeartbeatMisses: 2, WorkerRetention: 12 * time.Hour, ShutdownGrace: 20 * time.Second,
 		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, IdempotencyTTL: time.Hour,
 		MaxPayload: 1024 * 1024, MaxResult: 32 * 1024, RetentionDays: 7,
 		RateLimitClient: config.RateLimit{RequestsPerSecond: 5, Burst: 9},
@@ -105,6 +107,9 @@ func TestAC_006_03_InvalidValues(t *testing.T) {
 		"AION_QUEUE_WEIGHTS":      {"8,4,2", "8,4,2,0", "a,b,c,d"},
 		"AION_WORKER_CONCURRENCY": {"0", "-1", "ten"},
 		"AION_RETRY_BASE":         {"2 s", "0s", "-1s", "5"},
+		"AION_WORKER_RETENTION":   {"0s", "-1h", "a day"}, // AC-029-11
+		"AION_HEARTBEAT_INTERVAL": {"0s", "ten"},          // AC-029-11
+		"AION_HEARTBEAT_MISSES":   {"0", "-3"},            // AC-029-11
 		"AION_MAX_PAYLOAD":        {"256", "0KiB", "1GiB", "-1KiB", "9223372036854775807MiB"},
 		"AION_RATE_LIMIT_CLIENT":  {"50", "50:0", "0:100", "a:b"},
 		"AION_LOG_LEVEL":          {"verbose"},
