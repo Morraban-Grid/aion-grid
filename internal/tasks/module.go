@@ -195,3 +195,39 @@ func (m *Module) HTTP() *HTTPHandler { return m.handler }
 
 // Middleware returns what has to run before the generated server.
 func (m *Module) Middleware() httpadapter.Middleware { return m.handler.ReadSubmission }
+
+// Submitter creates tasks for the modules that do it by themselves, such as the cron schedules.
+type Submitter = app.Submitter
+
+// SubmitCommand is one submission.
+type SubmitCommand = app.SubmitCommand
+
+// SubmitterDependencies are what a submission needs from outside.
+type SubmitterDependencies struct {
+	Tasks      TaskRepository
+	Outbox     OutboxWriter
+	Transactor Transactor
+	Audit      Auditor
+	Clock      kernel.Clock
+	IDs        kernel.IDGenerator
+	Logger     *slog.Logger
+}
+
+// NewSubmitter returns what creates tasks with the same checks, outbox and audit as the API (FR-014).
+func NewSubmitter(settings Settings, deps SubmitterDependencies) (*Submitter, error) {
+	registry, err := newRegistry(settings)
+	if err != nil {
+		return nil, err
+	}
+	return app.NewSubmitter(app.SubmitterConfig{
+		Registry: registry, Tasks: deps.Tasks, Outbox: deps.Outbox, Transactor: deps.Transactor, Audit: deps.Audit,
+		Clock: deps.Clock, IDs: deps.IDs, KeyTTL: settings.IdempotencyTTL, Logger: deps.Logger,
+	}), nil
+}
+
+// Request and Options are what a client asks for a task, as the API reads them.
+type (
+	Request  = app.Request
+	Options  = domain.Options
+	Priority = domain.Priority
+)

@@ -143,3 +143,11 @@ func (s *Submitter) create(ctx context.Context, command SubmitCommand, resolved 
 	s.config.Logger.InfoContext(ctx, "task submitted", "task_id", snapshot.ID.String(), "type", snapshot.Type)
 	return Submitted{ID: snapshot.ID, Status: snapshot.Status}, nil
 }
+
+// Check returns an invalid input error naming every problem of a task made of these values, or nil.
+// It is for the modules that create tasks by themselves.
+func (s *Submitter) Check(taskType string, payload []byte, priority string) error {
+	p := domain.Priority(priority)
+	_, err := s.config.Registry.Check(Request{Type: taskType, Payload: payload, Options: domain.Options{Priority: &p}})
+	return err
+}

@@ -453,6 +453,270 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /schedules:
+    get:
+      operationId: listSchedules
+      summary: List the cron schedules by name.
+      security:
+        - bearerAuth: [schedules:read]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of schedules.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulePage"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSchedule
+      summary: Create a cron schedule.
+      description: >-
+        A tick of the schedule creates a regular task for the client `cron:<name>` (ADR-0116). Expressions have 5 fields or one of @hourly, @daily, @weekly and @monthly.
+      security:
+        - bearerAuth: [schedules:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleCreate"
+      responses:
+        "201":
+          description: The schedule was created.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /schedules/{id}:
+    get:
+      operationId: getSchedule
+      summary: Get a cron schedule.
+      security:
+        - bearerAuth: [schedules:read]
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: The schedule.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: patchSchedule
+      summary: Change some fields of a cron schedule.
+      security:
+        - bearerAuth: [schedules:write]
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchedulePatch"
+      responses:
+        "200":
+          description: The schedule after the change.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSchedule
+      summary: Delete a cron schedule.
+      security:
+        - bearerAuth: [schedules:write]
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "204":
+          description: The schedule is gone. The tasks that it created stay.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /schedules/{id}/pause:
+    post:
+      operationId: pauseSchedule
+      summary: Stop a cron schedule from firing.
+      security:
+        - bearerAuth: [schedules:write]
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: The paused schedule.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /schedules/{id}/resume:
+    post:
+      operationId: resumeSchedule
+      summary: Let a paused cron schedule fire again.
+      security:
+        - bearerAuth: [schedules:write]
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: The schedule, with its next tick after now.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -491,6 +755,12 @@ components:
         minimum: 1
         maximum: 200
         default: 50
+    ScheduleId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     Cursor:
       name: cursor
       in: query
@@ -507,7 +777,8 @@ components:
         The access token of an OAuth2 client of Ory Hydra (client credentials), asked for the
         audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
         submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
-        tasks (ADR-0109).
+        tasks (ADR-0109). `schedules:read` reads the cron schedules and `schedules:write` changes
+        them (ADR-0115).
   responses:
     Unauthenticated:
       description: The access token is missing or not valid.
@@ -755,6 +1026,87 @@ components:
     Priority:
       type: string
       enum: [critical, high, default, low]
+    Schedule:
+      type: object
+      required: [id, name, cron_expr, timezone, task_type, payload, priority, paused, last_fired_at, next_fire_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        cron_expr:
+          type: string
+        timezone:
+          type: string
+        task_type:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        priority:
+          $ref: "#/components/schemas/Priority"
+        paused:
+          type: boolean
+        last_fired_at:
+          type: [string, "null"]
+          format: date-time
+        next_fire_at:
+          type: [string, "null"]
+          format: date-time
+    ScheduleCreate:
+      type: object
+      additionalProperties: false
+      required: [name, cron_expr, task_type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cron_expr:
+          type: string
+        timezone:
+          type: string
+          default: UTC
+        task_type:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        priority:
+          $ref: "#/components/schemas/Priority"
+        paused:
+          type: boolean
+          default: false
+    SchedulePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cron_expr:
+          type: string
+        timezone:
+          type: string
+        task_type:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        priority:
+          $ref: "#/components/schemas/Priority"
+    SchedulePage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Schedule"
     TaskType:
       type: object
       required:

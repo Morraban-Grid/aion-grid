@@ -21,6 +21,9 @@ const (
 	ScopeTasksWrite = domain.ScopeTasksWrite
 	ScopeDLQRead    = domain.ScopeDLQRead
 	ScopeDLQWrite   = domain.ScopeDLQWrite
+
+	ScopeSchedulesRead  = domain.ScopeSchedulesRead
+	ScopeSchedulesWrite = domain.ScopeSchedulesWrite
 )
 
 // Types of the module.

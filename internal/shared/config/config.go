@@ -23,6 +23,7 @@ type Config struct {
 	WorkerRetention   time.Duration
 	ShutdownGrace     time.Duration
 	OutboxPoll        time.Duration
+	CronPoll          time.Duration
 	OutboxBatch       int
 	IdempotencyTTL    time.Duration
 	MaxPayload        int64 // bytes
@@ -58,6 +59,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		WorkerRetention:   read(l, "AION_WORKER_RETENTION", "24h", parseDuration),
 		ShutdownGrace:     read(l, "AION_SHUTDOWN_GRACE", "30s", parseDuration),
 		OutboxPoll:        read(l, "AION_OUTBOX_POLL", "200ms", parseDuration),
+		CronPoll:          read(l, "AION_CRON_POLL", "1s", parseDuration),
 		OutboxBatch:       read(l, "AION_OUTBOX_BATCH", "100", parseCount),
 		IdempotencyTTL:    read(l, "AION_IDEMPOTENCY_TTL", "24h", parseDuration),
 		MaxPayload:        read(l, "AION_MAX_PAYLOAD", "256KiB", parseSize),
