@@ -1,7 +1,11 @@
 package main
 
 import (
+	"context"
 	"log/slog"
+	"maps"
+	"os"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,7 +40,7 @@ const maxSaveTime = 5 * time.Second
 
 // newWorker joins the queues, the runner of execution and the changes of tasks (spec 019).
 func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.UniversalClient,
-	lookup func(string) (string, bool), logger *slog.Logger) (*asynqadapter.Server, error) {
+	lookup func(string) (string, bool), logger *slog.Logger) (*workerRole, error) {
 	mail, err := config.LoadMail(lookup)
 	if err != nil {
 		return nil, err
@@ -73,8 +77,21 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		IDs:        ids,
 		Logger:     logger,
 	})
-	runner := execution.NewRunner(attempts, handlers, ids.NewID(), logger)
-	return asynqadapter.NewServer(redis, runner, asynqadapter.ServerOptions{
+	workerID := ids.NewID()
+	runner := execution.NewRunner(attempts, handlers, workerID, logger)
+	host, err := os.Hostname()
+	if err != nil {
+		host = "unknown"
+	}
+	presence := execution.NewPresence(execution.PresenceConfig{
+		Registry: executionpg.NewRepository(pool),
+		Worker: execution.Worker{
+			ID: workerID, Runtime: "go", Host: host, Queues: slices.Sorted(maps.Keys(queues)),
+			Concurrency: settings.WorkerConcurrency,
+		},
+		Interval: settings.HeartbeatInterval, Running: runner.Running, Clock: clock, Logger: logger,
+	})
+	server := asynqadapter.NewServer(redis, runner, asynqadapter.ServerOptions{
 		Queues:       queues,
 		Concurrency:  settings.WorkerConcurrency,
 		DrainTimeout: settings.ShutdownGrace - min(maxSaveTime, settings.ShutdownGrace/2),
@@ -85,5 +102,15 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		TaskCheck:    worker.taskCheck,
 		DelayedCheck: worker.delayedCheck,
 		Logger:       logger,
-	}), nil
+	})
+	return &workerRole{server: server, presence: presence}, nil
 }
+
+// workerRole is the server of the queues together with the presence of the worker in the registry.
+type workerRole struct {
+	server   *asynqadapter.Server
+	presence *execution.Presence
+}
+
+// Run registers the worker, takes jobs until ctx ends and leaves the registry as stopped (spec 029).
+func (w *workerRole) Run(ctx context.Context) error { return w.presence.Run(ctx, w.server.Run) }

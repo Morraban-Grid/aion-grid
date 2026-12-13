@@ -93,18 +93,18 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-029-01 | FR-028 | _filled when the tests exist_ |
-| AC-029-02 | FR-028 | _filled when the tests exist_ |
-| AC-029-03 | FR-028 | _filled when the tests exist_ |
-| AC-029-04 | FR-028 | _filled when the tests exist_ |
-| AC-029-05 | FR-029 | _filled when the tests exist_ |
-| AC-029-06 | FR-029 | _filled when the tests exist_ |
-| AC-029-07 | FR-029 | _filled when the tests exist_ |
-| AC-029-08 | FR-028 | _filled when the tests exist_ |
-| AC-029-09 | FR-029 | _filled when the tests exist_ |
-| AC-029-10 | FR-029 | _filled when the tests exist_ |
-| AC-029-11 | FR-028 | _filled when the tests exist_ |
-| AC-029-12 | FR-029 | _filled when the tests exist_ |
+| AC-029-01 | FR-028 | `TestAC_029_01_TheWorkerIsRegisteredBeforeItWorks`, `TestAC_029_01_02_AWorkerRegistersAndBeats` |
+| AC-029-02 | FR-028 | `TestAC_029_02_EveryBeatStoresTheTimeAndTheCount`, `TestAC_029_02_TheRunnerCountsTheAttemptsThatRun`, `TestAC_029_01_02_AWorkerRegistersAndBeats` |
+| AC-029-03 | FR-028 | `TestAC_029_03_AFailedBeatDoesNotStopTheWorker`, `TestAC_029_03_AMissingRowIsRegisteredAgain`, `TestAWorkerThatCannotRegisterWorksAndIsRegisteredLater` |
+| AC-029-04 | FR-028 | `TestAC_029_04_BeatsDoNotWaitForTheWork`, `TestAC_029_02_TheRunnerCountsTheAttemptsThatRun` |
+| AC-029-05 | FR-029 | `TestAC_029_05_TheLimit`, `TestAC_029_05_TheDetectorMarksTheWorkersThatAreSilent`, `TestAC_029_05_06_07_09_TheSchedulerMarksAndDeletes` |
+| AC-029-06 | FR-029 | `TestAC_029_06_ALostWorkerThatBeatsIsBack`, `TestAStoppedWorkerIsNotChangedByABeat`, `TestAC_029_06_ALostWorkerThatBeatsIsActiveAgain` |
+| AC-029-07 | FR-029 | `TestAC_029_05_06_07_09_TheSchedulerMarksAndDeletes` |
+| AC-029-08 | FR-028 | `TestAC_029_08_DrainingThenStopped`, `TestAC_029_08_AStopWithTheDatabaseDownGoesOn`, `TestAC_029_08_AWorkerThatStopsIsStopped` |
+| AC-029-09 | FR-029 | `TestAC_029_09_TheDetectorDeletesTheOldOnes`, `TestAnOldActiveWorkerIsMarkedLostAndDeletedInOneRound`, `TestAC_029_05_06_07_09_TheSchedulerMarksAndDeletes` |
+| AC-029-10 | FR-029 | `TestAC_029_10_SeveralDetectorsMarkEachWorkerOnce` |
+| AC-029-11 | FR-028 | `TestAC_006_03_InvalidValues`, `TestAC_006_01_Defaults` |
+| AC-029-12 | FR-029 | `TestAC_029_12_OnlyTheWorkerThatStopsBeatingIsLost` |
 
 ## Open questions
 - None.

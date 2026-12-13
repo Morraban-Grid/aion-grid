@@ -20,6 +20,7 @@ type Config struct {
 	DefaultTimeout    time.Duration
 	HeartbeatInterval time.Duration
 	HeartbeatMisses   int
+	WorkerRetention   time.Duration
 	ShutdownGrace     time.Duration
 	OutboxPoll        time.Duration
 	OutboxBatch       int
@@ -54,6 +55,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		DefaultTimeout:    read(l, "AION_DEFAULT_TIMEOUT", "5m", parseDuration),
 		HeartbeatInterval: read(l, "AION_HEARTBEAT_INTERVAL", "10s", parseDuration),
 		HeartbeatMisses:   read(l, "AION_HEARTBEAT_MISSES", "3", parseCount),
+		WorkerRetention:   read(l, "AION_WORKER_RETENTION", "24h", parseDuration),
 		ShutdownGrace:     read(l, "AION_SHUTDOWN_GRACE", "30s", parseDuration),
 		OutboxPoll:        read(l, "AION_OUTBOX_POLL", "200ms", parseDuration),
 		OutboxBatch:       read(l, "AION_OUTBOX_BATCH", "100", parseCount),

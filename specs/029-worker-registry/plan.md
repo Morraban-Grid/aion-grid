@@ -41,7 +41,7 @@ No migration: the table `workers` and its index `(status, last_heartbeat_at)` ex
 ## Application
 
 - `Presence` (`NewPresence(PresenceConfig{Registry, Worker, Interval, Running func() int, Clock, Logger})`):
-  - `Run(ctx, work func(context.Context) error) error`: registers (an error ends the worker), starts the
+  - `Run(ctx, work func(context.Context) error) error`: registers (an error is logged and the worker goes on: its heartbeats register it when the database is back), starts the
     heartbeat in its own goroutine, runs `work`, and when `ctx` ends changes the status to `draining`; when
     `work` returns it stops the heartbeat and saves `stopped` with count 0 (with a context that the stop
     does not cancel and the save timeout of the runner). Errors after the registration are logged.

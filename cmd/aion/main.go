@@ -174,10 +174,17 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			execution.NewRelay(releaser, execution.RelaySettings{
 				Name: "scheduled", Poll: loop.Poll, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: loop.ErrorWait,
 			}, logger),
+			// The detector of the lost workers runs once per heartbeat interval (spec 029).
+			execution.NewRelay(execution.NewLostDetector(execution.DetectorConfig{
+				Registry: executionpg.NewRepository(pool), Interval: settings.HeartbeatInterval,
+				Misses: settings.HeartbeatMisses, Retention: settings.WorkerRetention, Clock: clock, Logger: logger,
+			}), execution.RelaySettings{
+				Name: "workers", Poll: settings.HeartbeatInterval, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: settings.HeartbeatInterval,
+			}, logger),
 		}
 	}
 
-	var consumer *asynqadapter.Server
+	var consumer *workerRole
 	if role == "worker" {
 		consumer, err = newWorker(settings, pool, broker, lookup, logger)
 		if err != nil {
