@@ -1,5 +1,5 @@
 # 030 — Graceful shutdown and requeue without retry
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-030, NFR-012 · ADRs: ADR-0112, ADR-0114
 
 ## Context and goal

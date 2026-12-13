@@ -4,7 +4,7 @@
 - [x] T2 Add the log of the interrupted attempt, the timeout of the status saves and `stopBudget`
 - [x] T3 Fix what the tests show; update the README
 - [x] T4 Run all checks locally (lint, arch-lint, unit and integration tests, coverage, generated code)
-- [ ] T5 Check CI
-- [ ] T6 Update the traceability table and spec status
+- [x] T5 Check CI
+- [x] T6 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.
