@@ -356,6 +356,7 @@ All configurable through environment variables (prefix `AION_`).
 | Default timeout | 5 min (per type, client override ≤ type max) | `AION_DEFAULT_TIMEOUT` |
 | Heartbeat interval | 10 s | `AION_HEARTBEAT_INTERVAL` |
 | Missed heartbeats before `lost` | 3 (30 s) | `AION_HEARTBEAT_MISSES` |
+| Retention of `lost` and `stopped` workers | 24 h | `AION_WORKER_RETENTION` |
 | Graceful shutdown grace | 30 s (Asynq shutdown 25 s) | `AION_SHUTDOWN_GRACE` |
 | Outbox poll / batch | 200 ms / 100 | `AION_OUTBOX_POLL`, `AION_OUTBOX_BATCH` |
 | Idempotency key TTL | 24 h | `AION_IDEMPOTENCY_TTL` |

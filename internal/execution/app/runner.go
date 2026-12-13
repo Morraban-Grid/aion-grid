@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 	"uuid"
@@ -34,6 +35,7 @@ type Runner struct {
 	mu       sync.Mutex
 	draining bool
 	running  sync.WaitGroup
+	active   atomic.Int64  // attempts that run now, for the heartbeats
 	abort    chan struct{} // closed when the running handlers have to be interrupted
 }
 
@@ -45,6 +47,9 @@ func NewRunner(attempts ports.Attempts, handlers map[string]ports.Handler, worke
 	}
 }
 
+// Running returns how many jobs the runner is working on. It takes no lock.
+func (r *Runner) Running() int { return int(r.active.Load()) }
+
 // Run runs one job. The context of the broker does not cancel the work: the timeout of the task and
 // Drain do.
 func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdict {
@@ -55,7 +60,9 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 	}
 	r.running.Add(1)
 	r.mu.Unlock()
+	r.active.Add(1)
 	defer r.running.Done()
+	defer r.active.Add(-1)
 
 	ctx = context.WithoutCancel(ctx)
 	logger := r.logger.With("task_id", delivery.TaskID, "trace_id", delivery.Trace)

@@ -137,6 +137,13 @@ is `s3://aion-files/<task_id>/report.pdf`. Only Latin, Greek and Cyrillic letter
 characters, such as emoji or Chinese, are skipped (ADR-0106). `aion worker` needs the settings of the file
 storage to start; `make run` gives it the ones of `make dev-deps`.
 
+Every worker registers itself in the table `workers` (id, host, queues, concurrency, `active`), sends a
+heartbeat every `AION_HEARTBEAT_INTERVAL` (10 s) with the number of attempts it runs, is `draining` while it
+stops and `stopped` when it is done. The scheduler marks `lost` the workers that miss
+`AION_HEARTBEAT_MISSES` (3) heartbeats; a lost worker that beats again is `active` again, and the `lost`
+and `stopped` ones are deleted after `AION_WORKER_RETENTION` (24 h). Marking a worker does not touch its
+tasks: Asynq returns them to the queue when their lease expires (ADR-0113, ADR-0114).
+
 ### Files of tasks
 
 Handlers keep large files in SeaweedFS and put their references (`s3://aion-files/<task_id>/<name>`)

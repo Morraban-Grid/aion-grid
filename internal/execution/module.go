@@ -4,6 +4,7 @@ package execution
 
 import (
 	"log/slog"
+	"time"
 
 	"github.com/Morraban-Grid/aion-grid/internal/execution/app"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/domain"
@@ -138,3 +139,38 @@ type Module = app.History
 
 // New wires the module.
 func New(repository Repository) *Module { return app.NewHistory(repository) }
+
+// The registry of the workers (spec 029).
+type (
+	Worker         = domain.Worker
+	WorkerStatus   = domain.WorkerStatus
+	LostWorker     = domain.LostWorker
+	WorkerRegistry = ports.WorkerRegistry
+	Presence       = app.Presence
+	LostDetector   = app.LostDetector
+)
+
+// The states of a worker.
+const (
+	WorkerActive   = domain.WorkerActive
+	WorkerDraining = domain.WorkerDraining
+	WorkerLost     = domain.WorkerLost
+	WorkerStopped  = domain.WorkerStopped
+)
+
+// PresenceConfig is what a worker needs to show that it is alive.
+type PresenceConfig = app.PresenceConfig
+
+// NewPresence returns what registers a worker and sends its heartbeats.
+func NewPresence(config PresenceConfig) *Presence { return app.NewPresence(config) }
+
+// DetectorConfig is what the lost-worker detector works with.
+type DetectorConfig = app.DetectorConfig
+
+// NewLostDetector returns what marks the workers that stopped sending heartbeats.
+func NewLostDetector(config DetectorConfig) *LostDetector { return app.NewLostDetector(config) }
+
+// LostBefore is the instant before which a heartbeat is too old.
+func LostBefore(now time.Time, interval time.Duration, misses int) time.Time {
+	return domain.LostBefore(now, interval, misses)
+}
