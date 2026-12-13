@@ -1,5 +1,5 @@
 # 029 — Worker registry, heartbeats and lost-worker detection
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-028, FR-029 · ADRs: ADR-0113, ADR-0114
 
 ## Context and goal
