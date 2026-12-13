@@ -89,6 +89,12 @@ whole queue. One call changes at most 500 tasks, the oldest first; the answer li
 was `skipped` with its reason (`not_found` or `not_in_dlq`) and how many tasks still `remaining`, so a
 bulk action is repeated until it is 0 (ADR-0110).
 
+`POST /api/v1/tasks/{id}/cancel` cancels a task (scope `tasks:write`). A task that waits (`pending`,
+`scheduled`, `queued` or `retrying`) is cancelled at once and the answer is 200. A `running` task answers
+202 and keeps running until its worker stops: the handler is asked to stop, and the task ends `cancelled`,
+with no retry spent, unless the handler returns a result first (then it is `succeeded`). A task that
+already ended answers 409, and an unknown one 404 (ADR-0111, ADR-0112).
+
 `POST /api/v1/tasks` submits a task (run `make migrate` first); it belongs to the client of the
 token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so they stay `pending`.
 
