@@ -1,5 +1,5 @@
 # 031 — Cron schedules
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-013, FR-014, FR-015 · ADRs: ADR-0021, ADR-0115, ADR-0116
 
 ## Context and goal
