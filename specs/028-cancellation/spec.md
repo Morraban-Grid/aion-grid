@@ -1,5 +1,5 @@
 # 028 — Cancellation of tasks
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-025, FR-026, FR-027, FR-034 · ADRs: ADR-0020, ADR-0111, ADR-0112
 
 ## Context and goal
