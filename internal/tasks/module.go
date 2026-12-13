@@ -36,6 +36,7 @@ type (
 	OutboxReader    = ports.OutboxReader
 	ClaimedEvent    = ports.ClaimedEvent
 	Dispatcher      = app.Dispatcher
+	DLQRepository   = ports.DLQRepository
 
 	ScheduleReader    = ports.ScheduleReader
 	AttemptRepository = ports.AttemptRepository
@@ -54,6 +55,7 @@ type Settings struct {
 type Dependencies struct {
 	Tasks      TaskRepository
 	Reader     TaskReader
+	DLQ        DLQRepository
 	Executions ExecutionLister
 	Outbox     OutboxWriter
 	Transactor Transactor
@@ -88,7 +90,11 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 		Logger:     dependencies.Logger,
 	})
 	queries := app.NewQueries(dependencies.Reader, dependencies.Executions)
-	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, settings.MaxPayload)}, nil
+	dlq := app.NewDLQ(app.DLQConfig{
+		Repository: dependencies.DLQ, Outbox: dependencies.Outbox, Transactor: dependencies.Transactor,
+		Audit: dependencies.Audit, Clock: dependencies.Clock, IDs: dependencies.IDs, Logger: dependencies.Logger,
+	})
+	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, dlq, settings.MaxPayload)}, nil
 }
 
 // newRegistry checks the settings and builds the task type registry, which is the same for every

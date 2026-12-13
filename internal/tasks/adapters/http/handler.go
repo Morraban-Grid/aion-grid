@@ -19,12 +19,13 @@ type Handler struct {
 	registry   *app.Registry
 	submitter  *app.Submitter
 	queries    *app.Queries
+	dlq        *app.DLQ
 	maxPayload int64
 }
 
 // NewHandler returns the handler of the task endpoints. maxPayload is in bytes.
-func NewHandler(registry *app.Registry, submitter *app.Submitter, queries *app.Queries, maxPayload int64) *Handler {
-	return &Handler{registry: registry, submitter: submitter, queries: queries, maxPayload: maxPayload}
+func NewHandler(registry *app.Registry, submitter *app.Submitter, queries *app.Queries, dlq *app.DLQ, maxPayload int64) *Handler {
+	return &Handler{registry: registry, submitter: submitter, queries: queries, dlq: dlq, maxPayload: maxPayload}
 }
 
 // SubmitTask answers POST /tasks with the command that ReadSubmission prepared.

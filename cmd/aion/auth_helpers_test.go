@@ -69,7 +69,9 @@ func tokenWith(t testing.TB, client string, scopes string, mutate func(jwt.MapCl
 }
 
 // fullToken may read and write tasks.
-func fullToken(t testing.TB) string { return tokenWith(t, testClient, "tasks:read tasks:write", nil) }
+func fullToken(t testing.TB) string {
+	return tokenWith(t, testClient, "tasks:read tasks:write dlq:read dlq:write", nil)
+}
 
 // getAs reads a path with the given Authorization header, which may be empty.
 func getAs(t testing.TB, base, path, authorization string) (int, string, http.Header) {

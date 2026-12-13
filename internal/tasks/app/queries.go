@@ -77,7 +77,7 @@ type Page struct {
 
 // List returns a page of tasks, newest first, or an invalid input error naming every wrong field.
 func (q *Queries) List(ctx context.Context, request ListRequest) (Page, error) {
-	filter, err := request.filter()
+	filter, err := request.filter(false)
 	if err != nil {
 		return Page{}, err
 	}
@@ -85,10 +85,15 @@ func (q *Queries) List(ctx context.Context, request ListRequest) (Page, error) {
 	if err != nil {
 		return Page{}, err
 	}
+	return pageOf(items, filter.Limit), nil
+}
+
+// pageOf makes a page of what a list returned for a filter that asked for one task more than the page.
+func pageOf(items []domain.Summary, asked int) Page {
 	page := Page{Items: items}
-	if len(items) == filter.Limit {
+	if len(items) == asked {
 		// One more than the page was asked for: there is a next page.
-		page.Items = items[:filter.Limit-1]
+		page.Items = items[:asked-1]
 		last := page.Items[len(page.Items)-1]
 		cursor := kernel.EncodeCursor(last.CreatedAt, last.ID)
 		page.NextCursor = &cursor
@@ -96,11 +101,12 @@ func (q *Queries) List(ctx context.Context, request ListRequest) (Page, error) {
 	if page.Items == nil {
 		page.Items = []domain.Summary{}
 	}
-	return page, nil
+	return page
 }
 
-// filter checks the request. The filter asks for one task more than the page size.
-func (r ListRequest) filter() (ports.TaskFilter, error) {
+// filter checks the request. The filter asks for one task more than the page size. For the dead
+// letter queue only failed and dead are valid statuses.
+func (r ListRequest) filter(dlq bool) (ports.TaskFilter, error) {
 	var filter ports.TaskFilter
 	var fields []kernel.FieldError
 	wrong := func(field, message string) {
@@ -110,6 +116,8 @@ func (r ListRequest) filter() (ports.TaskFilter, error) {
 		status := domain.Status(*r.Status)
 		if !status.Valid() {
 			wrong("status", "must be one of the states of a task")
+		} else if dlq && status != domain.StatusFailed && status != domain.StatusDead {
+			wrong("status", "must be failed or dead")
 		}
 		filter.Status = &status
 	}

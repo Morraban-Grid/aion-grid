@@ -4,6 +4,20 @@ include-name = "POST /tasks"
 # The defaults of the check, plus 422.
 checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
 
+# Also the dead letter queue (spec 027): a cursor is only valid when this API made it, and a body has
+# exactly one of `ids` and `filter`, which the contract cannot say.
+[[operations]]
+include-name = "GET /dlq"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "POST /dlq/retry"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "POST /dlq/discard"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
 # A cursor is only valid when this API made it, which the contract cannot say (ADR-0092).
 [[operations]]
 include-name = "GET /tasks"

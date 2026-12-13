@@ -12,6 +12,120 @@ import (
 	"uuid"
 )
 
+const claimDLQByFilter = `-- name: ClaimDLQByFilter :many
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+where status in ('failed', 'dead')
+  and ($1::text is null or status = $1)
+  and ($2::text is null or type = $2)
+  and ($3::timestamptz is null or created_at >= $3)
+  and ($4::timestamptz is null or created_at < $4)
+order by created_at, id
+limit $5
+for update skip locked
+`
+
+type ClaimDLQByFilterParams struct {
+	Status      pgtype.Text
+	Type        pgtype.Text
+	CreatedFrom pgtype.Timestamptz
+	CreatedTo   pgtype.Timestamptz
+	ClaimSize   int32
+}
+
+// Oldest first, locked and skipping the ones that another transaction holds.
+func (q *Queries) ClaimDLQByFilter(ctx context.Context, arg ClaimDLQByFilterParams) ([]Task, error) {
+	rows, err := q.db.Query(ctx, claimDLQByFilter,
+		arg.Status,
+		arg.Type,
+		arg.CreatedFrom,
+		arg.CreatedTo,
+		arg.ClaimSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Priority,
+			&i.Status,
+			&i.Payload,
+			&i.ProcessAt,
+			&i.TimeoutSeconds,
+			&i.MaxRetries,
+			&i.AttemptCount,
+			&i.Result,
+			&i.ResultRefs,
+			&i.LastError,
+			&i.IdempotencyKey,
+			&i.ClientID,
+			&i.TraceID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimDLQByIDs = `-- name: ClaimDLQByIDs :many
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+where id = any($1::uuid[]) and status in ('failed', 'dead')
+order by created_at, id
+for update skip locked
+`
+
+// The tasks of the list that are in the dead letter queue, locked and skipping the ones that another
+// transaction holds.
+func (q *Queries) ClaimDLQByIDs(ctx context.Context, ids []uuid.UUID) ([]Task, error) {
+	rows, err := q.db.Query(ctx, claimDLQByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Priority,
+			&i.Status,
+			&i.Payload,
+			&i.ProcessAt,
+			&i.TimeoutSeconds,
+			&i.MaxRetries,
+			&i.AttemptCount,
+			&i.Result,
+			&i.ResultRefs,
+			&i.LastError,
+			&i.IdempotencyKey,
+			&i.ClientID,
+			&i.TraceID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimDueScheduled = `-- name: ClaimDueScheduled :many
 select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
 where status = 'scheduled' and process_at <= $1
@@ -139,6 +253,34 @@ func (q *Queries) ClaimKey(ctx context.Context, arg ClaimKeyParams) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const countDLQ = `-- name: CountDLQ :one
+select count(*) from tasks
+where status in ('failed', 'dead')
+  and ($1::text is null or status = $1)
+  and ($2::text is null or type = $2)
+  and ($3::timestamptz is null or created_at >= $3)
+  and ($4::timestamptz is null or created_at < $4)
+`
+
+type CountDLQParams struct {
+	Status      pgtype.Text
+	Type        pgtype.Text
+	CreatedFrom pgtype.Timestamptz
+	CreatedTo   pgtype.Timestamptz
+}
+
+func (q *Queries) CountDLQ(ctx context.Context, arg CountDLQParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDLQ,
+		arg.Status,
+		arg.Type,
+		arg.CreatedFrom,
+		arg.CreatedTo,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const findLiveKey = `-- name: FindLiveKey :one
@@ -292,6 +434,83 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 	return err
 }
 
+const listDLQ = `-- name: ListDLQ :many
+select id, type, status, priority, attempt_count, last_error, process_at, created_at, updated_at, finished_at
+from tasks
+where status in ('failed', 'dead')
+  and ($1::text is null or status = $1)
+  and ($2::text is null or type = $2)
+  and ($3::timestamptz is null or created_at >= $3)
+  and ($4::timestamptz is null or created_at < $4)
+  and ($5::timestamptz is null
+       or (created_at, id) < ($5::timestamptz, $6::uuid))
+order by created_at desc, id desc
+limit $7
+`
+
+type ListDLQParams struct {
+	Status         pgtype.Text
+	Type           pgtype.Text
+	CreatedFrom    pgtype.Timestamptz
+	CreatedTo      pgtype.Timestamptz
+	AfterCreatedAt pgtype.Timestamptz
+	AfterID        pgtype.UUID
+	PageSize       int32
+}
+
+type ListDLQRow struct {
+	ID           uuid.UUID
+	Type         string
+	Status       string
+	Priority     string
+	AttemptCount int32
+	LastError    pgtype.Text
+	ProcessAt    pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
+// Newest first, only the tasks in the dead letter queue. A null filter does not filter.
+func (q *Queries) ListDLQ(ctx context.Context, arg ListDLQParams) ([]ListDLQRow, error) {
+	rows, err := q.db.Query(ctx, listDLQ,
+		arg.Status,
+		arg.Type,
+		arg.CreatedFrom,
+		arg.CreatedTo,
+		arg.AfterCreatedAt,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDLQRow
+	for rows.Next() {
+		var i ListDLQRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Status,
+			&i.Priority,
+			&i.AttemptCount,
+			&i.LastError,
+			&i.ProcessAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTasks = `-- name: ListTasks :many
 select id, type, status, priority, attempt_count, last_error, process_at, created_at, updated_at, finished_at
 from tasks
@@ -421,6 +640,29 @@ func (q *Queries) UpdateTaskExecution(ctx context.Context, arg UpdateTaskExecuti
 		arg.Result,
 		arg.ResultRefs,
 		arg.LastError,
+		arg.UpdatedAt,
+		arg.FinishedAt,
+	)
+	return err
+}
+
+const updateTaskRetried = `-- name: UpdateTaskRetried :exec
+update tasks set status = $2, attempt_count = $3, updated_at = $4, finished_at = $5 where id = $1
+`
+
+type UpdateTaskRetriedParams struct {
+	ID           uuid.UUID
+	Status       string
+	AttemptCount int32
+	UpdatedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateTaskRetried(ctx context.Context, arg UpdateTaskRetriedParams) error {
+	_, err := q.db.Exec(ctx, updateTaskRetried,
+		arg.ID,
+		arg.Status,
+		arg.AttemptCount,
 		arg.UpdatedAt,
 		arg.FinishedAt,
 	)

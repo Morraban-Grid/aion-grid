@@ -70,7 +70,8 @@ built. Errors are RFC 9457 Problem Details and every response of `aion api` carr
 Every endpoint under `/api/v1` needs an access token of Ory Hydra in `Authorization: Bearer
 <token>`, except what is said otherwise; `/healthz` and `/readyz` are public. The token has to be
 a JWT for the audience `aion-api` with the scope `tasks:read` (read tasks and task types) or
-`tasks:write` (submit tasks). A missing or wrong token gives 401, a missing scope gives 403 and
+`tasks:write` (submit tasks); the dead letter queue has its own scopes, `dlq:read` and `dlq:write`
+(ADR-0109). A missing or wrong token gives 401, a missing scope gives 403 and
 Hydra not answering gives 503 (ADR-0095, ADR-0096).
 
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads.
@@ -78,6 +79,15 @@ Hydra not answering gives 503 (ADR-0095, ADR-0096).
 `GET /api/v1/tasks/{id}`, `GET /api/v1/tasks` (filters `status`, `type`, `priority`, `created_from`,
 `created_to`; pages with `limit` and `cursor`) and `GET /api/v1/tasks/{id}/executions` read tasks.
 Every client sees every task (ADR-0093).
+
+The dead letter queue holds the tasks that ended `failed` or `dead`. `GET /api/v1/dlq` lists them (scope
+`dlq:read`; the filters of the task list except `priority`, and `status` is `failed` or `dead`).
+`POST /api/v1/dlq/retry` puts tasks back in their queues with all their retries, and
+`POST /api/v1/dlq/discard` cancels them (scope `dlq:write`). The body is `{"ids": [...]}` with 1 to 500
+identifiers, or `{"filter": {"status", "type", "created_from", "created_to"}}`; `{"filter": {}}` is the
+whole queue. One call changes at most 500 tasks, the oldest first; the answer lists what was `done`, what
+was `skipped` with its reason (`not_found` or `not_in_dlq`) and how many tasks still `remaining`, so a
+bulk action is repeated until it is 0 (ADR-0110).
 
 `POST /api/v1/tasks` submits a task (run `make migrate` first); it belongs to the client of the
 token (`client_id`) and so do its idempotency keys. Nothing runs tasks yet, so they stay `pending`.
@@ -145,11 +155,11 @@ for a token with the audience:
 ```sh
 docker compose --env-file .env -f deploy/compose/docker-compose.yml exec hydra \
   hydra create oauth2-client --endpoint http://127.0.0.1:4445 --name my-client \
-  --grant-type client_credentials --scope "tasks:read tasks:write" --audience aion-api \
+  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write" --audience aion-api \
   --token-endpoint-auth-method client_secret_post
 
 curl -s http://127.0.0.1:4444/oauth2/token -d grant_type=client_credentials \
-  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write" -d audience=aion-api
+  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write" -d audience=aion-api
 ```
 
 ```sh

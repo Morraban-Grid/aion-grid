@@ -11,6 +11,9 @@ import (
 const (
 	ScopeTasksRead  = "tasks:read"
 	ScopeTasksWrite = "tasks:write"
+	// ScopeDLQRead lists the dead letter queue and ScopeDLQWrite retries and discards its tasks (ADR-0109).
+	ScopeDLQRead  = "dlq:read"
+	ScopeDLQWrite = "dlq:write"
 )
 
 // Principal is who made a request: the client of a verified token and what it may do.

@@ -264,5 +264,8 @@ func TestScopesOfTheRoutes(t *testing.T) {
 		"GET /api/v1/tasks/:id":            "tasks:read",
 		"GET /api/v1/tasks/:id/executions": "tasks:read",
 		"GET /api/v1/task-types":           "tasks:read",
+		"GET /api/v1/dlq":                  "dlq:read",
+		"POST /api/v1/dlq/retry":           "dlq:write",
+		"POST /api/v1/dlq/discard":         "dlq:write",
 	}, got)
 }

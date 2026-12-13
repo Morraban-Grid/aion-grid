@@ -63,7 +63,7 @@ func (d *Dispatcher) DispatchBatch(ctx context.Context, limit int) (int, error) 
 func (d *Dispatcher) dispatch(ctx context.Context, claimed ports.ClaimedEvent) (brokerErr, err error) {
 	c, task := d.config, claimed.Task
 	now := c.Clock.Now()
-	if task.Status != domain.StatusPending {
+	if task.Status != domain.StatusPending && task.Status != domain.StatusQueued {
 		return nil, c.Claims.MarkPublished(ctx, claimed.Event.ID, now) // for example it was cancelled
 	}
 	job, err := d.job(task)
@@ -77,6 +77,16 @@ func (d *Dispatcher) dispatch(ctx context.Context, claimed ports.ClaimedEvent) (
 		return err, nil
 	default:
 		c.Logger.ErrorContext(ctx, "task cannot be published", "task_id", task.ID.String(), "reason", err.Error())
+		return nil, nil
+	}
+
+	if task.Status == domain.StatusQueued {
+		// A task retried from the dead letter queue is already queued and audited (spec 027); only its
+		// job was missing.
+		if err := c.Claims.MarkPublished(ctx, claimed.Event.ID, now); err != nil {
+			return nil, err
+		}
+		c.Logger.InfoContext(ctx, "task published", "task_id", task.ID.String(), "queue", job.Queue.String(), "status", string(task.Status))
 		return nil, nil
 	}
 

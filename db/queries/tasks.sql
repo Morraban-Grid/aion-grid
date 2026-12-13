@@ -72,3 +72,48 @@ select * from tasks where id = $1 for update;
 update tasks
 set status = $2, attempt_count = $3, result = $4, result_refs = $5, last_error = $6, updated_at = $7, finished_at = $8
 where id = $1;
+
+-- name: ListDLQ :many
+-- Newest first, only the tasks in the dead letter queue. A null filter does not filter.
+select id, type, status, priority, attempt_count, last_error, process_at, created_at, updated_at, finished_at
+from tasks
+where status in ('failed', 'dead')
+  and (sqlc.narg(status)::text is null or status = sqlc.narg(status))
+  and (sqlc.narg(type)::text is null or type = sqlc.narg(type))
+  and (sqlc.narg(created_from)::timestamptz is null or created_at >= sqlc.narg(created_from))
+  and (sqlc.narg(created_to)::timestamptz is null or created_at < sqlc.narg(created_to))
+  and (sqlc.narg(after_created_at)::timestamptz is null
+       or (created_at, id) < (sqlc.narg(after_created_at)::timestamptz, sqlc.narg(after_id)::uuid))
+order by created_at desc, id desc
+limit sqlc.arg(page_size);
+
+-- name: ClaimDLQByIDs :many
+-- The tasks of the list that are in the dead letter queue, locked and skipping the ones that another
+-- transaction holds.
+select * from tasks
+where id = any(sqlc.arg(ids)::uuid[]) and status in ('failed', 'dead')
+order by created_at, id
+for update skip locked;
+
+-- name: ClaimDLQByFilter :many
+-- Oldest first, locked and skipping the ones that another transaction holds.
+select * from tasks
+where status in ('failed', 'dead')
+  and (sqlc.narg(status)::text is null or status = sqlc.narg(status))
+  and (sqlc.narg(type)::text is null or type = sqlc.narg(type))
+  and (sqlc.narg(created_from)::timestamptz is null or created_at >= sqlc.narg(created_from))
+  and (sqlc.narg(created_to)::timestamptz is null or created_at < sqlc.narg(created_to))
+order by created_at, id
+limit sqlc.arg(claim_size)
+for update skip locked;
+
+-- name: CountDLQ :one
+select count(*) from tasks
+where status in ('failed', 'dead')
+  and (sqlc.narg(status)::text is null or status = sqlc.narg(status))
+  and (sqlc.narg(type)::text is null or type = sqlc.narg(type))
+  and (sqlc.narg(created_from)::timestamptz is null or created_at >= sqlc.narg(created_from))
+  and (sqlc.narg(created_to)::timestamptz is null or created_at < sqlc.narg(created_to));
+
+-- name: UpdateTaskRetried :exec
+update tasks set status = $2, attempt_count = $3, updated_at = $4, finished_at = $5 where id = $1;

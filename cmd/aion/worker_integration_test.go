@@ -404,7 +404,7 @@ func TestAC_019_15_OnlyTheWorkerRunsGoQueues(t *testing.T) {
 		stops = append(stops, stop)
 	}
 	id := rig.queued(t, "default", nil)
-	python := rig.seed(t, func(s *relaySeed) { s.Status = "queued" })
+	python := rig.seed(t, func(s *relaySeed) { s.Status, s.NoEvent = "queued", true })
 	rig.publish(t, python, "python", "default", relaySeed{})
 	time.Sleep(1500 * time.Millisecond)
 	assert.Equal(t, "queued", rig.status(t, id))

@@ -100,6 +100,9 @@ func (r relayRig) seed(t *testing.T, mutate func(*relaySeed)) kernel.ID {
 		values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, 0, 'client-a', $9, $10, $10)`,
 		id, task.Type, task.Priority, task.Status, task.Payload, task.ProcessAt, task.Timeout, task.MaxRetries, task.Trace, now)
 	require.NoError(t, err)
+	if task.NoEvent {
+		return id
+	}
 	_, err = r.pool.Exec(context.Background(),
 		`insert into outbox_events (id, task_id, kind, created_at) values ($1, $2, $3, $4)`,
 		kernel.UUIDv7Generator{}.NewID(), id, task.Kind, now)
@@ -111,6 +114,8 @@ type relaySeed struct {
 	Type, Priority, Status, Payload, Trace, Kind string
 	ProcessAt                                    *time.Time
 	Timeout, MaxRetries                          int
+	// NoEvent stores the task without an outbox event.
+	NoEvent bool
 }
 
 func (r relayRig) status(t *testing.T, id kernel.ID) string {

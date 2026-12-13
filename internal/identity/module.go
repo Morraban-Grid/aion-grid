@@ -19,6 +19,8 @@ import (
 const (
 	ScopeTasksRead  = domain.ScopeTasksRead
 	ScopeTasksWrite = domain.ScopeTasksWrite
+	ScopeDLQRead    = domain.ScopeDLQRead
+	ScopeDLQWrite   = domain.ScopeDLQWrite
 )
 
 // Types of the module.
