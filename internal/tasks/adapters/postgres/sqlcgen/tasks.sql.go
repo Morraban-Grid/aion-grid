@@ -13,7 +13,7 @@ import (
 )
 
 const claimDLQByFilter = `-- name: ClaimDLQByFilter :many
-select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at, cancel_requested_at from tasks
 where status in ('failed', 'dead')
   and ($1::text is null or status = $1)
   and ($2::text is null or type = $2)
@@ -67,6 +67,7 @@ func (q *Queries) ClaimDLQByFilter(ctx context.Context, arg ClaimDLQByFilterPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FinishedAt,
+			&i.CancelRequestedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -79,7 +80,7 @@ func (q *Queries) ClaimDLQByFilter(ctx context.Context, arg ClaimDLQByFilterPara
 }
 
 const claimDLQByIDs = `-- name: ClaimDLQByIDs :many
-select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at, cancel_requested_at from tasks
 where id = any($1::uuid[]) and status in ('failed', 'dead')
 order by created_at, id
 for update skip locked
@@ -115,6 +116,7 @@ func (q *Queries) ClaimDLQByIDs(ctx context.Context, ids []uuid.UUID) ([]Task, e
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FinishedAt,
+			&i.CancelRequestedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -127,7 +129,7 @@ func (q *Queries) ClaimDLQByIDs(ctx context.Context, ids []uuid.UUID) ([]Task, e
 }
 
 const claimDueScheduled = `-- name: ClaimDueScheduled :many
-select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at, cancel_requested_at from tasks
 where status = 'scheduled' and process_at <= $1
 order by process_at, id
 limit $2
@@ -169,48 +171,7 @@ func (q *Queries) ClaimDueScheduled(ctx context.Context, arg ClaimDueScheduledPa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FinishedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const claimEnqueueEvents = `-- name: ClaimEnqueueEvents :many
-select e.id, e.task_id, e.kind, e.created_at
-from outbox_events e
-join tasks t on t.id = e.task_id
-where e.published_at is null and e.kind = 'enqueue'
-order by e.created_at, e.id
-limit $1
-for update of e, t skip locked
-`
-
-type ClaimEnqueueEventsRow struct {
-	ID        uuid.UUID
-	TaskID    uuid.UUID
-	Kind      string
-	CreatedAt pgtype.Timestamptz
-}
-
-func (q *Queries) ClaimEnqueueEvents(ctx context.Context, limit int32) ([]ClaimEnqueueEventsRow, error) {
-	rows, err := q.db.Query(ctx, claimEnqueueEvents, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ClaimEnqueueEventsRow
-	for rows.Next() {
-		var i ClaimEnqueueEventsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.TaskID,
-			&i.Kind,
-			&i.CreatedAt,
+			&i.CancelRequestedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -253,6 +214,48 @@ func (q *Queries) ClaimKey(ctx context.Context, arg ClaimKeyParams) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const claimOutboxEvents = `-- name: ClaimOutboxEvents :many
+select e.id, e.task_id, e.kind, e.created_at
+from outbox_events e
+join tasks t on t.id = e.task_id
+where e.published_at is null
+order by e.created_at, e.id
+limit $1
+for update of e, t skip locked
+`
+
+type ClaimOutboxEventsRow struct {
+	ID        uuid.UUID
+	TaskID    uuid.UUID
+	Kind      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ClaimOutboxEvents(ctx context.Context, limit int32) ([]ClaimOutboxEventsRow, error) {
+	rows, err := q.db.Query(ctx, claimOutboxEvents, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimOutboxEventsRow
+	for rows.Next() {
+		var i ClaimOutboxEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TaskID,
+			&i.Kind,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const countDLQ = `-- name: CountDLQ :one
@@ -310,7 +313,7 @@ func (q *Queries) FindLiveKey(ctx context.Context, arg FindLiveKeyParams) (FindL
 }
 
 const getTask = `-- name: GetTask :one
-select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks where id = $1
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at, cancel_requested_at from tasks where id = $1
 `
 
 func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
@@ -335,12 +338,13 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedAt,
+		&i.CancelRequestedAt,
 	)
 	return i, err
 }
 
 const getTaskForUpdate = `-- name: GetTaskForUpdate :one
-select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at from tasks where id = $1 for update
+select id, type, priority, status, payload, process_at, timeout_seconds, max_retries, attempt_count, result, result_refs, last_error, idempotency_key, client_id, trace_id, created_at, updated_at, finished_at, cancel_requested_at from tasks where id = $1 for update
 `
 
 func (q *Queries) GetTaskForUpdate(ctx context.Context, id uuid.UUID) (Task, error) {
@@ -365,6 +369,7 @@ func (q *Queries) GetTaskForUpdate(ctx context.Context, id uuid.UUID) (Task, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedAt,
+		&i.CancelRequestedAt,
 	)
 	return i, err
 }
@@ -613,6 +618,21 @@ func (q *Queries) TaskExists(ctx context.Context, id uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const updateTaskCancelRequested = `-- name: UpdateTaskCancelRequested :exec
+update tasks set cancel_requested_at = $2, updated_at = $3 where id = $1
+`
+
+type UpdateTaskCancelRequestedParams struct {
+	ID                uuid.UUID
+	CancelRequestedAt pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateTaskCancelRequested(ctx context.Context, arg UpdateTaskCancelRequestedParams) error {
+	_, err := q.db.Exec(ctx, updateTaskCancelRequested, arg.ID, arg.CancelRequestedAt, arg.UpdatedAt)
+	return err
 }
 
 const updateTaskExecution = `-- name: UpdateTaskExecution :exec

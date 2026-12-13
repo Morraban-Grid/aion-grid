@@ -40,7 +40,7 @@ func (d *Dispatcher) DispatchBatch(ctx context.Context, limit int) (int, error) 
 	var taken int
 	var brokerErr error
 	err := d.config.Transactor.WithinTransaction(ctx, func(ctx context.Context) error {
-		claimed, err := d.config.Claims.ClaimEnqueue(ctx, limit)
+		claimed, err := d.config.Claims.ClaimEvents(ctx, limit)
 		if err != nil {
 			return err
 		}
@@ -63,6 +63,9 @@ func (d *Dispatcher) DispatchBatch(ctx context.Context, limit int) (int, error) 
 func (d *Dispatcher) dispatch(ctx context.Context, claimed ports.ClaimedEvent) (brokerErr, err error) {
 	c, task := d.config, claimed.Task
 	now := c.Clock.Now()
+	if claimed.Event.Kind == domain.OutboxCancel {
+		return d.cancel(ctx, claimed)
+	}
 	if task.Status != domain.StatusPending && task.Status != domain.StatusQueued {
 		return nil, c.Claims.MarkPublished(ctx, claimed.Event.ID, now) // for example it was cancelled
 	}
@@ -129,4 +132,38 @@ func (d *Dispatcher) job(task domain.Snapshot) (execution.Job, error) {
 		job.ProcessAt = *task.ProcessAt
 	}
 	return job, nil
+}
+
+// cancel makes the broker follow a cancellation: the job of a cancelled task leaves its queue, and the
+// worker of a running task is asked to stop (ADR-0112). The stored state decides, so a task that is in
+// any other state has nothing to do.
+func (d *Dispatcher) cancel(ctx context.Context, claimed ports.ClaimedEvent) (brokerErr, err error) {
+	c, task := d.config, claimed.Task
+	var done error
+	switch {
+	case task.Status == domain.StatusCancelled:
+		job, err := d.job(task)
+		if err != nil {
+			c.Logger.ErrorContext(ctx, "cancellation cannot be published", "task_id", task.ID.String(), "reason", err.Error())
+			break
+		}
+		// A job that a worker already has is left to it: the stored state tells it what to do.
+		if done = c.Broker.Remove(ctx, job.Queue, task.ID.String()); errors.Is(done, execution.ErrActive) {
+			done = nil
+		}
+	case task.Status == domain.StatusRunning && task.CancelRequestedAt != nil:
+		done = c.Broker.Cancel(ctx, task.ID.String())
+	}
+	if done != nil {
+		if kernel.KindOf(done) == kernel.KindUnavailable {
+			return done, nil
+		}
+		c.Logger.ErrorContext(ctx, "cancellation cannot be published", "task_id", task.ID.String(), "reason", done.Error())
+		return nil, nil
+	}
+	if err := c.Claims.MarkPublished(ctx, claimed.Event.ID, c.Clock.Now()); err != nil {
+		return nil, err
+	}
+	c.Logger.InfoContext(ctx, "cancellation signalled", "task_id", task.ID.String(), "status", string(task.Status))
+	return nil, nil
 }

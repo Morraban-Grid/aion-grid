@@ -472,6 +472,9 @@ type ServerInterface interface {
 	// GetTask Read one task.
 	// (GET /tasks/{id})
 	GetTask(c *gin.Context, id TaskId)
+	// CancelTask Cancel a task.
+	// (POST /tasks/{id}/cancel)
+	CancelTask(c *gin.Context, id TaskId)
 	// ListTaskExecutions List the attempts of a task, from the first to the last.
 	// (GET /tasks/{id}/executions)
 	ListTaskExecutions(c *gin.Context, id TaskId)
@@ -732,6 +735,31 @@ func (siw *ServerInterfaceWrapper) GetTask(c *gin.Context) {
 	siw.Handler.GetTask(c, id)
 }
 
+// CancelTask operation middleware
+func (siw *ServerInterfaceWrapper) CancelTask(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CancelTask(c, id)
+}
+
 // ListTaskExecutions operation middleware
 func (siw *ServerInterfaceWrapper) ListTaskExecutions(c *gin.Context) {
 
@@ -786,6 +814,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/tasks/:id", wrapper.GetTask)
 	router.GET(options.BaseURL+"/tasks/:id/executions", wrapper.ListTaskExecutions)
+	router.POST(options.BaseURL+"/tasks/:id/cancel", wrapper.CancelTask)
 	router.GET(options.BaseURL+"/tasks", wrapper.ListTasks)
 	router.POST(options.BaseURL+"/tasks", wrapper.SubmitTask)
 	router.GET(options.BaseURL+"/task-types", wrapper.ListTaskTypes)
@@ -2912,6 +2941,374 @@ func (response GetTaskdefaultApplicationProblemPlusJSONResponse) VisitGetTaskRes
 	return err
 }
 
+type CancelTaskRequestObject struct {
+	Id TaskId `json:"id"`
+}
+
+type CancelTaskResponseObject interface {
+	VisitCancelTaskResponse(w http.ResponseWriter) error
+}
+
+type CancelTask200ResponseHeaders struct {
+	RateLimitLimit     *int
+	RateLimitRemaining *int
+	RateLimitReset     *int
+	XRequestID         *string
+}
+
+type CancelTask200JSONResponse struct {
+	Body    Task
+	Headers CancelTask200ResponseHeaders
+}
+
+func (response CancelTask200JSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RateLimitLimit != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Limit", *response.Headers.RateLimitLimit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Limit: %w", err)
+			}
+			w.Header().Set("RateLimit-Limit", v)
+		}
+	}
+	if response.Headers.RateLimitRemaining != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Remaining", *response.Headers.RateLimitRemaining, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Remaining: %w", err)
+			}
+			w.Header().Set("RateLimit-Remaining", v)
+		}
+	}
+	if response.Headers.RateLimitReset != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Reset", *response.Headers.RateLimitReset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Reset: %w", err)
+			}
+			w.Header().Set("RateLimit-Reset", v)
+		}
+	}
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask202ResponseHeaders struct {
+	RateLimitLimit     *int
+	RateLimitRemaining *int
+	RateLimitReset     *int
+	XRequestID         *string
+}
+
+type CancelTask202JSONResponse struct {
+	Body    Task
+	Headers CancelTask202ResponseHeaders
+}
+
+func (response CancelTask202JSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RateLimitLimit != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Limit", *response.Headers.RateLimitLimit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Limit: %w", err)
+			}
+			w.Header().Set("RateLimit-Limit", v)
+		}
+	}
+	if response.Headers.RateLimitRemaining != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Remaining", *response.Headers.RateLimitRemaining, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Remaining: %w", err)
+			}
+			w.Header().Set("RateLimit-Remaining", v)
+		}
+	}
+	if response.Headers.RateLimitReset != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Reset", *response.Headers.RateLimitReset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Reset: %w", err)
+			}
+			w.Header().Set("RateLimit-Reset", v)
+		}
+	}
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTask401ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTask403ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTask404ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask409ResponseHeaders struct {
+	XRequestID *string
+}
+
+type CancelTask409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CancelTask409ResponseHeaders
+}
+
+func (response CancelTask409ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTask429ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RateLimitLimit != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Limit", *response.Headers.RateLimitLimit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Limit: %w", err)
+			}
+			w.Header().Set("RateLimit-Limit", v)
+		}
+	}
+	if response.Headers.RateLimitRemaining != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Remaining", *response.Headers.RateLimitRemaining, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Remaining: %w", err)
+			}
+			w.Header().Set("RateLimit-Remaining", v)
+		}
+	}
+	if response.Headers.RateLimitReset != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "RateLimit-Reset", *response.Headers.RateLimitReset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header RateLimit-Reset: %w", err)
+			}
+			w.Header().Set("RateLimit-Reset", v)
+		}
+	}
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTask503ApplicationProblemPlusJSONResponse struct {
+	UnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTask503ApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTaskdefaultResponseHeaders struct {
+	XRequestID *string
+}
+
+type CancelTaskdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    CancelTaskdefaultResponseHeaders
+	StatusCode int
+}
+
+func (response CancelTaskdefaultApplicationProblemPlusJSONResponse) VisitCancelTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestID != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+			}
+			w.Header().Set("X-Request-ID", v)
+		}
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTaskExecutionsRequestObject struct {
 	Id TaskId `json:"id"`
 }
@@ -3213,6 +3610,9 @@ type StrictServerInterface interface {
 	// GetTask Read one task.
 	// (GET /tasks/{id})
 	GetTask(ctx context.Context, request GetTaskRequestObject) (GetTaskResponseObject, error)
+	// CancelTask Cancel a task.
+	// (POST /tasks/{id}/cancel)
+	CancelTask(ctx context.Context, request CancelTaskRequestObject) (CancelTaskResponseObject, error)
 	// ListTaskExecutions List the attempts of a task, from the first to the last.
 	// (GET /tasks/{id}/executions)
 	ListTaskExecutions(ctx context.Context, request ListTaskExecutionsRequestObject) (ListTaskExecutionsResponseObject, error)
@@ -3501,6 +3901,32 @@ func (sh *strictHandler) GetTask(ctx *gin.Context, id TaskId) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetTaskResponseObject); ok {
 		if err := validResponse.VisitGetTaskResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelTask operation middleware
+func (sh *strictHandler) CancelTask(ctx *gin.Context, id TaskId) {
+	var request CancelTaskRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CancelTask(ctx, request.(CancelTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelTask")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CancelTaskResponseObject); ok {
+		if err := validResponse.VisitCancelTaskResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

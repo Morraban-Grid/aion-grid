@@ -162,3 +162,66 @@ func TestAC_025_10_OtherDelaysKeepTheirOwn(t *testing.T) {
 	assert.Less(t, times[1].Sub(times[0]), 5*time.Second, "not the backoff of an hour")
 	assert.Less(t, times[2].Sub(times[1]), time.Second, "a requeue is delivered at once")
 }
+
+// holding keeps every job until its cancellation arrives or the test ends.
+type holding struct {
+	started   chan string
+	cancelled chan string
+}
+
+func (h *holding) Run(_ context.Context, delivery domain.Delivery) domain.Verdict {
+	h.started <- delivery.TaskID
+	select {
+	case <-delivery.Cancelled:
+		h.cancelled <- delivery.TaskID
+	case <-time.After(20 * time.Second):
+	}
+	return domain.VerdictDone
+}
+
+func (*holding) Drain(context.Context) {}
+
+// AC-028-05
+func TestAC_028_05_TheBrokerCancelsTheJobThatRuns(t *testing.T) {
+	r := newRig(t)
+	processor := &holding{started: make(chan string, 2), cancelled: make(chan string, 2)}
+	opts := asynqadapter.ServerOptions{Queues: map[string]int{"go.default": 1}, Concurrency: 2, DrainTimeout: time.Second,
+		TaskCheck: 20 * time.Millisecond, DelayedCheck: 50 * time.Millisecond}
+	opts.Logger = slog.New(slog.NewJSONHandler(&lockedBuffer{}, nil))
+	ctx, stop := context.WithCancel(context.Background())
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		assert.NoError(t, asynqadapter.NewServer(r.client, processor, opts).Run(ctx))
+	}()
+	t.Cleanup(func() { stop(); <-finished })
+
+	queue := queueOf(t, "go", "default")
+	first := jobOn(t, "0190f3c4-0000-7000-8000-000000000028", queue)
+	second := jobOn(t, "0190f3c4-0000-7000-8000-000000000029", queue)
+	require.NoError(t, r.broker.Enqueue(context.Background(), first))
+	require.NoError(t, r.broker.Enqueue(context.Background(), second))
+	for range 2 {
+		select {
+		case <-processor.started:
+		case <-time.After(15 * time.Second):
+			require.FailNow(t, "the jobs did not start")
+		}
+	}
+
+	require.NoError(t, r.broker.Cancel(context.Background(), first.TaskID))
+	select {
+	case id := <-processor.cancelled:
+		assert.Equal(t, first.TaskID, id)
+	case <-time.After(10 * time.Second):
+		require.FailNow(t, "the job was not told to cancel")
+	}
+	select {
+	case id := <-processor.cancelled:
+		assert.Fail(t, "another job was cancelled", id)
+	case <-time.After(time.Second):
+	}
+
+	require.NoError(t, r.broker.Cancel(context.Background(), "0190f3c4-0000-7000-8000-00000000ffff"),
+		"a task that nobody runs is not an error")
+}

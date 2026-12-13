@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 
@@ -66,6 +67,9 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 			return execution.Start{Action: execution.ActionWait}, nil
 		}
 	}
+	if stored.CancelRequestedAt != nil && (stored.Status == domain.StatusQueued || stored.Status == domain.StatusRunning) {
+		return a.cancelBeforeRunning(ctx, stored)
+	}
 	if !request.Runnable {
 		return execution.Start{Action: execution.ActionWait}, nil
 	}
@@ -118,6 +122,34 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 	}, nil
 }
 
+// cancelBeforeRunning ends a task whose cancellation was requested and that is delivered again before it
+// ran: its worker stopped or the job went back to the queue (ADR-0112). Nothing runs.
+func (a *Attempts) cancelBeforeRunning(ctx context.Context, stored domain.Snapshot) (execution.Start, error) {
+	c := a.config
+	task, now := domain.Restore(stored), c.Clock.Now().UTC()
+	transition := func() (domain.Transition, error) { return task.Cancel(now) }
+	if stored.Status == domain.StatusRunning {
+		lost, open, err := c.Executions.FindOpen(ctx, stored.ID)
+		if err != nil {
+			return execution.Start{}, err
+		}
+		if open {
+			if err := c.Executions.Close(ctx, lost.ID, execution.OutcomeLost, "", now); err != nil {
+				return execution.Start{}, err
+			}
+		}
+		transition = func() (domain.Transition, error) { return task.ConfirmCancellation(now) }
+	}
+	if err := a.apply(ctx, stored.ID, "cancel", "cancellation requested", transition); err != nil {
+		return execution.Start{}, err
+	}
+	if err := c.Tasks.UpdateExecution(ctx, task.Snapshot()); err != nil {
+		return execution.Start{}, err
+	}
+	c.Logger.InfoContext(ctx, "task cancelled before it ran again", "task_id", stored.ID.String())
+	return execution.Start{Action: execution.ActionDrop}, nil
+}
+
 // apply makes one transition and records it.
 func (a *Attempts) apply(ctx context.Context, id kernel.ID, action, reason string, transition func() (domain.Transition, error)) error {
 	made, err := transition()
@@ -162,6 +194,10 @@ func (a *Attempts) finish(ctx context.Context, start execution.Start, ending exe
 		var action, outcome, message string
 		var transition func() (domain.Transition, error)
 		switch {
+		case stored.CancelRequestedAt != nil && (invalid != "" || ending.Kind != execution.EndSucceeded):
+			// A client asked to cancel and the attempt did not finish its work (ADR-0112).
+			action, outcome, message = "cancel", execution.OutcomeCancelled, cmp.Or(invalid, ending.Error)
+			transition = func() (domain.Transition, error) { return task.ConfirmCancellation(now) }
 		case invalid != "":
 			action, outcome, message = "fail", execution.OutcomePermanentError, invalid
 			transition = func() (domain.Transition, error) { return task.FailPermanent(invalid, now) }

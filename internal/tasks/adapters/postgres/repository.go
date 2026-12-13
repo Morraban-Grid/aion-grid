@@ -159,6 +159,8 @@ func snapshotOf(row sqlcgen.Task) (domain.Snapshot, error) {
 		CreatedAt:      row.CreatedAt.Time.UTC(),
 		UpdatedAt:      row.UpdatedAt.Time.UTC(),
 		FinishedAt:     utc(row.FinishedAt),
+
+		CancelRequestedAt: utc(row.CancelRequestedAt),
 	}
 	if row.ResultRefs != nil {
 		if err := json.Unmarshal(row.ResultRefs, &snapshot.ResultRefs); err != nil {
@@ -168,13 +170,13 @@ func snapshotOf(row sqlcgen.Task) (domain.Snapshot, error) {
 	return snapshot, nil
 }
 
-// ClaimEnqueue returns the unpublished enqueue events with their tasks, locked for the transaction.
-func (r *Repository) ClaimEnqueue(ctx context.Context, limit int) ([]ports.ClaimedEvent, error) {
+// ClaimEvents returns the unpublished events with their tasks, locked for the transaction.
+func (r *Repository) ClaimEvents(ctx context.Context, limit int) ([]ports.ClaimedEvent, error) {
 	if limit < 1 || limit > math.MaxInt32 {
 		return nil, errors.New("claim outbox events: the limit does not fit")
 	}
 	queries := r.queries(ctx)
-	rows, err := queries.ClaimEnqueueEvents(ctx, int32(limit)) //nolint:gosec // checked above
+	rows, err := queries.ClaimOutboxEvents(ctx, int32(limit)) //nolint:gosec // checked above
 	if err != nil {
 		return nil, fmt.Errorf("claim outbox events: %w", err)
 	}
@@ -236,6 +238,17 @@ func (r *Repository) UpdateStatus(ctx context.Context, task domain.Snapshot) err
 	})
 	if err != nil {
 		return fmt.Errorf("update task status: %w", err)
+	}
+	return nil
+}
+
+// UpdateCancelRequested stores the time of the request to cancel a running task.
+func (r *Repository) UpdateCancelRequested(ctx context.Context, task domain.Snapshot) error {
+	err := r.queries(ctx).UpdateTaskCancelRequested(ctx, sqlcgen.UpdateTaskCancelRequestedParams{
+		ID: task.ID, CancelRequestedAt: optionalTime(task.CancelRequestedAt), UpdatedAt: timestamp(task.UpdatedAt),
+	})
+	if err != nil {
+		return fmt.Errorf("update task cancel request: %w", err)
 	}
 	return nil
 }

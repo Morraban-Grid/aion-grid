@@ -43,6 +43,8 @@ type Snapshot struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	FinishedAt     *time.Time
+	// CancelRequestedAt is when a client asked to cancel the task while it was running (ADR-0112).
+	CancelRequestedAt *time.Time
 }
 
 // Task is the task aggregate. Its state only changes through its transitions.
@@ -116,6 +118,7 @@ func (t *Task) Snapshot() Snapshot {
 	snapshot.Result = bytes.Clone(snapshot.Result)
 	snapshot.ResultRefs = slices.Clone(snapshot.ResultRefs)
 	snapshot.FinishedAt = utcCopy(snapshot.FinishedAt)
+	snapshot.CancelRequestedAt = utcCopy(snapshot.CancelRequestedAt)
 	return snapshot
 }
 

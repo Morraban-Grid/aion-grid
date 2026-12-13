@@ -34,12 +34,13 @@ var (
 	backoff  = operation{"backoff elapsed", (*domain.Task).BackoffElapsed}
 	cancel   = operation{"cancel", (*domain.Task).Cancel}
 	confirm  = operation{"confirm cancellation", (*domain.Task).ConfirmCancellation}
+	request  = operation{"request cancellation", (*domain.Task).RequestCancellation}
 	retryDLQ = operation{"retry from dlq", (*domain.Task).RetryFromDLQ}
 	discard  = operation{"discard", (*domain.Task).Discard}
 
 	operations = []operation{
 		publish, release, begin, succeed, retryable, permanent,
-		requeue, backoff, cancel, confirm, retryDLQ, discard,
+		requeue, backoff, cancel, confirm, request, retryDLQ, discard,
 	}
 )
 
@@ -326,6 +327,7 @@ func TestAC_010_12_EveryStateAndOperation(t *testing.T) {
 		backoff.name:   {retrying: queued},
 		cancel.name:    {pending: cancelled, scheduled: cancelled, queued: cancelled, retrying: cancelled},
 		confirm.name:   {running: cancelled},
+		request.name:   {running: running},
 		retryDLQ.name:  {failed: queued, dead: queued},
 		discard.name:   {failed: cancelled, dead: cancelled},
 	}
@@ -377,4 +379,34 @@ func TestAC_010_13_TransitionReport(t *testing.T) {
 	if !snapshot.CreatedAt.Equal(start) {
 		t.Errorf("created_at = %v", snapshot.CreatedAt)
 	}
+}
+
+// AC-028-04
+func TestAC_028_04_RequestCancellation(t *testing.T) {
+	task := taskIn(t, domain.StatusRunning)
+	before := task.Snapshot()
+	at := later(task)
+	transition, err := task.RequestCancellation(at)
+	if err != nil {
+		t.Fatalf("RequestCancellation: %v", err)
+	}
+	if want := (domain.Transition{From: domain.StatusRunning, To: domain.StatusRunning, At: at}); transition != want {
+		t.Errorf("transition = %+v, want %+v", transition, want)
+	}
+	snapshot := task.Snapshot()
+	if snapshot.CancelRequestedAt == nil || !snapshot.CancelRequestedAt.Equal(at) {
+		t.Errorf("cancel_requested_at = %v, want %v", snapshot.CancelRequestedAt, at)
+	}
+	if !snapshot.UpdatedAt.Equal(at) || snapshot.Status != domain.StatusRunning || snapshot.FinishedAt != nil ||
+		snapshot.AttemptCount != before.AttemptCount {
+		t.Errorf("the task changed more than its request: %+v", snapshot)
+	}
+	// The copy is not shared with the task.
+	*snapshot.CancelRequestedAt = at.Add(time.Hour)
+	if got := task.Snapshot().CancelRequestedAt; !got.Equal(at) {
+		t.Errorf("the snapshot shares its time with the task: %v", got)
+	}
+
+	apply(t, task, confirm)
+	assertStatus(t, task, domain.StatusCancelled)
 }

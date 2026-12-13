@@ -214,3 +214,13 @@ func TestScheduledTasksHaveAPartialIndex(t *testing.T) {
 	}
 	assert.Contains(t, plan, "tasks_scheduled_process_at_idx")
 }
+
+// AC-028-04: a task can store the time of a cancellation request.
+func TestTasksStoreTheCancellationRequest(t *testing.T) {
+	connection := migrated(t)
+	var kind, nullable string
+	require.NoError(t, connection.QueryRow(context.Background(), `select data_type, is_nullable from information_schema.columns
+		where table_name = 'tasks' and column_name = 'cancel_requested_at'`).Scan(&kind, &nullable))
+	assert.Equal(t, "timestamp with time zone", kind)
+	assert.Equal(t, "YES", nullable)
+}

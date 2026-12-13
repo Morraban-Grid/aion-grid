@@ -9,8 +9,12 @@ import (
 // OutboxKind says what the broker has to do with a task.
 type OutboxKind string
 
-// OutboxEnqueue puts a task in its queue.
-const OutboxEnqueue OutboxKind = "enqueue"
+const (
+	// OutboxEnqueue puts a task in its queue.
+	OutboxEnqueue OutboxKind = "enqueue"
+	// OutboxCancel takes a cancelled task out of its queue, or tells the worker to stop a running one.
+	OutboxCancel OutboxKind = "cancel"
+)
 
 // OutboxEvent is an instruction for the broker, stored with the change that caused it (ADR-0011).
 type OutboxEvent struct {

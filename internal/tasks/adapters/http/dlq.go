@@ -80,3 +80,26 @@ func resultBody(outcome app.Outcome) api.DlqResult {
 	}
 	return api.DlqResult{Done: outcome.Done, Skipped: skipped, Remaining: outcome.Remaining}
 }
+
+// CancelTask answers POST /tasks/{id}/cancel.
+func (h *Handler) CancelTask(ctx context.Context, request api.CancelTaskRequestObject) (api.CancelTaskResponseObject, error) {
+	id, err := taskID(request.Id)
+	if err != nil {
+		return nil, err
+	}
+	if c, ok := ctx.(*gin.Context); ok {
+		ctx = c.Request.Context()
+	}
+	principal, authenticated := identity.PrincipalFrom(ctx)
+	if !authenticated {
+		return nil, kernel.NewError(kernel.KindUnauthenticated, "The access token is missing or not valid.")
+	}
+	cancellation, err := h.canceller.Cancel(ctx, id, principal.ClientID)
+	if err != nil {
+		return nil, err
+	}
+	if cancellation.Requested {
+		return api.CancelTask202JSONResponse{Body: taskBody(cancellation.Task)}, nil
+	}
+	return api.CancelTask200JSONResponse{Body: taskBody(cancellation.Task)}, nil
+}

@@ -71,24 +71,25 @@ type OutboxEvent struct {
 }
 
 type Task struct {
-	ID             uuid.UUID
-	Type           string
-	Priority       string
-	Status         string
-	Payload        []byte
-	ProcessAt      pgtype.Timestamptz
-	TimeoutSeconds int32
-	MaxRetries     int32
-	AttemptCount   int32
-	Result         []byte
-	ResultRefs     []byte
-	LastError      pgtype.Text
-	IdempotencyKey pgtype.Text
-	ClientID       string
-	TraceID        pgtype.Text
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	FinishedAt     pgtype.Timestamptz
+	ID                uuid.UUID
+	Type              string
+	Priority          string
+	Status            string
+	Payload           []byte
+	ProcessAt         pgtype.Timestamptz
+	TimeoutSeconds    int32
+	MaxRetries        int32
+	AttemptCount      int32
+	Result            []byte
+	ResultRefs        []byte
+	LastError         pgtype.Text
+	IdempotencyKey    pgtype.Text
+	ClientID          string
+	TraceID           pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	FinishedAt        pgtype.Timestamptz
+	CancelRequestedAt pgtype.Timestamptz
 }
 
 type User struct {

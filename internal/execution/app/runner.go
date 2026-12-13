@@ -86,7 +86,7 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 
 	logger = logger.With("attempt", start.Input.Attempt)
 	logger.InfoContext(ctx, "attempt started")
-	ending := r.handle(ctx, handler, start, logger)
+	ending := r.handle(ctx, handler, start, delivery.Cancelled, logger)
 	if ending.Kind == domain.EndTimedOut {
 		logger.WarnContext(ctx, "attempt timed out", "timeout", start.Timeout)
 	}
@@ -119,8 +119,14 @@ func save(ctx context.Context, change func(context.Context) error) error {
 
 // handle runs the handler until it returns, its time ends or the worker stops. A handler that
 // ignores its context is left behind.
-func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain.Start, logger *slog.Logger) domain.Ending {
-	ctx, cancel := context.WithTimeout(ctx, start.Timeout)
+//
+// A client that cancels the task closes cancelled: the context of the handler ends, and the runner keeps
+// waiting for what the handler returns, up to its time. The stored request decides how the task ends
+// (ADR-0112), so this only asks the handler to stop.
+func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain.Start, cancelled <-chan struct{}, logger *slog.Logger) domain.Ending {
+	timeout, cancelTimeout := context.WithTimeout(ctx, start.Timeout)
+	defer cancelTimeout()
+	ctx, cancel := context.WithCancel(timeout)
 	defer cancel()
 	done := make(chan domain.Ending, 1)
 	go func() {
@@ -144,17 +150,23 @@ func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain
 			done <- failed(err.Error())
 		}
 	}()
-	select {
-	case ending := <-done:
-		return ending
-	case <-r.abort:
-		return domain.Ending{Kind: domain.EndInterrupted}
-	case <-ctx.Done():
+	for {
 		select {
 		case ending := <-done:
 			return ending
-		default:
-			return timedOut(start.Timeout)
+		case <-r.abort:
+			return domain.Ending{Kind: domain.EndInterrupted}
+		case <-cancelled:
+			logger.InfoContext(ctx, "handler asked to stop: the task was cancelled")
+			cancel()
+			cancelled = nil
+		case <-timeout.Done():
+			select {
+			case ending := <-done:
+				return ending
+			default:
+				return timedOut(start.Timeout)
+			}
 		}
 	}
 }

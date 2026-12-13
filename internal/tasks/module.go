@@ -21,22 +21,23 @@ import (
 
 // The data and ports that the composition root and other modules see.
 type (
-	Snapshot        = domain.Snapshot
-	OutboxEvent     = domain.OutboxEvent
-	KeyRecord       = ports.KeyRecord
-	ExistingKey     = ports.ExistingKey
-	TaskRepository  = ports.TaskRepository
-	OutboxWriter    = ports.OutboxWriter
-	Transactor      = ports.Transactor
-	Auditor         = app.Auditor
-	Summary         = domain.Summary
-	TaskFilter      = ports.TaskFilter
-	TaskReader      = ports.TaskReader
-	ExecutionLister = app.ExecutionLister
-	OutboxReader    = ports.OutboxReader
-	ClaimedEvent    = ports.ClaimedEvent
-	Dispatcher      = app.Dispatcher
-	DLQRepository   = ports.DLQRepository
+	Snapshot         = domain.Snapshot
+	OutboxEvent      = domain.OutboxEvent
+	KeyRecord        = ports.KeyRecord
+	ExistingKey      = ports.ExistingKey
+	TaskRepository   = ports.TaskRepository
+	OutboxWriter     = ports.OutboxWriter
+	Transactor       = ports.Transactor
+	Auditor          = app.Auditor
+	Summary          = domain.Summary
+	TaskFilter       = ports.TaskFilter
+	TaskReader       = ports.TaskReader
+	ExecutionLister  = app.ExecutionLister
+	OutboxReader     = ports.OutboxReader
+	ClaimedEvent     = ports.ClaimedEvent
+	Dispatcher       = app.Dispatcher
+	DLQRepository    = ports.DLQRepository
+	CancelRepository = ports.CancelRepository
 
 	ScheduleReader    = ports.ScheduleReader
 	AttemptRepository = ports.AttemptRepository
@@ -56,6 +57,7 @@ type Dependencies struct {
 	Tasks      TaskRepository
 	Reader     TaskReader
 	DLQ        DLQRepository
+	Canceller  CancelRepository
 	Executions ExecutionLister
 	Outbox     OutboxWriter
 	Transactor Transactor
@@ -94,7 +96,11 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 		Repository: dependencies.DLQ, Outbox: dependencies.Outbox, Transactor: dependencies.Transactor,
 		Audit: dependencies.Audit, Clock: dependencies.Clock, IDs: dependencies.IDs, Logger: dependencies.Logger,
 	})
-	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, dlq, settings.MaxPayload)}, nil
+	canceller := app.NewCanceller(app.CancellerConfig{
+		Repository: dependencies.Canceller, Outbox: dependencies.Outbox, Transactor: dependencies.Transactor,
+		Audit: dependencies.Audit, Clock: dependencies.Clock, IDs: dependencies.IDs, Logger: dependencies.Logger,
+	})
+	return &Module{handler: httpadapter.NewHandler(registry, submitter, queries, dlq, canceller, settings.MaxPayload)}, nil
 }
 
 // newRegistry checks the settings and builds the task type registry, which is the same for every

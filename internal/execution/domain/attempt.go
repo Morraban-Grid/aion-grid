@@ -14,6 +14,7 @@ const (
 	OutcomeLost           = "lost"
 	OutcomeTimeout        = "timeout"
 	OutcomeRequeued       = "requeued"
+	OutcomeCancelled      = "cancelled"
 )
 
 // Delivery is a job that the broker hands to a worker.
@@ -21,6 +22,8 @@ type Delivery struct {
 	TaskID string
 	Type   string
 	Trace  string
+	// Cancelled is closed when a client asked to cancel the task. It may be nil.
+	Cancelled <-chan struct{}
 }
 
 // Verdict tells the broker what to do with a delivered job.
