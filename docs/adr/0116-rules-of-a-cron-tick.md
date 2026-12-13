@@ -17,6 +17,8 @@ fires ticks. Several details are not in the requirements.
   tick cannot make two tasks even if two schedulers got there.
 - A schedule that cannot create its task (the type was removed, the payload no longer fits its schema)
   logs an error, creates nothing and moves to its next tick, so that it does not fail every second.
+- A stored expression that cannot be read any more (the database was edited by hand) pauses its schedule and
+  logs an error, because there is no next tick to move to.
 - The leader is the scheduler that holds a PostgreSQL advisory lock, taken with `pg_try_advisory_lock` on a
   connection that it keeps. If the connection is lost the lock is lost and another scheduler takes it.
 - Names are unique, 1 to 100 characters, and the prefix `system.` is reserved for the built-in schedules

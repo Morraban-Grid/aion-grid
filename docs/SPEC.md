@@ -359,6 +359,7 @@ All configurable through environment variables (prefix `AION_`).
 | Retention of `lost` and `stopped` workers | 24 h | `AION_WORKER_RETENTION` |
 | Graceful shutdown grace | 30 s (Asynq shutdown 25 s) | `AION_SHUTDOWN_GRACE` |
 | Outbox poll / batch | 200 ms / 100 | `AION_OUTBOX_POLL`, `AION_OUTBOX_BATCH` |
+| Cron poll of the leader scheduler | 1 s | `AION_CRON_POLL` |
 | Idempotency key TTL | 24 h | `AION_IDEMPOTENCY_TTL` |
 | Payload max size | 256 KiB | `AION_MAX_PAYLOAD` |
 | Result JSON max size | 64 KiB | `AION_MAX_RESULT` |
