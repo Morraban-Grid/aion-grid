@@ -382,13 +382,13 @@ func TestAC_018_10_DatabaseFailureLeavesNothingHalfSaved(t *testing.T) {
 	assert.Equal(t, 1, rig.count(t, `select count(*) from audit_log where action = 'publish'`))
 }
 
-// AC-018-11
+// AC-018-11: a cancel event publishes nothing. Since spec 028 the relay handles it, and for a task that is
+// not cancelled there is nothing to do, so the event is only marked as published.
 func TestAC_018_11_OtherKinds(t *testing.T) {
 	rig := newRelayRig(t)
 	id := rig.seed(t, func(s *relaySeed) { s.Kind = "cancel" })
 	startRole(t, "scheduler", rig.values(nil))
-	time.Sleep(1500 * time.Millisecond)
-	assert.False(t, rig.published(t, id))
+	require.Eventually(t, func() bool { return rig.published(t, id) }, 20*time.Second, 50*time.Millisecond)
 	assert.Equal(t, "pending", rig.status(t, id))
 	_, err := rig.inspector.GetTaskInfo("go.default", id.String())
 	assert.Error(t, err)
