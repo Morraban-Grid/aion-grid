@@ -107,6 +107,9 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 		logger.ErrorContext(ctx, "attempt could not be saved", "reason", err.Error())
 		return domain.VerdictWait
 	}
+	if ending.Kind == domain.EndInterrupted {
+		logger.InfoContext(ctx, "attempt interrupted: the task goes back to its queue")
+	}
 	logger.InfoContext(ctx, "attempt finished", "succeeded", ending.Kind == domain.EndSucceeded)
 	switch {
 	case next == domain.NextDone:

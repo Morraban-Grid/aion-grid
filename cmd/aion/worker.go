@@ -35,8 +35,13 @@ type workerSetup struct {
 // and the jobs of the others wait in their queues (ADR-0101). Tests replace it.
 var worker workerSetup
 
-// maxSaveTime is what the grace period keeps for saving the interrupted attempts.
-const maxSaveTime = 5 * time.Second
+// What the grace period keeps for the end of a stop (spec 030): saving the interrupted attempts, saving the
+// status of the worker and closing Asynq.
+const reserveForStop = 5*time.Second + 2*time.Second + time.Second
+
+// drainTimeout is how long the handlers may keep running after a stop: the grace period minus the reserve, or half
+// of it when it is shorter, so that the whole stop fits in AION_SHUTDOWN_GRACE (NFR-012).
+func drainTimeout(grace time.Duration) time.Duration { return grace - min(reserveForStop, grace/2) }
 
 // newWorker joins the queues, the runner of execution and the changes of tasks (spec 019).
 func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.UniversalClient,
@@ -94,7 +99,7 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 	server := asynqadapter.NewServer(redis, runner, asynqadapter.ServerOptions{
 		Queues:       queues,
 		Concurrency:  settings.WorkerConcurrency,
-		DrainTimeout: settings.ShutdownGrace - min(maxSaveTime, settings.ShutdownGrace/2),
+		DrainTimeout: drainTimeout(settings.ShutdownGrace),
 		RetryBase:    settings.RetryBase,
 		RetryCap:     settings.RetryCap,
 		RetryDelay:   worker.retryDelay,

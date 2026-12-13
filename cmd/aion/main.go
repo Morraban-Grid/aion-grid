@@ -207,9 +207,27 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
-	// The relay and the worker run beside the health server and stop with it.
+	// The relay and the worker run beside the health server. The roles with background work keep serving
+	// the health endpoints while that work stops, and they answer not ready from the signal on (spec 030);
+	// the others stop serving at the signal.
 	serving, stopServing := context.WithCancel(ctx)
 	defer stopServing()
+	stopping := func() {
+		module.Stopping()
+		logger.Info("stopping")
+	}
+	onHTTPStop, httpContext, stopHTTP := stopping, serving, func() {}
+	if len(relays) > 0 || consumer != nil {
+		var cancelHTTP context.CancelFunc
+		httpContext, cancelHTTP = context.WithCancel(context.WithoutCancel(ctx))
+		defer cancelHTTP()
+		stopHTTP = cancelHTTP
+		go func() {
+			<-serving.Done()
+			stopping()
+		}()
+		onHTTPStop = func() {}
+	}
 	background, stopBackground := context.WithCancel(serving)
 	backgroundDone := make(chan error, 1)
 	go func() {
@@ -225,11 +243,10 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			stopServing() // a role that cannot do its work ends
 		}
 		backgroundDone <- err
+		stopHTTP()
 	}()
-	err = httpserver.Serve(serving, listener, handler, settings.ShutdownGrace, func() {
-		module.Stopping()
-		logger.Info("stopping")
-	})
+	err = httpserver.Serve(httpContext, listener, handler, settings.ShutdownGrace, onHTTPStop)
+	stopServing()
 	stopBackground()
 	backgroundErr := <-backgroundDone // the work in progress finishes first
 	if err := errors.Join(err, backgroundErr); err != nil {

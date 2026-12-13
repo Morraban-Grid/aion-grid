@@ -34,7 +34,10 @@ None.
 
 ## Adapters (HTTP routes, SQL queries, Redis keys, proto messages)
 
-None.
+None. One change of the composition root (`cmd/aion/main.go`), found by the test of AC-030-09: the health server
+used to close at the signal, before the worker drained, so `/readyz` never answered 503 and a liveness probe
+would have failed during the drain. The roles with background work (`worker`, `scheduler`) now keep serving
+the health endpoints until that work ends, and answer not ready from the signal on; `api` is as before.
 
 ## Data changes (migrations)
 

@@ -79,15 +79,15 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-030-01 | FR-030 | _filled when the tests exist_ |
-| AC-030-02 | FR-030 | _filled when the tests exist_ |
-| AC-030-03 | FR-030 | _filled when the tests exist_ |
-| AC-030-04 | NFR-012 | _filled when the tests exist_ |
-| AC-030-05 | FR-030 | _filled when the tests exist_ |
-| AC-030-06 | FR-030 | _filled when the tests exist_ |
-| AC-030-07 | FR-030 | _filled when the tests exist_ |
-| AC-030-08 | FR-030 | _filled when the tests exist_ |
-| AC-030-09 | FR-030 | _filled when the tests exist_ |
+| AC-030-01 | FR-030 | `TestAC_030_01_TheStopWaitsForWhatFinishes`, `TestAC_019_13_StopFinishesWhatItCan` |
+| AC-030-02 | FR-030 | `TestAC_030_02_06_UnfinishedTasksGoBackWithoutSpendingARetry`, `TestAttemptsInterrupted` |
+| AC-030-03 | FR-030 | `TestAC_030_03_AHandlerThatNeverReturnsDoesNotBlockTheStop`, `TestAC_030_03_04_AHandlerThatNeverReturnsDoesNotHoldTheStop` |
+| AC-030-04 | NFR-012 | `TestAC_030_04_TheHandlersAndTheReserveFitTheGrace`, `TestAC_030_03_04_AHandlerThatNeverReturnsDoesNotHoldTheStop` |
+| AC-030-05 | FR-030 | `TestRunnerDrainWaits`, `TestAC_030_05_ADrainingWorkerTakesNoMoreJobs` |
+| AC-030-06 | FR-030 | `TestAC_030_02_06_UnfinishedTasksGoBackWithoutSpendingARetry` |
+| AC-030-07 | FR-030 | `TestAC_030_07_ADatabaseThatFailsDoesNotHoldTheStop` |
+| AC-030-08 | FR-030 | `TestAC_030_08_ACancelledTaskIsNotRequeuedByAStop`, `TestAC_028_06_08_AttemptsOfACancelledTask` |
+| AC-030-09 | FR-030 | `TestAC_030_09_TheInterruptedAttemptIsLogged`, `TestAC_030_09_TheStopIsLoggedAndTheWorkerIsNotReady` |
 
 ## Open questions
 - None.
