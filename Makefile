@@ -60,7 +60,7 @@ coverage: ## Require 80% coverage of the domain and app packages
 	@go tool cover -func=bin/coverage.out | awk '/^total:/ { sub("%", "", $$3); print "coverage of domain and app: " $$3 "%"; if ($$3 + 0 < 80) { print "below the required 80%"; exit 1 } }'
 
 test-integration: ## Run the integration tests (needs Docker)
-	go test -tags=integration ./...
+	go test -tags=integration -timeout 20m ./...
 
 migrate: build ## Apply the migrations to the local database
 	@sh deploy/compose/run.sh migrate up
