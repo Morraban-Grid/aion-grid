@@ -76,7 +76,7 @@ func newAPI(t *testing.T) (http.Handler, *memory) {
 		})
 	require.NoError(t, err)
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
-	api.Register(router, module.HTTP(), asClient, module.Middleware())
+	api.Register(router, serve(module), asClient, module.Middleware())
 	return router, store
 }
 
@@ -244,7 +244,7 @@ func TestSubmissionNeedsAClient(t *testing.T) {
 			Clock: kernel.SystemClock{}, IDs: kernel.UUIDv7Generator{}, Logger: logger})
 	require.NoError(t, err)
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
-	api.Register(router, module.HTTP(), module.Middleware())
+	api.Register(router, serve(module), module.Middleware())
 
 	got := post(t, router, `{"type":"chaos.run","payload":{}}`)
 	assert.Equal(t, http.StatusUnauthorized, got.status)

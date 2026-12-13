@@ -34,6 +34,7 @@ func defaults() config.Config {
 		ShutdownGrace:     30 * time.Second,
 		OutboxPoll:        200 * time.Millisecond,
 		OutboxBatch:       100,
+		CronPoll:          time.Second,
 		IdempotencyTTL:    24 * time.Hour,
 		MaxPayload:        256 * 1024,
 		MaxResult:         64 * 1024,
@@ -56,7 +57,7 @@ func TestAC_006_01_Defaults(t *testing.T) {
 	for _, match := range regexp.MustCompile(`(?m)^# (AION_\w+)= +# default: (.+)$`).FindAllStringSubmatch(string(example), -1) {
 		documented[match[1]] = match[2]
 	}
-	assert.Len(t, documented, 18)
+	assert.Len(t, documented, 19)
 	got, err = config.Load(lookup(documented))
 	require.NoError(t, err)
 	assert.Equal(t, defaults(), got)
@@ -73,6 +74,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		"AION_DEFAULT_TIMEOUT":     "90s",
 		"AION_HEARTBEAT_INTERVAL":  "5s",
 		"AION_HEARTBEAT_MISSES":    "2",
+		"AION_CRON_POLL":           "3s",
 		"AION_WORKER_RETENTION":    "12h",
 		"AION_SHUTDOWN_GRACE":      "20s",
 		"AION_OUTBOX_POLL":         "50ms",
@@ -90,7 +92,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		WorkerConcurrency: 4, DefaultMaxRetries: 7,
 		RetryBase: time.Second, RetryCap: time.Minute, DefaultTimeout: 90 * time.Second,
 		HeartbeatInterval: 5 * time.Second, HeartbeatMisses: 2, WorkerRetention: 12 * time.Hour, ShutdownGrace: 20 * time.Second,
-		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, IdempotencyTTL: time.Hour,
+		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, IdempotencyTTL: time.Hour,
 		MaxPayload: 1024 * 1024, MaxResult: 32 * 1024, RetentionDays: 7,
 		RateLimitClient: config.RateLimit{RequestsPerSecond: 5, Burst: 9},
 		LogLevel:        slog.LevelDebug,
@@ -108,6 +110,7 @@ func TestAC_006_03_InvalidValues(t *testing.T) {
 		"AION_WORKER_CONCURRENCY": {"0", "-1", "ten"},
 		"AION_RETRY_BASE":         {"2 s", "0s", "-1s", "5"},
 		"AION_WORKER_RETENTION":   {"0s", "-1h", "a day"}, // AC-029-11
+		"AION_CRON_POLL":          {"0s", "-1s", "fast"},  // AC-031-15
 		"AION_HEARTBEAT_INTERVAL": {"0s", "ten"},          // AC-029-11
 		"AION_HEARTBEAT_MISSES":   {"0", "-3"},            // AC-029-11
 		"AION_MAX_PAYLOAD":        {"256", "0KiB", "1GiB", "-1KiB", "9223372036854775807MiB"},
@@ -132,4 +135,20 @@ func TestAC_006_03_InvalidValues(t *testing.T) {
 	_, err = config.Load(lookup(map[string]string{"AION_RETRY_BASE": "1m", "AION_RETRY_CAP": "1s"}))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "AION_RETRY_CAP")
+}
+
+// AC-031-15
+func TestAC_031_15_CronPoll(t *testing.T) {
+	got, err := config.Load(lookup(nil))
+	require.NoError(t, err)
+	assert.Equal(t, time.Second, got.CronPoll)
+	got, err = config.Load(lookup(map[string]string{"AION_CRON_POLL": "250ms"}))
+	require.NoError(t, err)
+	assert.Equal(t, 250*time.Millisecond, got.CronPoll)
+	for _, value := range []string{"0s", "-1s", "fast", "5"} {
+		_, err = config.Load(lookup(map[string]string{"AION_CRON_POLL": value}))
+		if assert.Error(t, err, value) {
+			assert.Contains(t, err.Error(), "AION_CRON_POLL")
+		}
+	}
 }

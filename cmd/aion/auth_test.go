@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Morraban-Grid/aion-grid/internal/scheduling"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
 )
 
@@ -180,7 +181,7 @@ func TestAC_014_10_ScopesMatchContract(t *testing.T) {
 		}
 	}
 	got := map[string]string{}
-	for _, requirement := range tasks.Scopes() {
+	for _, requirement := range append(tasks.Scopes(), scheduling.Scopes()...) {
 		got[requirement.Method+" "+requirement.Path] = requirement.Scope
 	}
 	assert.Equal(t, want, got)
