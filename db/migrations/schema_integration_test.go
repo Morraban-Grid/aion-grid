@@ -224,3 +224,13 @@ func TestTasksStoreTheCancellationRequest(t *testing.T) {
 	assert.Equal(t, "timestamp with time zone", kind)
 	assert.Equal(t, "YES", nullable)
 }
+
+// AC-031-09: the schedules that can fire have a partial index, and the planner uses it.
+func TestDueSchedulesHaveAPartialIndex(t *testing.T) {
+	connection := migrated(t)
+	var definition string
+	require.NoError(t, connection.QueryRow(context.Background(),
+		`select indexdef from pg_indexes where indexname = 'cron_schedules_due_idx'`).Scan(&definition))
+	assert.Contains(t, definition, "(next_fire_at)")
+	assert.Contains(t, definition, "NOT paused")
+}

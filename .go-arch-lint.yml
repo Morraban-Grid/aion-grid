@@ -66,14 +66,15 @@ deps:
     mayDependOn: [tasks-adapters, tasks-domain, tasks-ports, tasks-app, api-contract, shared-database, identity]
     anyVendorDeps: true
   scheduling:
-    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters]
+    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, scheduling-adapters, identity]
   scheduling-ports:
     mayDependOn: [scheduling-domain]
   scheduling-app:
     deepScan: false # ADR-0088
     mayDependOn: [scheduling-domain, scheduling-ports, tasks, execution, audit, identity, platform]
   scheduling-adapters:
-    mayDependOn: [scheduling-domain, scheduling-ports, scheduling-app, api-contract]
+    # Itself: the postgres adapter imports its generated code.
+    mayDependOn: [scheduling-adapters, scheduling-domain, scheduling-ports, scheduling-app, api-contract, shared-database, identity]
     anyVendorDeps: true
   execution:
     mayDependOn: [execution-domain, execution-ports, execution-app, execution-adapters]

@@ -71,7 +71,7 @@ Every endpoint under `/api/v1` needs an access token of Ory Hydra in `Authorizat
 <token>`, except what is said otherwise; `/healthz` and `/readyz` are public. The token has to be
 a JWT for the audience `aion-api` with the scope `tasks:read` (read tasks and task types) or
 `tasks:write` (submit tasks); the dead letter queue has its own scopes, `dlq:read` and `dlq:write`
-(ADR-0109). A missing or wrong token gives 401, a missing scope gives 403 and
+(ADR-0109), and the cron schedules `schedules:read` and `schedules:write` (ADR-0115). A missing or wrong token gives 401, a missing scope gives 403 and
 Hydra not answering gives 503 (ADR-0095, ADR-0096).
 
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads.
@@ -108,6 +108,28 @@ future). Run several schedulers if you want; each task is published once (ADR-01
 A `scheduled` task becomes `queued` when its `process_at` comes: the scheduler checks every
 `AION_OUTBOX_POLL`, and a worker that receives the job of a due task releases it itself, so a delayed task
 runs even if the scheduler is stopped (ADR-0107). Nothing runs before its `process_at`.
+
+### Cron schedules
+
+A schedule creates a task by itself every time its cron expression says so. `POST /api/v1/schedules` stores
+one (scope `schedules:write`) with a `name` (unique, 1 to 100 characters, not starting with `system.`), a
+`cron_expr`, a `task_type`, and optionally a `timezone` (an IANA name, default `UTC`), a `payload` and a
+`priority`. The expression has 5 fields (`minute hour day-of-month month day-of-week`, with lists, ranges and
+steps) or is `@hourly`, `@daily`, `@weekly` or `@monthly`; there are no seconds and no `@every`, and it is read in
+the time zone of the schedule. `GET /api/v1/schedules` and `GET /api/v1/schedules/{id}` read them (scope
+`schedules:read`), `PATCH` changes some fields, `DELETE` removes a schedule (the tasks it made stay), and
+`POST /api/v1/schedules/{id}/pause` and `/resume` stop and restart it.
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/api/v1/schedules -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"morning-ping","cron_expr":"0 9 * * 1-5","timezone":"Europe/Madrid","task_type":"chaos.run","payload":{"sleep_ms":100}}'
+```
+
+Only one `aion scheduler` fires the ticks: the one that holds a PostgreSQL advisory lock. If it stops or loses
+its connection, another one takes the lock within a poll (`AION_CRON_POLL`, default 1 s). A tick creates a
+regular task for the client `cron:<name>`, with the same checks and the same outbox as `POST /tasks`. A tick that
+is more than a minute late (nobody was the leader) is skipped, not made up for (ADR-0116).
 
 ### Running tasks
 
@@ -169,11 +191,11 @@ for a token with the audience:
 ```sh
 docker compose --env-file .env -f deploy/compose/docker-compose.yml exec hydra \
   hydra create oauth2-client --endpoint http://127.0.0.1:4445 --name my-client \
-  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write" --audience aion-api \
+  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write" --audience aion-api \
   --token-endpoint-auth-method client_secret_post
 
 curl -s http://127.0.0.1:4444/oauth2/token -d grant_type=client_credentials \
-  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write" -d audience=aion-api
+  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write" -d audience=aion-api
 ```
 
 ```sh

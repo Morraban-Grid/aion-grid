@@ -26,6 +26,8 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
+	"github.com/Morraban-Grid/aion-grid/internal/scheduling"
+	schedulingpg "github.com/Morraban-Grid/aion-grid/internal/scheduling/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/api"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/database"
@@ -101,6 +103,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 
 	// Built before listening, so that a wrong default stops the start.
 	var taskModule *tasks.Module
+	var scheduleModule *scheduling.Module
 	var identityModule *identity.Module
 	if role == "api" {
 		auth, err := config.LoadAuth(lookup)
@@ -136,6 +139,14 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		if err != nil {
 			return err
 		}
+		submitter, err := newCronSubmitter(settings, repository, clock, ids, logger, pool)
+		if err != nil {
+			return err
+		}
+		scheduleModule = scheduling.New(scheduling.Settings{MaxPayload: settings.MaxPayload}, scheduling.Dependencies{
+			Repository: schedulingpg.NewRepository(pool), Transactor: schedulingpg.NewRepository(pool), Tasks: submitter,
+			Audit: audit.New(auditpg.NewRepository(pool), clock, ids), Clock: clock, IDs: ids, Logger: logger,
+		})
 	}
 
 	var relays []*execution.Relay
@@ -168,6 +179,17 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Clock:      clock,
 			Logger:     logger,
 		})
+		submitter, err := newCronSubmitter(settings, repository, clock, kernel.UUIDv7Generator{}, logger, pool)
+		if err != nil {
+			return err
+		}
+		lock := schedulingpg.NewLock(pool)
+		// The lock goes back before the pool closes.
+		defer func() { _ = lock.Release(context.Background()) }()
+		ticker := scheduling.NewTicker(scheduling.TickerDependencies{
+			Repository: schedulingpg.NewRepository(pool), Transactor: schedulingpg.NewRepository(pool), Tasks: submitter,
+			Lock: lock, Clock: clock, Logger: logger,
+		})
 		// The outbox relay publishes new tasks; the releaser queues the delayed ones when their time comes.
 		relays = []*execution.Relay{
 			execution.NewRelay(dispatcher, loop, logger),
@@ -180,6 +202,10 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 				Misses: settings.HeartbeatMisses, Retention: settings.WorkerRetention, Clock: clock, Logger: logger,
 			}), execution.RelaySettings{
 				Name: "workers", Poll: settings.HeartbeatInterval, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: settings.HeartbeatInterval,
+			}, logger),
+			// Only the leader scheduler fires the cron ticks (spec 031).
+			execution.NewRelay(ticker, execution.RelaySettings{
+				Name: "cron", Poll: settings.CronPoll, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: time.Second,
 			}, logger),
 		}
 	}
@@ -202,8 +228,9 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		limit := platform.RateLimit(
 			platform.RateLimitSettings{Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst},
 			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf})
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP()},
-			identityModule.Middleware(tasks.Scopes()), limit, taskModule.Middleware())
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP()},
+			identityModule.Middleware(append(tasks.Scopes(), scheduling.Scopes()...)), limit,
+			taskModule.Middleware(), scheduleModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -278,7 +305,13 @@ func clientOf(ctx context.Context) (string, bool) {
 }
 
 // apiServer joins the operations of the modules into the generated server interface.
-type apiServer struct{ *tasks.HTTPHandler }
+type apiServer struct {
+	*tasks.HTTPHandler
+	*scheduleHandler
+}
+
+// scheduleHandler has its own name, because both handlers are called HTTPHandler.
+type scheduleHandler = scheduling.HTTPHandler
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
 func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface,

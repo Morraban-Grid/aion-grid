@@ -22,3 +22,17 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 
 [[operations]]
 include-name = "GET /tasks"
 checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+# The schedules (spec 031): a cursor is only valid when this API made it, and an expression, a time zone or a
+# task type is only valid when the registry and the calendar know it, which the contract cannot say.
+[[operations]]
+include-name = "GET /schedules"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "POST /schedules"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "PATCH /schedules/{id}"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
