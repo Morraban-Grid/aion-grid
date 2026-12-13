@@ -69,8 +69,9 @@
   `GET /tasks/{id}` shows it, 200 or 202 by `Requested`.
 - SQL: `UpdateTaskCancelRequested`, `ClaimOutboxEvents`; `GetTask` and the `select *` queries return the
   new column, which `snapshotOf` maps.
-- Asynq `Broker.Cancel` uses `Inspector.CancelProcessing`; the `Server` passes `ctx.Done()` of the Asynq
-  handler as `Delivery.Cancelled`.
+- `Broker.Cancel` publishes the task id on the Redis channel `aion:cancel`; each `Server` subscribes and closes
+  `Delivery.Cancelled` of the job it runs with that id. Asynq's `Inspector.CancelProcessing` is not used: it
+  makes Asynq give up the job and deliver it again while the handler still runs (found by the tests).
 
 ## Data changes (migrations)
 
@@ -103,7 +104,7 @@ the first two, `client_id`; the audit entries `cancel` and `cancel_request` are 
 | 02, 13 | dispatcher unit tests of the `cancel` event (removal, job missing, broker down); integration test: a queued and a retrying task are cancelled and their jobs leave Redis |
 | 03 | `Attempts.begin` unit test of a cancelled task (exists since 019) and an integration test of a job taken before the removal |
 | 04 | `Canceller` unit tests (running: 202 data, stored request, audit, event, repeated request) and integration test |
-| 05 | dispatcher test of `Broker.Cancel`; Asynq integration test: `CancelProcessing` closes `Delivery.Cancelled` of the worker that runs it and nothing happens to another |
+| 05 | dispatcher test of `Broker.Cancel`; Asynq integration test: the message on `aion:cancel` closes `Delivery.Cancelled` of the worker that runs it and nothing happens to another |
 | 06 | runner unit test (signal cancels the handler context) and integration test with `chaos.run` that sleeps: `cancelled`, execution `cancelled` |
 | 07, 08 | `Attempts.finish` unit tests with a stored request and each ending; integration tests with `ignore_cancellation` (a result and a timeout) |
 | 09 | `Attempts.begin` unit tests (queued and running with a request) and an integration test with a lost worker |
@@ -113,7 +114,7 @@ the first two, `client_id`; the audit entries `cancel` and `cancel_request` are 
 
 ## Risks and rollback
 
-- Asynq's `CancelProcessing` is a Redis publish: the worker that does not hear it relies on the stored
+- A Redis message is not stored: the worker that does not hear it relies on the stored
   request, which only changes how the attempt ends, never its safety.
 - Renaming `ClaimEnqueue` touches the dispatcher tests and fakes; their cases stay.
 - The new column is read by every query that returns a task; sqlc regenerates them.

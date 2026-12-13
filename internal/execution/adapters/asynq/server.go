@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"sync"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -48,6 +49,7 @@ type Server struct {
 	redis     redis.UniversalClient
 	processor ports.Processor
 	options   ServerOptions
+	jobs      *listening
 }
 
 // NewServer returns a server on the Redis client of the process. It does not close it.
@@ -58,7 +60,7 @@ func NewServer(redis redis.UniversalClient, processor ports.Processor, options S
 	if options.Jitter == nil {
 		options.Jitter = rand.Float64
 	}
-	return &Server{redis: redis, processor: processor, options: options}
+	return &Server{redis: redis, processor: processor, options: options, jobs: &listening{jobs: map[string]chan struct{}{}}}
 }
 
 // Run takes jobs until ctx ends. Then it takes no more, waits for the running ones and returns.
@@ -74,6 +76,9 @@ func (s *Server) Run(ctx context.Context) error {
 		ShutdownTimeout:          time.Second, // the processor was drained before
 		Logger:                   asynqLogger{o.Logger},
 	})
+	listenCtx, stopListening := context.WithCancel(ctx)
+	defer stopListening()
+	s.listen(listenCtx)
 	if err := server.Start(asynq.HandlerFunc(s.process)); err != nil {
 		return fmt.Errorf("start the worker: %w", err)
 	}
@@ -93,8 +98,8 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 		s.options.Logger.ErrorContext(ctx, "job archived: it cannot be read", "task_id", id, "reason", err.Error())
 		return errors.Join(err, asynq.SkipRetry)
 	}
-	cancelled, finished := cancellation(ctx)
-	defer finished()
+	cancelled, forget := s.jobs.add(id)
+	defer forget()
 	switch s.processor.Run(ctx, domain.Delivery{TaskID: id, Type: task.Type(), Trace: trace, Cancelled: cancelled}) {
 	case domain.VerdictRetry:
 		return s.retry(ctx, id)
@@ -107,21 +112,54 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 	}
 }
 
-// cancellation returns a channel that is closed when the context of the job is cancelled: Asynq does it
-// when a client asks to cancel the task (Inspector.CancelProcessing). A job that runs out of time is not a
-// cancellation. The function it returns has to be called when the job ends.
-func cancellation(ctx context.Context) (<-chan struct{}, func()) {
-	cancelled, stop := make(chan struct{}), make(chan struct{})
+// listening keeps the jobs that run here, to close the channel of the one that a client cancelled.
+type listening struct {
+	mu   sync.Mutex
+	jobs map[string]chan struct{}
+}
+
+// add registers a job and returns its channel and a function that forgets it.
+func (l *listening) add(id string) (<-chan struct{}, func()) {
+	channel := make(chan struct{})
+	l.mu.Lock()
+	l.jobs[id] = channel
+	l.mu.Unlock()
+	return channel, func() {
+		l.mu.Lock()
+		delete(l.jobs, id)
+		l.mu.Unlock()
+	}
+}
+
+// cancel closes the channel of a job that runs here; any other id is not for this worker.
+func (l *listening) cancel(id string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if channel, ok := l.jobs[id]; ok {
+		close(channel)
+		delete(l.jobs, id)
+	}
+}
+
+// listen hears the cancellations until ctx ends.
+func (s *Server) listen(ctx context.Context) {
+	subscription := s.redis.Subscribe(ctx, cancelChannel)
+	_, _ = subscription.Receive(ctx) // wait for the subscription, so that no cancellation is missed
 	go func() {
-		select {
-		case <-ctx.Done():
-			if errors.Is(ctx.Err(), context.Canceled) {
-				close(cancelled)
+		defer func() { _ = subscription.Close() }()
+		messages := subscription.Channel()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case message, open := <-messages:
+				if !open {
+					return
+				}
+				s.jobs.cancel(message.Payload)
 			}
-		case <-stop:
 		}
 	}()
-	return cancelled, func() { close(stop) }
 }
 
 // retry says that the job failed and how long it waits for its next delivery. Asynq counts the

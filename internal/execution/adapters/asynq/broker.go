@@ -24,11 +24,12 @@ const (
 type Broker struct {
 	client    *asynq.Client
 	inspector *asynq.Inspector
+	redis     redis.UniversalClient
 }
 
 // NewBroker returns a broker that uses the Redis client of the process. It does not close it.
 func NewBroker(redis redis.UniversalClient) *Broker {
-	return &Broker{client: asynq.NewClientFromRedisClient(redis), inspector: asynq.NewInspectorFromRedisClient(redis)}
+	return &Broker{client: asynq.NewClientFromRedisClient(redis), inspector: asynq.NewInspectorFromRedisClient(redis), redis: redis}
 }
 
 // Enqueue publishes a job. The Asynq task id is the id of the task, so publishing it twice is
@@ -88,9 +89,14 @@ func (b *Broker) Remove(_ context.Context, queue domain.Queue, taskID string) er
 	return unavailable(errors.New("the task could not be removed"))
 }
 
-// Cancel tells the worker that runs the task to cancel its handler.
-func (b *Broker) Cancel(_ context.Context, taskID string) error {
-	if err := b.inspector.CancelProcessing(taskID); err != nil {
+// cancelChannel is the Redis channel on which the workers hear that a task was cancelled. Asynq's own
+// cancellation is not used: it makes Asynq give up the job and deliver it again while the handler runs.
+const cancelChannel = "aion:cancel"
+
+// Cancel tells the worker that runs the task to cancel its handler. A message that nobody hears is not
+// an error: the stored request decides how the task ends (ADR-0112).
+func (b *Broker) Cancel(ctx context.Context, taskID string) error {
+	if err := b.redis.Publish(ctx, cancelChannel, taskID).Err(); err != nil {
 		return unavailable(err)
 	}
 	return nil

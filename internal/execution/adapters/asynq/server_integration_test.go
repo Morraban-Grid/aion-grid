@@ -169,12 +169,11 @@ type holding struct {
 	cancelled chan string
 }
 
-func (h *holding) Run(ctx context.Context, delivery domain.Delivery) domain.Verdict {
+func (h *holding) Run(_ context.Context, delivery domain.Delivery) domain.Verdict {
 	h.started <- delivery.TaskID
 	select {
 	case <-delivery.Cancelled:
 		h.cancelled <- delivery.TaskID
-	case <-ctx.Done():
 	case <-time.After(20 * time.Second):
 	}
 	return domain.VerdictDone

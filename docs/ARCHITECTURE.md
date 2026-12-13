@@ -128,7 +128,7 @@ Workers and the API publish domain events (`task.status_changed`, `worker.heartb
 ### 8.5 Cancellation
 
 - Not running: `tasks` app writes `cancelled` + outbox `cancel` event → relay deletes it from Asynq (Inspector `DeleteTask`).
-- Running: relay calls Asynq `CancelProcessing`. Go handler sees `ctx.Done()`. The gateway forwards `Cancel{task_id}` to the Python worker, which must stop cooperatively. Task → `cancelled` when the handler returns.
+- Running: the relay publishes the task id on the Redis channel `aion:cancel` (not Asynq's `CancelProcessing`, which makes Asynq deliver the job again; ADR-0112) and the worker that runs it cancels the handler context. The gateway forwards `Cancel{task_id}` to the Python worker, which must stop cooperatively. Task → `cancelled` when the handler returns.
 
 ### 8.6 Worker failure
 
