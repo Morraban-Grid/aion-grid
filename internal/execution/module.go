@@ -84,6 +84,7 @@ const (
 	OutcomePermanentError = domain.OutcomePermanentError
 	OutcomeLost           = domain.OutcomeLost
 	OutcomeTimeout        = domain.OutcomeTimeout
+	OutcomeCancelled      = domain.OutcomeCancelled
 	OutcomeRequeued       = domain.OutcomeRequeued
 )
 

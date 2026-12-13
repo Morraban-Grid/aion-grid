@@ -135,6 +135,18 @@ func (t *Task) ConfirmCancellation(now time.Time) (Transition, error) {
 	return t.move(StatusCancelled, now), nil
 }
 
+// RequestCancellation stores that a client asked to cancel a running task. The state does not change:
+// the task ends when its worker stops (ADR-0112).
+func (t *Task) RequestCancellation(now time.Time) (Transition, error) {
+	if err := t.require("request the cancellation of", StatusRunning); err != nil {
+		return Transition{}, err
+	}
+	at := now.UTC()
+	t.data.CancelRequestedAt = &at
+	t.data.UpdatedAt = at
+	return Transition{From: StatusRunning, To: StatusRunning, At: at}, nil
+}
+
 // RetryFromDLQ queues a failed or dead task again with all its retries (ADR-0085).
 func (t *Task) RetryFromDLQ(now time.Time) (Transition, error) {
 	if err := t.require("retry", StatusFailed, StatusDead); err != nil {

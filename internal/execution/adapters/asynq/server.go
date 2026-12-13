@@ -93,7 +93,9 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 		s.options.Logger.ErrorContext(ctx, "job archived: it cannot be read", "task_id", id, "reason", err.Error())
 		return errors.Join(err, asynq.SkipRetry)
 	}
-	switch s.processor.Run(ctx, domain.Delivery{TaskID: id, Type: task.Type(), Trace: trace}) {
+	cancelled, finished := cancellation(ctx)
+	defer finished()
+	switch s.processor.Run(ctx, domain.Delivery{TaskID: id, Type: task.Type(), Trace: trace, Cancelled: cancelled}) {
 	case domain.VerdictRetry:
 		return s.retry(ctx, id)
 	case domain.VerdictWait:
@@ -103,6 +105,23 @@ func (s *Server) process(ctx context.Context, task *asynq.Task) error {
 	default:
 		return nil
 	}
+}
+
+// cancellation returns a channel that is closed when the context of the job is cancelled: Asynq does it
+// when a client asks to cancel the task (Inspector.CancelProcessing). A job that runs out of time is not a
+// cancellation. The function it returns has to be called when the job ends.
+func cancellation(ctx context.Context) (<-chan struct{}, func()) {
+	cancelled, stop := make(chan struct{}), make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.Canceled) {
+				close(cancelled)
+			}
+		case <-stop:
+		}
+	}()
+	return cancelled, func() { close(stop) }
 }
 
 // retry says that the job failed and how long it waits for its next delivery. Asynq counts the

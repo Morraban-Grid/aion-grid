@@ -41,11 +41,11 @@ where (sqlc.narg(status)::text is null or status = sqlc.narg(status))
 order by created_at desc, id desc
 limit sqlc.arg(page_size);
 
--- name: ClaimEnqueueEvents :many
+-- name: ClaimOutboxEvents :many
 select e.id, e.task_id, e.kind, e.created_at
 from outbox_events e
 join tasks t on t.id = e.task_id
-where e.published_at is null and e.kind = 'enqueue'
+where e.published_at is null
 order by e.created_at, e.id
 limit $1
 for update of e, t skip locked;
@@ -64,6 +64,9 @@ update outbox_events set published_at = $2 where id = $1;
 
 -- name: UpdateTaskStatus :exec
 update tasks set status = $2, updated_at = $3, finished_at = $4 where id = $1;
+
+-- name: UpdateTaskCancelRequested :exec
+update tasks set cancel_requested_at = $2, updated_at = $3 where id = $1;
 
 -- name: GetTaskForUpdate :one
 select * from tasks where id = $1 for update;

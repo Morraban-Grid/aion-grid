@@ -54,9 +54,9 @@ type ClaimedEvent struct {
 // OutboxReader takes the events that the relay has to publish. It joins the transaction of the
 // context, and the rows it returns stay locked until that transaction ends.
 type OutboxReader interface {
-	// ClaimEnqueue returns up to limit unpublished enqueue events with their tasks, oldest first,
-	// skipping the ones that another relay holds.
-	ClaimEnqueue(ctx context.Context, limit int) ([]ClaimedEvent, error)
+	// ClaimEvents returns up to limit unpublished events, enqueue and cancel, with their tasks, oldest
+	// first, skipping the ones that another relay holds.
+	ClaimEvents(ctx context.Context, limit int) ([]ClaimedEvent, error)
 	// MarkPublished records that the event was published at the given time.
 	MarkPublished(ctx context.Context, eventID kernel.ID, at time.Time) error
 }
@@ -96,4 +96,15 @@ type DLQRepository interface {
 	UpdateStatus(ctx context.Context, task domain.Snapshot) error
 	// UpdateRetried stores the status, attempt count, update time and finish time of a retried task.
 	UpdateRetried(ctx context.Context, task domain.Snapshot) error
+}
+
+// CancelRepository changes the task of a cancellation. All its methods join the transaction of the
+// context.
+type CancelRepository interface {
+	// GetForUpdate returns a task and locks it until the transaction ends.
+	GetForUpdate(ctx context.Context, id kernel.ID) (domain.Snapshot, bool, error)
+	// UpdateStatus stores the status, update time and finish time of a task.
+	UpdateStatus(ctx context.Context, task domain.Snapshot) error
+	// UpdateCancelRequested stores the time of the request to cancel and the update time.
+	UpdateCancelRequested(ctx context.Context, task domain.Snapshot) error
 }

@@ -31,11 +31,16 @@ func (h *Handler) GetTask(ctx context.Context, request api.GetTaskRequestObject)
 	if err != nil {
 		return nil, err
 	}
+	return api.GetTask200JSONResponse{Body: taskBody(task)}, nil
+}
+
+// taskBody shows a task as GET /tasks/{id} does.
+func taskBody(task domain.Snapshot) api.Task {
 	var refs *[]string
 	if task.ResultRefs != nil {
 		refs = &task.ResultRefs
 	}
-	return api.GetTask200JSONResponse{Body: api.Task{
+	return api.Task{
 		Id:             task.ID.String(),
 		Type:           task.Type,
 		Status:         api.Status(task.Status),
@@ -53,7 +58,7 @@ func (h *Handler) GetTask(ctx context.Context, request api.GetTaskRequestObject)
 		CreatedAt:      task.CreatedAt,
 		UpdatedAt:      task.UpdatedAt,
 		FinishedAt:     task.FinishedAt,
-	}}, nil
+	}
 }
 
 // ListTasks answers GET /tasks.

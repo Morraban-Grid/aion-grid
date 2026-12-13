@@ -88,6 +88,14 @@ func (b *Broker) Remove(_ context.Context, queue domain.Queue, taskID string) er
 	return unavailable(errors.New("the task could not be removed"))
 }
 
+// Cancel tells the worker that runs the task to cancel its handler.
+func (b *Broker) Cancel(_ context.Context, taskID string) error {
+	if err := b.inspector.CancelProcessing(taskID); err != nil {
+		return unavailable(err)
+	}
+	return nil
+}
+
 // unavailable hides the Redis error from clients; the cause is kept for the logs.
 func unavailable(cause error) error {
 	return kernel.WrapError(kernel.KindUnavailable, "the broker is not available", cause)
