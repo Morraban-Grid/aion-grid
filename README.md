@@ -113,8 +113,9 @@ runs even if the scheduler is stopped (ADR-0107). Nothing runs before its `proce
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
 the weights of `AION_QUEUE_WEIGHTS`. Each attempt is recorded, and the task ends `succeeded`,
-`retrying`, `failed` or `dead`. On SIGTERM the worker waits for the running tasks and returns the ones
-that did not finish to their queue without spending a retry. Tasks of a type
+`retrying`, `failed` or `dead`. On SIGTERM the worker takes no more jobs, waits for the running tasks, and returns the ones
+that did not finish to their queue without spending a retry. The whole stop fits in `AION_SHUTDOWN_GRACE`
+(30 s): the handlers get the grace minus 8 s kept for saving, and `/readyz` answers 503 while it lasts (spec 030). Tasks of a type
 without a handler wait in their queue (ADR-0101).
 
 A failed attempt that can be retried waits before the next one: a random time between 0 and

@@ -332,3 +332,52 @@ func TestAC_029_02_TheRunnerCountsTheAttemptsThatRun(t *testing.T) {
 	<-done
 	assert.Zero(t, r.Running())
 }
+
+// AC-030-03
+func TestAC_030_03_AHandlerThatNeverReturnsDoesNotBlockTheStop(t *testing.T) {
+	a := running(time.Minute)
+	a.next = domain.NextRetry
+	started, forever := make(chan struct{}), make(chan struct{})
+	defer close(forever)
+	r, _ := runner(a, func(context.Context, domain.Input) (domain.Result, error) {
+		close(started)
+		<-forever // ignores its context
+		return domain.Result{JSON: []byte(`{"late":true}`)}, nil
+	})
+	verdict := make(chan domain.Verdict, 1)
+	go func() { verdict <- r.Run(context.Background(), deliveryOf(a)) }()
+	<-started
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	r.Drain(ctx)
+	assert.Less(t, time.Since(began), 2*time.Second)
+	assert.Equal(t, domain.VerdictRequeue, <-verdict)
+	assert.Equal(t, domain.EndInterrupted, a.ending(t).Kind)
+}
+
+// AC-030-09
+func TestAC_030_09_TheInterruptedAttemptIsLogged(t *testing.T) {
+	a := running(time.Minute)
+	a.next = domain.NextRetry
+	started := make(chan struct{})
+	r, logs := runner(a, func(ctx context.Context, _ domain.Input) (domain.Result, error) {
+		close(started)
+		<-ctx.Done()
+		return domain.Result{}, ctx.Err()
+	})
+	verdict := make(chan domain.Verdict, 1)
+	go func() { verdict <- r.Run(context.Background(), deliveryOf(a)) }()
+	<-started
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	r.Drain(ctx)
+	<-verdict
+
+	text := logs.String()
+	assert.Contains(t, text, "attempt interrupted: the task goes back to its queue")
+	assert.Contains(t, text, a.start.Input.TaskID.String())
+	assert.Contains(t, text, `"attempt":1`)
+	assert.NotContains(t, text, "secret", "never the payload")
+}

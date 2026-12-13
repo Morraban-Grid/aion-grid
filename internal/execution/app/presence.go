@@ -11,6 +11,10 @@ import (
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
+// statusTimeout bounds each save of the status of a worker when it stops, so that a database that does not
+// answer cannot make the stop longer than its budget (spec 030).
+const statusTimeout = 2 * time.Second
+
 // PresenceConfig is what a worker needs to show that it is alive.
 type PresenceConfig struct {
 	Registry ports.WorkerRegistry
@@ -126,7 +130,7 @@ func (p *Presence) save(status domain.WorkerStatus, message string) {
 		p.status = status
 		p.mu.Unlock()
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), statusTimeout)
 	defer cancel()
 	running := p.running()
 	if status == domain.WorkerStopped {
