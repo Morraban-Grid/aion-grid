@@ -1,5 +1,5 @@
 # 033 — Queue pause/resume and the stats of queues and workers
-Status: Planned
+Status: In progress
 Phase: 3 · Requirements: FR-031, FR-032, FR-034 (queue actions) · ADRs: ADR-0120, ADR-0121, ADR-0122
 
 ## Context and goal
@@ -100,19 +100,19 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-033-01 | FR-032 | TBD |
-| AC-033-02 | FR-032 | TBD |
-| AC-033-03 | FR-031 | TBD |
-| AC-033-04 | FR-031 | TBD |
-| AC-033-05 | FR-031 | TBD |
-| AC-033-06 | FR-031 | TBD |
-| AC-033-07 | FR-031 | TBD |
-| AC-033-08 | FR-034 | TBD |
-| AC-033-09 | FR-032 | TBD |
-| AC-033-10 | FR-032 | TBD |
-| AC-033-11 | FR-031, FR-032 | TBD |
-| AC-033-12 | FR-031, FR-032 | TBD |
-| AC-033-13 | FR-034 | TBD |
+| AC-033-01 | FR-032 | `TestAC_033_01_AllQueuesInOrder`, `TestAC_033_01_02_ListHasTheEightQueues`, `TestAC_033_01_ListHasEightQueues`, `TestAC_033_01_AnUnknownQueueHasZeros`, `TestAC_033_01_02_ListTheQueues` |
+| AC-033-02 | FR-032 | `TestAC_033_02_TheDepthIsPerQueue`, `TestAC_033_02_ProcessedAndFailedToday`, `TestAC_033_01_02_ListTheQueues` |
+| AC-033-03 | FR-031 | `TestAC_033_03_05_06_PauseAndResume`, `TestAC_033_03_04_APausedQueueRunsNothing`, `TestAC_033_03_05_08_PauseAndResumeAreAudited`, `TestAC_033_03_04_05_08_PauseHoldsTheTasksAndResumeReleasesThem` |
+| AC-033-04 | FR-031 | `TestAC_033_03_04_APausedQueueRunsNothing`, `TestAC_033_03_04_05_08_PauseHoldsTheTasksAndResumeReleasesThem` |
+| AC-033-05 | FR-031 | `TestAC_033_03_05_06_PauseAndResume`, `TestAC_033_03_05_08_PauseAndResumeAreAudited`, `TestAC_033_03_04_05_08_PauseHoldsTheTasksAndResumeReleasesThem` |
+| AC-033-06 | FR-031 | `TestAC_033_03_05_06_PauseAndResume`, `TestAC_033_06_08_RepeatingIsAllowed`, `TestAC_033_06_08_RepeatingChangesNothing` |
+| AC-033-07 | FR-031 | `TestAC_033_07_ParseQueue`, `TestAC_033_07_UnknownQueue` (app and API) |
+| AC-033-08 | FR-034 | `TestAC_033_03_05_08_PauseAndResumeAreAudited`, `TestAC_033_06_08_RepeatingIsAllowed`, `TestAC_033_03_04_05_08_PauseHoldsTheTasksAndResumeReleasesThem`, `TestAC_033_06_08_RepeatingChangesNothing` |
+| AC-033-09 | FR-032 | `TestAC_033_09_10_ListWorkers`, `TestAC_033_09_ARunningWorkerIsListed`, `TestAC_033_10_PagesFollowEachOther` |
+| AC-033-10 | FR-032 | `TestAC_033_10_PagesFollowEachOther`, `TestAC_033_10_DefaultLimitAndFilters`, `TestAC_033_10_InvalidRequests`, `TestAC_033_10_ExplicitEmptyValuesAreInvalid`, `TestAC_033_09_10_ListWorkers` |
+| AC-033-11 | FR-031, FR-032 | `TestAC_033_11_Scopes` (handler and API), `TestAC_033_11_NoPrincipalIsUnauthenticated`, `TestAC_014_10_ScopesMatchContract` |
+| AC-033-12 | FR-031, FR-032 | `TestAC_033_12_ListWhenTheBrokerFails`, `TestAC_033_12_BrokerDownWritesNoAudit`, `TestAC_033_12_ListerErrors`, `TestAC_033_12_RedisDown`, `TestAC_033_12_RedisAndDatabaseDown`, `TestAC_011_09_Contract` |
+| AC-033-13 | FR-034 | `TestAC_033_13_AuditFailureKeepsTheState`, `TestAC_033_13_AuditFailureKeepsThePause` |
 
 ## Open questions
 - None.

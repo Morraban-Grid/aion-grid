@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
@@ -74,10 +75,18 @@ func schemathesis(t *testing.T, address string) (int, string) {
 // AC-011-09
 func TestAC_011_09_Contract(t *testing.T) {
 	t.Run("the api role follows the contract", func(t *testing.T) {
-		base, pool, _ := migratedAPI(t)
+		// The queues are read from Redis (spec 033), so the API has one, and a rate limit that the fuzzing does not reach.
+		url := emptyDatabase(t)
+		runMigrate(t, url, "up")
+		pool, err := pgxpool.New(context.Background(), url)
+		require.NoError(t, err)
+		t.Cleanup(pool.Close)
+		base, _ := startAPI(t, settings(map[string]string{
+			"AION_DATABASE_URL": url, "AION_REDIS_URL": emptyRedis(t), "AION_RATE_LIMIT_CLIENT": "100000:100000",
+		}))
 		status, body := submit(t, base, chaosTask, "")
 		require.Equal(t, 202, status, body)
-		_, err := pool.Exec(context.Background(), `insert into executions (id, task_id, attempt_number, worker_id,
+		_, err = pool.Exec(context.Background(), `insert into executions (id, task_id, attempt_number, worker_id,
 			started_at) values (gen_random_uuid(), $1, 1, gen_random_uuid(), now())`, decode(t, body).ID)
 		require.NoError(t, err)
 

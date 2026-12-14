@@ -41,3 +41,17 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 
 [[operations]]
 include-name = "GET /audit"
 checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+# The queues and workers (spec 033): a queue name is only valid when it is one of the eight, and a cursor is
+# only valid when this API made it, which the contract cannot say.
+[[operations]]
+include-name = "POST /queues/{name}/pause"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "POST /queues/{name}/resume"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+[[operations]]
+include-name = "GET /workers"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]

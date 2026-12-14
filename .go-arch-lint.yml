@@ -77,7 +77,7 @@ deps:
     mayDependOn: [scheduling-adapters, scheduling-domain, scheduling-ports, scheduling-app, api-contract, shared-database, identity]
     anyVendorDeps: true
   execution:
-    mayDependOn: [execution-domain, execution-ports, execution-app, execution-adapters]
+    mayDependOn: [execution-domain, execution-ports, execution-app, execution-adapters, identity]
   execution-ports:
     mayDependOn: [execution-domain]
   execution-app:
@@ -85,7 +85,7 @@ deps:
     mayDependOn: [execution-domain, execution-ports, tasks, scheduling, audit, identity, platform]
   execution-adapters:
     # Itself: the postgres adapter imports its generated code.
-    mayDependOn: [execution-adapters, execution-domain, execution-ports, execution-app, api-contract, shared-database]
+    mayDependOn: [execution-adapters, execution-domain, execution-ports, execution-app, api-contract, shared-database, identity]
     anyVendorDeps: true
   audit:
     mayDependOn: [audit-domain, audit-ports, audit-app, audit-adapters, identity]

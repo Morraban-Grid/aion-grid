@@ -30,8 +30,9 @@ func (f *fakeLister) List(_ context.Context, filter domain.WorkerFilter, after *
 	}
 	var out []domain.Worker
 	for _, worker := range f.workers {
-		if after != nil && !(worker.StartedAt.Before(after.StartedAt) ||
-			worker.StartedAt.Equal(after.StartedAt) && worker.ID.String() < after.ID.String()) {
+		older := after == nil || worker.StartedAt.Before(after.StartedAt) ||
+			worker.StartedAt.Equal(after.StartedAt) && worker.ID.String() < after.ID.String()
+		if !older {
 			continue
 		}
 		out = append(out, worker)

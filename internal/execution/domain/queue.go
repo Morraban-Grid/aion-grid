@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
@@ -35,8 +36,61 @@ func NewQueue(runtime, priority string) (Queue, error) {
 // String returns the name of the queue.
 func (q Queue) String() string { return q.name }
 
+// Runtime returns go or python, the runtime whose workers take the queue.
+func (q Queue) Runtime() string {
+	prefix, _, _ := strings.Cut(q.name, ".")
+	for runtime, candidate := range prefixes {
+		if candidate == prefix {
+			return runtime
+		}
+	}
+	return ""
+}
+
+// Priority returns critical, high, default or low.
+func (q Queue) Priority() string {
+	_, priority, _ := strings.Cut(q.name, ".")
+	return priority
+}
+
+// ParseQueue returns the queue of a name, which has to be one of the eight queues (ADR-0120).
+func ParseQueue(name string) (Queue, error) {
+	for _, queue := range AllQueues() {
+		if queue.name == name {
+			return queue, nil
+		}
+	}
+	return Queue{}, kernel.NewError(kernel.KindNotFound, "The queue does not exist.")
+}
+
+// AllQueues returns the eight queues in a fixed order: the Go ones, then the Python ones, each by priority.
+func AllQueues() []Queue {
+	queues := make([]Queue, 0, 2*len(priorities))
+	for _, runtime := range []string{"go", "python"} {
+		for _, priority := range priorities {
+			queues = append(queues, Queue{name: prefixes[runtime] + "." + priority})
+		}
+	}
+	return queues
+}
+
 // Weights tell how often each priority is taken, relative to the others.
 type Weights struct{ Critical, High, Default, Low int }
+
+// Of returns the weight of a priority, or 0 when the priority is not known.
+func (w Weights) Of(priority string) int {
+	switch priority {
+	case "critical":
+		return w.Critical
+	case "high":
+		return w.High
+	case "default":
+		return w.Default
+	case "low":
+		return w.Low
+	}
+	return 0
+}
 
 // Queues returns the four queues of a runtime with their weights.
 func Queues(runtime string, weights Weights) (map[string]int, error) {

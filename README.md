@@ -71,7 +71,7 @@ Every endpoint under `/api/v1` needs an access token of Ory Hydra in `Authorizat
 <token>`, except what is said otherwise; `/healthz` and `/readyz` are public. The token has to be
 a JWT for the audience `aion-api` with the scope `tasks:read` (read tasks and task types) or
 `tasks:write` (submit tasks); the dead letter queue has its own scopes, `dlq:read` and `dlq:write`
-(ADR-0109), and the cron schedules `schedules:read` and `schedules:write` (ADR-0115), and the audit log `audit:read` (ADR-0117). A missing or wrong token gives 401, a missing scope gives 403 and
+(ADR-0109), and the cron schedules `schedules:read` and `schedules:write` (ADR-0115), the audit log `audit:read` (ADR-0117), and the queues and workers `queues:read`, `queues:write` and `workers:read` (ADR-0122). A missing or wrong token gives 401, a missing scope gives 403 and
 Hydra not answering gives 503 (ADR-0095, ADR-0096).
 
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads.
@@ -144,6 +144,18 @@ Go worker runs. It deletes what is older than `AION_RETENTION_DAYS` (30): the ta
 that were published, and the idempotency keys that expired. A task that has not ended is never deleted. The schedule can
 be paused and moved, but not deleted or changed into something else (ADR-0118, ADR-0119).
 
+### Queues and workers
+
+`GET /api/v1/queues` shows the eight queues (`go.critical` to `go.low`, then `py.critical` to `py.low`) with the
+number of tasks in each state of the broker (`pending`, `active`, `scheduled`, `retry`, `archived`), what was
+processed and what failed today (UTC), and the age in seconds of the oldest pending task (scope `queues:read`,
+ADR-0121). `POST /api/v1/queues/{name}/pause` stops the workers from taking tasks of a queue and `/resume` lets them
+take tasks again (scope `queues:write`, ADR-0120): tasks that already run end normally, and new tasks are still
+accepted and wait. Each call is written to the audit log. The pause is kept by Asynq in Redis (`asynq:{queue}:paused`);
+if Redis loses its data the queues are active again, and `redis-cli del "asynq:{go.default}:paused"` resumes one by
+hand. `GET /api/v1/workers` lists the workers, newest start first, with the filters `status` and `runtime` and the
+same `limit` and `cursor` as the other lists (scope `workers:read`, ADR-0122).
+
 ### Running tasks
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
@@ -204,11 +216,11 @@ for a token with the audience:
 ```sh
 docker compose --env-file .env -f deploy/compose/docker-compose.yml exec hydra \
   hydra create oauth2-client --endpoint http://127.0.0.1:4445 --name my-client \
-  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read" --audience aion-api \
+  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read queues:read queues:write workers:read" --audience aion-api \
   --token-endpoint-auth-method client_secret_post
 
 curl -s http://127.0.0.1:4444/oauth2/token -d grant_type=client_credentials \
-  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read" -d audience=aion-api
+  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read queues:read queues:write workers:read" -d audience=aion-api
 ```
 
 ```sh

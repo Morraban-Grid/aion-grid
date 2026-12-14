@@ -6,7 +6,6 @@ import (
 	"context"
 	"testing"
 	"time"
-	"uuid"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -30,12 +29,12 @@ func TestAC_033_02_TheDepthIsPerQueue(t *testing.T) {
 	control := asynqadapter.NewControl(r.client)
 	ctx := context.Background()
 	for range 3 {
-		require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, uuid.NewString(), queueOf(t, "go", "default"))))
+		require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, kernel.UUIDv7Generator{}.NewID().String(), queueOf(t, "go", "default"))))
 	}
-	later := jobOn(t, uuid.NewString(), queueOf(t, "go", "default"))
+	later := jobOn(t, kernel.UUIDv7Generator{}.NewID().String(), queueOf(t, "go", "default"))
 	later.ProcessAt = time.Now().Add(time.Hour)
 	require.NoError(t, r.broker.Enqueue(ctx, later))
-	require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, uuid.NewString(), queueOf(t, "python", "low"))))
+	require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, kernel.UUIDv7Generator{}.NewID().String(), queueOf(t, "python", "low"))))
 
 	state, err := control.State(ctx, queueOf(t, "go", "default"))
 	require.NoError(t, err)
@@ -97,7 +96,7 @@ func TestAC_033_03_05_06_PauseAndResume(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, was, "pausing again changes nothing")
 
-	require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, uuid.NewString(), queue)))
+	require.NoError(t, r.broker.Enqueue(ctx, jobOn(t, kernel.UUIDv7Generator{}.NewID().String(), queue)))
 	info, err := r.inspector.GetQueueInfo("go.high")
 	require.NoError(t, err)
 	assert.True(t, info.Paused, "Asynq sees the flag")

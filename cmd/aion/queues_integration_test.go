@@ -187,7 +187,7 @@ func TestAC_033_07_UnknownQueue(t *testing.T) {
 		for _, action := range []string{"pause", "resume"} {
 			status, body := queueCall(t, api, http.MethodPost, "/"+name+"/"+action, "queues:write")
 			assert.Equal(t, 404, status, name+" "+action+" "+body)
-			assert.Contains(t, body, "urn:aion:problem:not-found", name)
+			assert.Contains(t, body, "urn:aion:problem:not_found", name)
 		}
 	}
 	assert.Zero(t, rig.count(t, `select count(*) from audit_log where entity = 'queue'`))

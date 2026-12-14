@@ -19,6 +19,11 @@ const (
 	ScopeSchedulesWrite = "schedules:write"
 	// ScopeAuditRead reads the audit log (ADR-0117).
 	ScopeAuditRead = "audit:read"
+	// ScopeQueuesRead reads the queues, ScopeQueuesWrite pauses and resumes them, and ScopeWorkersRead reads the
+	// workers (ADR-0122).
+	ScopeQueuesRead  = "queues:read"
+	ScopeQueuesWrite = "queues:write"
+	ScopeWorkersRead = "workers:read"
 )
 
 // Principal is who made a request: the client of a verified token and what it may do.

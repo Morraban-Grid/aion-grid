@@ -26,3 +26,15 @@ type WorkerRegistry interface {
 	// returns how many.
 	DeleteOlder(ctx context.Context, before time.Time) (int, error)
 }
+
+// WorkerPosition is where a page of workers continues: after the worker with this start time and id.
+type WorkerPosition struct {
+	StartedAt time.Time
+	ID        kernel.ID
+}
+
+// WorkerLister reads the workers for the API (ADR-0122).
+type WorkerLister interface {
+	// List returns up to limit workers that match the filter, newest start first, after the position.
+	List(ctx context.Context, filter domain.WorkerFilter, after *WorkerPosition, limit int) ([]domain.Worker, error)
+}
