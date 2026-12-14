@@ -1,5 +1,5 @@
 # 032 — Audit log API and retention job
-Status: Planned
+Status: Done
 Phase: 3 · Requirements: FR-033 (read side), FR-034 (read side), FR-035 · ADRs: ADR-0037, ADR-0117, ADR-0118, ADR-0119
 
 ## Context and goal
