@@ -412,3 +412,17 @@ func TestAC_031_16_DatabaseDown(t *testing.T) {
 		}
 	}
 }
+
+// AC-031-02: a value that PostgreSQL cannot store is an invalid input, not a server error.
+func TestAC_031_02_NULCharactersAre422(t *testing.T) {
+	rig := newRelayRig(t)
+	api, _ := startAPI(t, rig.values(nil))
+	for _, body := range []string{
+		`{"name":"a\u0000b","cron_expr":"* * * * *","task_type":"chaos.run"}`,
+		`{"name":"x","cron_expr":"* * * * *","task_type":"email.send","payload":{"to":["a@b.co"],"subject":"s\u0000","text":"t"}}`,
+	} {
+		status, body := scheduleCall(t, api, http.MethodPost, "", "schedules:write", body)
+		assert.Equal(t, 422, status, body)
+	}
+	assert.Zero(t, rig.count(t, `select count(*) from cron_schedules where name not like 'system.%'`))
+}
