@@ -1,5 +1,5 @@
 # 033 — Queue pause/resume and the stats of queues and workers
-Status: Draft
+Status: Planned
 Phase: 3 · Requirements: FR-031, FR-032, FR-034 (queue actions) · ADRs: ADR-0120, ADR-0121, ADR-0122
 
 ## Context and goal
