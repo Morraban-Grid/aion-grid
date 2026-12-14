@@ -71,7 +71,7 @@ Every endpoint under `/api/v1` needs an access token of Ory Hydra in `Authorizat
 <token>`, except what is said otherwise; `/healthz` and `/readyz` are public. The token has to be
 a JWT for the audience `aion-api` with the scope `tasks:read` (read tasks and task types) or
 `tasks:write` (submit tasks); the dead letter queue has its own scopes, `dlq:read` and `dlq:write`
-(ADR-0109), and the cron schedules `schedules:read` and `schedules:write` (ADR-0115). A missing or wrong token gives 401, a missing scope gives 403 and
+(ADR-0109), and the cron schedules `schedules:read` and `schedules:write` (ADR-0115), and the audit log `audit:read` (ADR-0117). A missing or wrong token gives 401, a missing scope gives 403 and
 Hydra not answering gives 503 (ADR-0095, ADR-0096).
 
 `GET /api/v1/task-types` lists the task types and the JSON Schema of their payloads.
@@ -130,6 +130,19 @@ Only one `aion scheduler` fires the ticks: the one that holds a PostgreSQL advis
 its connection, another one takes the lock within a poll (`AION_CRON_POLL`, default 1 s). A tick creates a
 regular task for the client `cron:<name>`, with the same checks and the same outbox as `POST /tasks`. A tick that
 is more than a minute late (nobody was the leader) is skipped, not made up for (ADR-0116).
+
+### Audit log and retention
+
+`GET /api/v1/audit` lists the audit entries, newest first (scope `audit:read`, ADR-0117). The filters are `entity`,
+`entity_id`, `action`, `actor`, `from` and `to` (RFC 3339, both inclusive); `limit` (1 to 200, default 50) and `cursor`
+page through the list as in the task list. Each entry has `id`, `entity`, `entity_id`, `action`, `from_state`,
+`to_state`, `actor`, `reason` and `at`, and never the payload or the result of a task.
+
+The built-in schedule `system.retention` creates every day at 03:00 UTC a task of the type `system.retention`, which a
+Go worker runs. It deletes what is older than `AION_RETENTION_DAYS` (30): the tasks that ended (`succeeded`, `failed`,
+`dead`, `cancelled`) with their executions, outbox events and idempotency keys, the audit entries, the outbox events
+that were published, and the idempotency keys that expired. A task that has not ended is never deleted. The schedule can
+be paused and moved, but not deleted or changed into something else (ADR-0118, ADR-0119).
 
 ### Running tasks
 
@@ -191,11 +204,11 @@ for a token with the audience:
 ```sh
 docker compose --env-file .env -f deploy/compose/docker-compose.yml exec hydra \
   hydra create oauth2-client --endpoint http://127.0.0.1:4445 --name my-client \
-  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write" --audience aion-api \
+  --grant-type client_credentials --scope "tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read" --audience aion-api \
   --token-endpoint-auth-method client_secret_post
 
 curl -s http://127.0.0.1:4444/oauth2/token -d grant_type=client_credentials \
-  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write" -d audience=aion-api
+  -d client_id=<id> -d client_secret=<secret> -d scope="tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write audit:read" -d audience=aion-api
 ```
 
 ```sh
