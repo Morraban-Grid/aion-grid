@@ -286,6 +286,67 @@ func (q *Queries) CountDLQ(ctx context.Context, arg CountDLQParams) (int64, erro
 	return count, err
 }
 
+const deleteEndedTasks = `-- name: DeleteEndedTasks :execrows
+delete from tasks
+where id in (
+    select t.id from tasks t
+    where t.status in ('succeeded', 'failed', 'dead', 'cancelled') and t.updated_at < $1
+    order by t.updated_at
+    limit $2
+    for update skip locked
+)
+`
+
+type DeleteEndedTasksParams struct {
+	UpdatedAt pgtype.Timestamptz
+	Limit     int32
+}
+
+// Retention (spec 032): the executions, outbox events and idempotency keys of a task go with it.
+func (q *Queries) DeleteEndedTasks(ctx context.Context, arg DeleteEndedTasksParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEndedTasks, arg.UpdatedAt, arg.Limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredKeys = `-- name: DeleteExpiredKeys :execrows
+delete from idempotency_keys
+where (client_id, key) in (select k.client_id, k.key from idempotency_keys k where k.expires_at < $1 limit $2)
+`
+
+type DeleteExpiredKeysParams struct {
+	ExpiresAt pgtype.Timestamptz
+	Limit     int32
+}
+
+func (q *Queries) DeleteExpiredKeys(ctx context.Context, arg DeleteExpiredKeysParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredKeys, arg.ExpiresAt, arg.Limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePublishedEvents = `-- name: DeletePublishedEvents :execrows
+delete from outbox_events
+where id in (select e.id from outbox_events e where e.published_at < $1 limit $2)
+`
+
+type DeletePublishedEventsParams struct {
+	PublishedAt pgtype.Timestamptz
+	Limit       int32
+}
+
+func (q *Queries) DeletePublishedEvents(ctx context.Context, arg DeletePublishedEventsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePublishedEvents, arg.PublishedAt, arg.Limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findLiveKey = `-- name: FindLiveKey :one
 select k.body_hash, k.task_id, t.status
 from idempotency_keys k

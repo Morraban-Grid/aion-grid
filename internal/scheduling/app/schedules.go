@@ -4,8 +4,10 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"log/slog"
+	"reflect"
 	"strings"
 
 	"uuid"
@@ -170,6 +172,12 @@ func (s *Schedules) Patch(ctx context.Context, id kernel.ID, in PatchInput) (dom
 		if err != nil {
 			return err
 		}
+		system := domain.IsSystem(schedule.Name)
+		if system {
+			if err := protectedChange(schedule, in); err != nil {
+				return err
+			}
+		}
 		recalculate := false
 		if in.Name != nil {
 			schedule.Name = *in.Name
@@ -191,7 +199,7 @@ func (s *Schedules) Patch(ctx context.Context, id kernel.ID, in PatchInput) (dom
 		if in.Priority != nil {
 			schedule.Priority = *in.Priority
 		}
-		if err := s.check(schedule); err != nil {
+		if err := s.checkName(schedule, !system); err != nil {
 			return err
 		}
 		if recalculate && !schedule.Paused {
@@ -262,6 +270,9 @@ func (s *Schedules) Delete(ctx context.Context, id kernel.ID, actor string) erro
 		if err != nil {
 			return err
 		}
+		if domain.IsSystem(schedule.Name) {
+			return kernel.NewError(kernel.KindConflict, "A system schedule cannot be deleted.")
+		}
 		if _, err := s.config.Repository.Delete(ctx, id); err != nil {
 			return err
 		}
@@ -273,8 +284,14 @@ func (s *Schedules) Delete(ctx context.Context, id kernel.ID, actor string) erro
 }
 
 // check returns an invalid input error naming every wrong field of a schedule.
-func (s *Schedules) check(schedule domain.Schedule) error {
-	fields := domain.CheckName(schedule.Name)
+func (s *Schedules) check(schedule domain.Schedule) error { return s.checkName(schedule, true) }
+
+// checkName is check; the name of a schedule that is already stored as a system one is not checked again.
+func (s *Schedules) checkName(schedule domain.Schedule, name bool) error {
+	var fields []kernel.FieldError
+	if name {
+		fields = domain.CheckName(schedule.Name)
+	}
 	fields = append(fields, domain.CheckPriority(schedule.Priority)...)
 	fields = append(fields, s.config.Calendar.Validate(schedule.CronExpr, schedule.Timezone)...)
 	if int64(len(schedule.Payload)) > s.config.MaxPayload {
@@ -334,4 +351,20 @@ func decodeCursor(cursor string) (ports.Position, error) {
 		return ports.Position{}, invalid
 	}
 	return ports.Position{Name: name, ID: id}, nil
+}
+
+// protectedChange refuses a change of what a system schedule is (ADR-0119). A value equal to the stored one is
+// not a change.
+func protectedChange(schedule domain.Schedule, in PatchInput) error {
+	changed := func(new *string, old string) bool { return new != nil && *new != old }
+	if changed(in.Name, schedule.Name) || changed(in.TaskType, schedule.TaskType) || changed(in.Priority, schedule.Priority) ||
+		(in.Payload != nil && !sameJSON(in.Payload, schedule.Payload)) {
+		return kernel.NewError(kernel.KindConflict, "A system schedule only lets its cron_expr and timezone change.")
+	}
+	return nil
+}
+
+func sameJSON(a, b []byte) bool {
+	var left, right any
+	return json.Unmarshal(a, &left) == nil && json.Unmarshal(b, &right) == nil && reflect.DeepEqual(left, right)
 }

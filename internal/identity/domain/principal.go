@@ -17,6 +17,8 @@ const (
 	// ScopeSchedulesRead reads the cron schedules and ScopeSchedulesWrite changes them (ADR-0115).
 	ScopeSchedulesRead  = "schedules:read"
 	ScopeSchedulesWrite = "schedules:write"
+	// ScopeAuditRead reads the audit log (ADR-0117).
+	ScopeAuditRead = "audit:read"
 )
 
 // Principal is who made a request: the client of a verified token and what it may do.

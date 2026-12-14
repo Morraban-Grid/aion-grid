@@ -717,6 +717,83 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /audit:
+    get:
+      operationId: listAudit
+      summary: List the audit log, newest first.
+      description: >-
+        The entries that match every filter, with the cursor pagination of ADR-0094 (ADR-0117). It never shows the payload or the result of a task.
+      security:
+        - bearerAuth: [audit:read]
+      parameters:
+        - name: entity
+          in: query
+          description: Only this kind of entity, such as `task` or `schedule`.
+          schema:
+            type: string
+            minLength: 1
+        - name: entity_id
+          in: query
+          description: Only this entity.
+          schema:
+            type: string
+            minLength: 1
+        - name: action
+          in: query
+          description: Only this action.
+          schema:
+            type: string
+            minLength: 1
+        - name: actor
+          in: query
+          description: Only what this client did.
+          schema:
+            type: string
+            minLength: 1
+        - name: from
+          in: query
+          description: Only entries at or after this time (RFC 3339).
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - name: to
+          in: query
+          description: Only entries at or before this time (RFC 3339).
+          schema:
+            type: string
+            format: date-time
+            x-go-type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of audit entries.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPage"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -778,7 +855,7 @@ components:
         audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
         submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
         tasks (ADR-0109). `schedules:read` reads the cron schedules and `schedules:write` changes
-        them (ADR-0115).
+        them (ADR-0115). `audit:read` reads the audit log (ADR-0117).
   responses:
     Unauthenticated:
       description: The access token is missing or not valid.
@@ -1026,6 +1103,39 @@ components:
     Priority:
       type: string
       enum: [critical, high, default, low]
+    AuditEntry:
+      type: object
+      required: [id, entity, entity_id, action, from_state, to_state, actor, reason, at]
+      properties:
+        id:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+        action:
+          type: string
+        from_state:
+          type: [string, "null"]
+        to_state:
+          type: [string, "null"]
+        actor:
+          type: string
+        reason:
+          type: [string, "null"]
+        at:
+          type: string
+          format: date-time
+    AuditPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AuditEntry"
     Schedule:
       type: object
       required: [id, name, cron_expr, timezone, task_type, payload, priority, paused, last_fired_at, next_fire_at]

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -44,4 +45,15 @@ func (s cronSubmitter) Submit(ctx context.Context, request scheduling.TaskReques
 		Key:      request.Key, BodyHash: request.BodyHash,
 	})
 	return submitted.ID.String(), err
+}
+
+// retentionStore joins what the retention job deletes: the tasks module owns the tasks, the outbox and the
+// idempotency keys, and the audit module owns the audit log.
+type retentionStore struct {
+	*taskspg.Repository
+	audit *auditpg.Repository
+}
+
+func (s retentionStore) DeleteAuditEntries(ctx context.Context, before time.Time, limit int) (int, error) {
+	return s.audit.DeleteBefore(ctx, before, limit)
 }

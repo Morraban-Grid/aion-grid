@@ -100,3 +100,6 @@ func (s *Schedule) Fired(next time.Time) {
 
 // Skipped moves the schedule to next without firing.
 func (s *Schedule) Skipped(next time.Time) { s.NextFireAt = &next }
+
+// IsSystem reports whether the name is one of a built-in schedule (ADR-0119).
+func IsSystem(name string) bool { return strings.HasPrefix(name, ReservedPrefix) }

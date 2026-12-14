@@ -174,3 +174,11 @@ func NewLostDetector(config DetectorConfig) *LostDetector { return app.NewLostDe
 func LostBefore(now time.Time, interval time.Duration, misses int) time.Time {
 	return domain.LostBefore(now, interval, misses)
 }
+
+// RetentionStore is what the handler of system.retention deletes with (spec 032).
+type RetentionStore = ports.Retention
+
+// RetentionHandler returns the handler of system.retention. Days is AION_RETENTION_DAYS.
+func RetentionHandler(store RetentionStore, days int, clock kernel.Clock, logger *slog.Logger) Handler {
+	return app.Retention{Store: store, Days: days, Clock: clock, Logger: logger}
+}

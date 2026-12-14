@@ -36,3 +36,8 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 
 [[operations]]
 include-name = "PATCH /schedules/{id}"
 checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]
+
+# The audit log (spec 032): a cursor is only valid when this API made it, and `from` cannot be after `to`.
+[[operations]]
+include-name = "GET /audit"
+checks.positive_data_acceptance.expected-statuses = ["2xx", 401, 403, 404, 409, 422, "5xx"]

@@ -18,3 +18,13 @@ type Entry struct {
 	Reason    string
 	At        time.Time
 }
+
+// Filter chooses audit entries. A nil field is not applied; the times are inclusive.
+type Filter struct {
+	Entity   *string
+	EntityID *string
+	Action   *string
+	Actor    *string
+	From     *time.Time
+	To       *time.Time
+}
