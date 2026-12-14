@@ -15,7 +15,7 @@ var now = time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 func TestAC_031_02_Names(t *testing.T) {
 	assert.Nil(t, domain.CheckName("nightly"))
 	assert.Nil(t, domain.CheckName(strings.Repeat("é", 100)))
-	for _, name := range []string{"", "   ", strings.Repeat("a", 101), "system.retention"} {
+	for _, name := range []string{"", "   ", strings.Repeat("a", 101), "system.retention", "a\x00b", "a\nb"} {
 		assert.NotNil(t, domain.CheckName(name), name)
 	}
 	assert.Nil(t, domain.CheckPriority("low"))

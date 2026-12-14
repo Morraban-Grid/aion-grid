@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -115,6 +116,10 @@ func mapError(what string, err error) error {
 		return kernel.NewError(kernel.KindNotFound, "The schedule does not exist.")
 	case errors.As(err, &rejected) && rejected.Code == uniqueViolation:
 		return kernel.NewError(kernel.KindConflict, "A schedule with this name already exists.")
+	case errors.As(err, &rejected) && strings.HasPrefix(rejected.Code, "22"):
+		// A data exception: PostgreSQL cannot store a value, such as a NUL character in the payload.
+		return kernel.InvalidInput("the schedule is not valid",
+			kernel.FieldError{Field: "payload", Message: "holds a value that cannot be stored"})
 	}
 	return fmt.Errorf("%s: %w", what, err)
 }

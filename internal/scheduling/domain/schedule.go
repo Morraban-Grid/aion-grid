@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
@@ -48,6 +49,8 @@ func CheckName(name string) []kernel.FieldError {
 	switch {
 	case strings.TrimSpace(name) == "":
 		return field("must not be empty")
+	case strings.ContainsFunc(name, unicode.IsControl):
+		return field("must not have control characters")
 	case utf8.RuneCountInString(name) > MaxNameLength:
 		return field("must have at most 100 characters")
 	case strings.HasPrefix(name, ReservedPrefix):
