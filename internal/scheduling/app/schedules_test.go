@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Morraban-Grid/aion-grid/internal/scheduling/app"
+	"github.com/Morraban-Grid/aion-grid/internal/scheduling/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
@@ -266,4 +267,52 @@ func TestAC_031_16_DatabaseErrorsAreNotHidden(t *testing.T) {
 	_, err := r.Create(t.Context(), valid())
 	assert.ErrorIs(t, err, assert.AnError)
 	assert.Empty(t, r.store.audits)
+}
+
+func seedSystem(r rig) kernel.ID {
+	tick := start.Add(time.Hour)
+	s := domain.Schedule{
+		ID: uuid.New(), Name: "system.retention", CronExpr: "* * * * *", Timezone: "UTC", TaskType: "email.send",
+		Payload: []byte(`{}`), Priority: "low", NextFireAt: &tick,
+	}
+	r.store.schedules[s.ID] = s
+	return s.ID
+}
+
+func TestAC_032_08_ASystemScheduleCannotBeDeletedOrChangedInWhatItIs(t *testing.T) {
+	r := newRig()
+	id := seedSystem(r)
+	before := r.store.schedules[id]
+
+	err := r.Delete(t.Context(), id, "client-a")
+	assert.Equal(t, kernel.KindConflict, kernel.KindOf(err))
+	for name, patch := range map[string]app.PatchInput{
+		"name":     {Name: ptr("renamed")},
+		"type":     {TaskType: ptr("other")},
+		"priority": {Priority: ptr("high")},
+		"payload":  {Payload: []byte(`{"a":1}`)},
+	} {
+		_, err = r.Patch(t.Context(), id, patch)
+		assert.Equal(t, kernel.KindConflict, kernel.KindOf(err), name)
+	}
+	assert.Equal(t, before, r.store.schedules[id])
+	assert.Empty(t, r.store.audits)
+}
+
+func TestAC_032_08_ASystemScheduleCanBePausedAndMoved(t *testing.T) {
+	r := newRig()
+	id := seedSystem(r)
+	// The same values are not a change.
+	_, err := r.Patch(t.Context(), id, app.PatchInput{Name: ptr("system.retention"), Priority: ptr("low"), Payload: []byte(`{ }`)})
+	require.NoError(t, err)
+
+	paused, err := r.Pause(t.Context(), id, "client-a")
+	require.NoError(t, err)
+	assert.True(t, paused.Paused)
+	resumed, err := r.Resume(t.Context(), id, "client-a")
+	require.NoError(t, err)
+	assert.False(t, resumed.Paused)
+	moved, err := r.Patch(t.Context(), id, app.PatchInput{CronExpr: ptr("* * * * *"), Timezone: ptr("UTC")})
+	require.NoError(t, err)
+	assert.Equal(t, "system.retention", moved.Name)
 }

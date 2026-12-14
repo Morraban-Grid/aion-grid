@@ -234,3 +234,17 @@ func TestDueSchedulesHaveAPartialIndex(t *testing.T) {
 	assert.Contains(t, definition, "(next_fire_at)")
 	assert.Contains(t, definition, "NOT paused")
 }
+
+// AC-032-07: the indexes of the audit list and of the retention job.
+func TestAuditAndRetentionIndexes(t *testing.T) {
+	connection := migrated(t)
+	for name, want := range map[string]string{
+		"audit_log_at_id_idx":        "(at DESC, id DESC)",
+		"tasks_ended_updated_at_idx": "(updated_at)",
+	} {
+		var definition string
+		require.NoError(t, connection.QueryRow(context.Background(),
+			`select indexdef from pg_indexes where indexname = $1`, name).Scan(&definition))
+		assert.Contains(t, definition, want, name)
+	}
+}

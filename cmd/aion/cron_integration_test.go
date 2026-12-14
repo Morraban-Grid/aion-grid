@@ -125,7 +125,7 @@ func TestAC_031_01_04_CreateAndRead(t *testing.T) {
 		}
 		query = "?limit=2&cursor=" + *page.NextCursor
 	}
-	assert.Equal(t, []string{"a", "b", "c", "nightly"}, names)
+	assert.Equal(t, []string{"a", "b", "c", "nightly", "system.retention"}, names)
 	for _, query := range []string{"?limit=0", "?limit=201", "?cursor=zzz"} {
 		status, _ = scheduleCall(t, api, http.MethodGet, query, "schedules:read", "")
 		assert.Equal(t, 422, status, query)
@@ -157,13 +157,13 @@ func TestAC_031_02_03_InvalidAndDuplicate(t *testing.T) {
 		status, _ = scheduleCall(t, api, http.MethodPost, "", "schedules:write", body)
 		assert.Equal(t, 400, status, body)
 	}
-	assert.Zero(t, rig.count(t, `select count(*) from cron_schedules`))
+	assert.Zero(t, rig.count(t, `select count(*) from cron_schedules where name not like 'system.%'`))
 	assert.Zero(t, rig.audits(t, "create"))
 
 	createSchedule(t, api, chaosSchedule)
 	status, body = scheduleCall(t, api, http.MethodPost, "", "schedules:write", chaosSchedule)
 	assert.Equal(t, 409, status, body)
-	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules`))
+	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules where name not like 'system.%'`))
 }
 
 // AC-031-05, AC-031-06, AC-031-07
@@ -222,7 +222,7 @@ func TestAC_031_05_06_07_ChangePauseResumeDelete(t *testing.T) {
 
 	status, body = scheduleCall(t, api, http.MethodDelete, "/"+other.ID, "schedules:write", "")
 	assert.Equal(t, 204, status, body)
-	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules`))
+	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules where name not like 'system.%'`))
 	assert.Equal(t, 1, rig.audits(t, "delete"))
 	status, _ = scheduleCall(t, api, http.MethodDelete, "/"+other.ID, "schedules:write", "")
 	assert.Equal(t, 404, status)
@@ -258,7 +258,7 @@ func TestAC_031_08_Scopes(t *testing.T) {
 			assert.Equal(t, want, status, "%s %s with %q: %s", c.method, c.path, scopes, body)
 		}
 	}
-	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules`))
+	assert.Equal(t, 1, rig.count(t, `select count(*) from cron_schedules where name not like 'system.%'`))
 }
 
 // AC-031-09, AC-031-10

@@ -57,9 +57,10 @@ func TestAC_026_06_07_TimeoutsOfTheRegisteredTypes(t *testing.T) {
 		taskType       domain.TaskType
 		fallback, most time.Duration
 	}{
-		"chaos.run":  {domain.ChaosRun(5*time.Minute, 5), 5 * time.Minute, time.Hour},
-		"email.send": {domain.EmailSend(5), 30 * time.Second, 5 * time.Minute},
-		"report.pdf": {domain.ReportPDF(5), time.Minute, 10 * time.Minute},
+		"chaos.run":        {domain.ChaosRun(5*time.Minute, 5), 5 * time.Minute, time.Hour},
+		"email.send":       {domain.EmailSend(5), 30 * time.Second, 5 * time.Minute},
+		"report.pdf":       {domain.ReportPDF(5), time.Minute, 10 * time.Minute},
+		"system.retention": {domain.Retention(5), 10 * time.Minute, time.Hour},
 	}
 	for name, c := range types {
 		got, err := c.taskType.Resolve(domain.Options{})

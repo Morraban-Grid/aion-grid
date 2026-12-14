@@ -106,6 +106,18 @@ func TestAC_011_01_ListTaskTypes(t *testing.T) {
 	        }
 	      }
 	    }
+	  }, {
+	    "name": "system.retention",
+	    "runtime": "go",
+	    "default_priority": "low",
+	    "default_timeout_seconds": 600,
+	    "max_timeout_seconds": 3600,
+	    "default_max_retries": 5,
+	    "schema": {
+	      "$schema": "https://json-schema.org/draft/2020-12/schema",
+	      "type": "object",
+	      "additionalProperties": false
+	    }
 	  }],
 	  "next_cursor": null
 	}`, recorder.Body.String())
