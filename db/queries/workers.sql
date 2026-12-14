@@ -28,3 +28,12 @@ returning id, last_heartbeat_at;
 
 -- name: DeleteOldWorkers :execrows
 delete from workers where status in ('lost', 'stopped') and last_heartbeat_at < $1;
+
+-- name: ListWorkers :many
+select id, runtime, hostname, queues, concurrency, status, last_heartbeat_at, running_count, started_at
+from workers
+where (sqlc.narg(status)::text is null or status = sqlc.narg(status))
+  and (sqlc.narg(runtime)::text is null or runtime = sqlc.narg(runtime))
+  and ((not sqlc.arg(has_after)::boolean) or (started_at, id) < (sqlc.arg(after_at)::timestamptz, sqlc.arg(after_id)::uuid))
+order by started_at desc, id desc
+limit sqlc.arg(page_size);

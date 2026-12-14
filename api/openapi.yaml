@@ -794,6 +794,167 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /queues:
+    get:
+      operationId: listQueues
+      summary: List the eight queues with their stats.
+      description: >-
+        The queues in a fixed order, with the depth per state, what was processed and what failed today (UTC)
+        and the latency of the oldest pending task. The numbers are those of the broker (ADR-0121).
+      security:
+        - bearerAuth: [queues:read]
+      responses:
+        "200":
+          description: The queues.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /queues/{name}/pause:
+    post:
+      operationId: pauseQueue
+      summary: Stop the workers from taking tasks of a queue.
+      description: >-
+        Tasks that run end normally and new tasks are still accepted; they wait until the queue is resumed. Pausing a paused queue changes nothing (ADR-0120).
+      security:
+        - bearerAuth: [queues:write]
+      parameters:
+        - $ref: "#/components/parameters/QueueName"
+      responses:
+        "200":
+          description: The queue after the change.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Queue"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /queues/{name}/resume:
+    post:
+      operationId: resumeQueue
+      summary: Let the workers take tasks of a queue again.
+      description: >-
+        Resuming a queue that is not paused changes nothing (ADR-0120).
+      security:
+        - bearerAuth: [queues:write]
+      parameters:
+        - $ref: "#/components/parameters/QueueName"
+      responses:
+        "200":
+          description: The queue after the change.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Queue"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /workers:
+    get:
+      operationId: listWorkers
+      summary: List the workers, newest start first.
+      description: >-
+        The workers of the registry with the cursor pagination of ADR-0094. A lost or stopped worker stays until
+        the cleanup deletes it (ADR-0122).
+      security:
+        - bearerAuth: [workers:read]
+      parameters:
+        - name: status
+          in: query
+          description: Only the workers in this state.
+          schema:
+            $ref: "#/components/schemas/WorkerStatus"
+        - name: runtime
+          in: query
+          description: Only the workers of this runtime.
+          schema:
+            $ref: "#/components/schemas/Runtime"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of workers.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkerPage"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -838,6 +999,13 @@ components:
       required: true
       schema:
         type: string
+    QueueName:
+      name: name
+      in: path
+      required: true
+      description: One of the eight queues, such as `go.default` or `py.critical`.
+      schema:
+        type: string
     Cursor:
       name: cursor
       in: query
@@ -855,7 +1023,8 @@ components:
         audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
         submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
         tasks (ADR-0109). `schedules:read` reads the cron schedules and `schedules:write` changes
-        them (ADR-0115). `audit:read` reads the audit log (ADR-0117).
+        them (ADR-0115). `audit:read` reads the audit log (ADR-0117). `queues:read` reads the queues,
+        `queues:write` pauses and resumes them and `workers:read` reads the workers (ADR-0122).
   responses:
     Unauthenticated:
       description: The access token is missing or not valid.
@@ -1136,6 +1305,93 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/AuditEntry"
+    Runtime:
+      type: string
+      enum: [go, python]
+    WorkerStatus:
+      type: string
+      enum: [active, draining, lost, stopped]
+    QueueDepth:
+      type: object
+      required: [pending, active, scheduled, retry, archived]
+      properties:
+        pending:
+          type: integer
+        active:
+          type: integer
+        scheduled:
+          type: integer
+        retry:
+          type: integer
+        archived:
+          type: integer
+    Queue:
+      type: object
+      required: [name, runtime, priority, weight, paused, depth, processed_today, failed_today, latency_seconds]
+      properties:
+        name:
+          type: string
+        runtime:
+          $ref: "#/components/schemas/Runtime"
+        priority:
+          $ref: "#/components/schemas/Priority"
+        weight:
+          type: integer
+        paused:
+          type: boolean
+        depth:
+          $ref: "#/components/schemas/QueueDepth"
+        processed_today:
+          type: integer
+        failed_today:
+          type: integer
+        latency_seconds:
+          type: number
+          format: double
+    QueueList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Queue"
+    Worker:
+      type: object
+      required: [id, runtime, host, queues, concurrency, status, last_heartbeat_at, running_count, started_at]
+      properties:
+        id:
+          type: string
+        runtime:
+          $ref: "#/components/schemas/Runtime"
+        host:
+          type: string
+        queues:
+          type: array
+          items:
+            type: string
+        concurrency:
+          type: integer
+        status:
+          $ref: "#/components/schemas/WorkerStatus"
+        last_heartbeat_at:
+          type: string
+          format: date-time
+        running_count:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+    WorkerPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Worker"
     Schedule:
       type: object
       required: [id, name, cron_expr, timezone, task_type, payload, priority, paused, last_fired_at, next_fire_at]

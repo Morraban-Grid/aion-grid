@@ -56,6 +56,62 @@ func (q *Queries) DeleteOldWorkers(ctx context.Context, lastHeartbeatAt pgtype.T
 	return result.RowsAffected(), nil
 }
 
+const listWorkers = `-- name: ListWorkers :many
+select id, runtime, hostname, queues, concurrency, status, last_heartbeat_at, running_count, started_at
+from workers
+where ($1::text is null or status = $1)
+  and ($2::text is null or runtime = $2)
+  and ((not $3::boolean) or (started_at, id) < ($4::timestamptz, $5::uuid))
+order by started_at desc, id desc
+limit $6
+`
+
+type ListWorkersParams struct {
+	Status   pgtype.Text
+	Runtime  pgtype.Text
+	HasAfter bool
+	AfterAt  pgtype.Timestamptz
+	AfterID  uuid.UUID
+	PageSize int32
+}
+
+func (q *Queries) ListWorkers(ctx context.Context, arg ListWorkersParams) ([]Worker, error) {
+	rows, err := q.db.Query(ctx, listWorkers,
+		arg.Status,
+		arg.Runtime,
+		arg.HasAfter,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Worker
+	for rows.Next() {
+		var i Worker
+		if err := rows.Scan(
+			&i.ID,
+			&i.Runtime,
+			&i.Hostname,
+			&i.Queues,
+			&i.Concurrency,
+			&i.Status,
+			&i.LastHeartbeatAt,
+			&i.RunningCount,
+			&i.StartedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markWorkersLost = `-- name: MarkWorkersLost :many
 update workers set status = 'lost'
 where status in ('active', 'draining') and last_heartbeat_at < $1

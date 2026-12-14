@@ -6,9 +6,11 @@ import (
 	"log/slog"
 	"time"
 
+	httpadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/http"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/app"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/execution/ports"
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
@@ -182,3 +184,33 @@ type RetentionStore = ports.Retention
 func RetentionHandler(store RetentionStore, days int, clock kernel.Clock, logger *slog.Logger) Handler {
 	return app.Retention{Store: store, Days: days, Clock: clock, Logger: logger}
 }
+
+// The queues and the workers of the REST API (spec 033).
+type (
+	// QueueControl reads and pauses the queues of the broker.
+	QueueControl = ports.QueueControl
+	// WorkerLister reads the workers of the registry.
+	WorkerLister = ports.WorkerLister
+	// Auditor records the entries of the audit log.
+	Auditor = app.Auditor
+	// HTTPHandler serves the queue and worker endpoints.
+	HTTPHandler = httpadapter.Handler
+)
+
+// QueueAPIConfig is what the endpoints of the queues and the workers need.
+type QueueAPIConfig struct {
+	Control QueueControl
+	Workers WorkerLister
+	Audit   Auditor
+	Weights Weights
+}
+
+// NewHTTP returns the handler of the queue and worker endpoints.
+func NewHTTP(config QueueAPIConfig) *HTTPHandler {
+	return httpadapter.NewHandler(
+		app.NewQueues(app.QueuesConfig{Control: config.Control, Audit: config.Audit, Weights: config.Weights}),
+		app.NewWorkers(config.Workers))
+}
+
+// Scopes tells the scope that each route of the module needs.
+func Scopes() []identity.Requirement { return httpadapter.Scopes() }

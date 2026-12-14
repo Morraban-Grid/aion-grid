@@ -25,6 +25,9 @@ const (
 	ScopeSchedulesRead  = domain.ScopeSchedulesRead
 	ScopeSchedulesWrite = domain.ScopeSchedulesWrite
 	ScopeAuditRead      = domain.ScopeAuditRead
+	ScopeQueuesRead     = domain.ScopeQueuesRead
+	ScopeQueuesWrite    = domain.ScopeQueuesWrite
+	ScopeWorkersRead    = domain.ScopeWorkersRead
 )
 
 // Types of the module.

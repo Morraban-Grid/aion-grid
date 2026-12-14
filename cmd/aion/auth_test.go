@@ -16,6 +16,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
+	"github.com/Morraban-Grid/aion-grid/internal/execution"
 	"github.com/Morraban-Grid/aion-grid/internal/scheduling"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
 )
@@ -178,12 +179,12 @@ func TestAC_014_10_ScopesMatchContract(t *testing.T) {
 			require.Len(t, operation.Security, 1, "%s %s needs its security", method, path)
 			scopes := operation.Security[0]["bearerAuth"]
 			require.Len(t, scopes, 1, "%s %s", method, path)
-			ginPath := "/api/v1" + strings.NewReplacer("{id}", ":id").Replace(path)
+			ginPath := "/api/v1" + strings.NewReplacer("{id}", ":id", "{name}", ":name").Replace(path)
 			want[strings.ToUpper(method)+" "+ginPath] = scopes[0]
 		}
 	}
 	got := map[string]string{}
-	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes()) {
+	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes()) {
 		got[requirement.Method+" "+requirement.Path] = requirement.Scope
 	}
 	assert.Equal(t, want, got)

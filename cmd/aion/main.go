@@ -229,8 +229,13 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		limit := platform.RateLimit(
 			platform.RateLimitSettings{Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst},
 			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf})
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool))},
-			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes())), limit,
+		queueModule := execution.NewHTTP(execution.QueueAPIConfig{
+			Control: asynqadapter.NewControl(broker), Workers: executionpg.NewRepository(pool),
+			Audit:   audit.New(auditpg.NewRepository(pool), kernel.SystemClock{}, kernel.UUIDv7Generator{}),
+			Weights: execution.Weights(settings.QueueWeights),
+		})
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule},
+			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes())), limit,
 			taskModule.Middleware(), scheduleModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
@@ -310,6 +315,7 @@ type apiServer struct {
 	*tasks.HTTPHandler
 	*scheduleHandler
 	*auditHandler
+	*queueHandler
 }
 
 // scheduleHandler has its own name, because both handlers are called HTTPHandler.
@@ -317,6 +323,9 @@ type scheduleHandler = scheduling.HTTPHandler
 
 // auditHandler is the handler of GET /audit.
 type auditHandler = audit.HTTPHandler
+
+// queueHandler is the handler of the queues and the workers.
+type queueHandler = execution.HTTPHandler
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
 func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface,
