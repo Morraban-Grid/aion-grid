@@ -120,3 +120,22 @@ where status in ('failed', 'dead')
 
 -- name: UpdateTaskRetried :exec
 update tasks set status = $2, attempt_count = $3, updated_at = $4, finished_at = $5 where id = $1;
+
+-- name: DeleteEndedTasks :execrows
+-- Retention (spec 032): the executions, outbox events and idempotency keys of a task go with it.
+delete from tasks
+where id in (
+    select t.id from tasks t
+    where t.status in ('succeeded', 'failed', 'dead', 'cancelled') and t.updated_at < $1
+    order by t.updated_at
+    limit $2
+    for update skip locked
+);
+
+-- name: DeletePublishedEvents :execrows
+delete from outbox_events
+where id in (select e.id from outbox_events e where e.published_at < $1 limit $2);
+
+-- name: DeleteExpiredKeys :execrows
+delete from idempotency_keys
+where (client_id, key) in (select k.client_id, k.key from idempotency_keys k where k.expires_at < $1 limit $2);

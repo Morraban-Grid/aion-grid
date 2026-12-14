@@ -12,6 +12,24 @@ import (
 	"uuid"
 )
 
+const deleteAuditBefore = `-- name: DeleteAuditBefore :execrows
+delete from audit_log
+where id in (select a.id from audit_log a where a.at < $1 order by a.at limit $2)
+`
+
+type DeleteAuditBeforeParams struct {
+	At    pgtype.Timestamptz
+	Limit int32
+}
+
+func (q *Queries) DeleteAuditBefore(ctx context.Context, arg DeleteAuditBeforeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAuditBefore, arg.At, arg.Limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertAuditEntry = `-- name: InsertAuditEntry :exec
 insert into audit_log (id, entity, entity_id, action, from_state, to_state, actor, reason, at)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -42,4 +60,73 @@ func (q *Queries) InsertAuditEntry(ctx context.Context, arg InsertAuditEntryPara
 		arg.At,
 	)
 	return err
+}
+
+const listAuditEntries = `-- name: ListAuditEntries :many
+select id, entity, entity_id, action, from_state, to_state, actor, reason, at
+from audit_log
+where ($1::text is null or entity = $1)
+  and ($2::text is null or entity_id = $2)
+  and ($3::text is null or action = $3)
+  and ($4::text is null or actor = $4)
+  and ($5::timestamptz is null or at >= $5)
+  and ($6::timestamptz is null or at <= $6)
+  and ((not $7::boolean) or (at, id) < ($8::timestamptz, $9::uuid))
+order by at desc, id desc
+limit $10
+`
+
+type ListAuditEntriesParams struct {
+	Entity   pgtype.Text
+	EntityID pgtype.Text
+	Action   pgtype.Text
+	Actor    pgtype.Text
+	FromAt   pgtype.Timestamptz
+	ToAt     pgtype.Timestamptz
+	HasAfter bool
+	AfterAt  pgtype.Timestamptz
+	AfterID  uuid.UUID
+	PageSize int32
+}
+
+// Newest first. A NULL filter is not applied.
+func (q *Queries) ListAuditEntries(ctx context.Context, arg ListAuditEntriesParams) ([]AuditLog, error) {
+	rows, err := q.db.Query(ctx, listAuditEntries,
+		arg.Entity,
+		arg.EntityID,
+		arg.Action,
+		arg.Actor,
+		arg.FromAt,
+		arg.ToAt,
+		arg.HasAfter,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditLog
+	for rows.Next() {
+		var i AuditLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.Entity,
+			&i.EntityID,
+			&i.Action,
+			&i.FromState,
+			&i.ToState,
+			&i.Actor,
+			&i.Reason,
+			&i.At,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

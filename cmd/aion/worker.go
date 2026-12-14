@@ -65,6 +65,10 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 			"chaos.run":  execution.ChaosHandler(),
 			"email.send": execution.EmailHandler(smtpadapter.New(mail.Addr, mail.From)),
 			"report.pdf": execution.ReportHandler(pdfadapter.New(), storage),
+			// The daily cleaning of old data (spec 032).
+			"system.retention": execution.RetentionHandler(
+				retentionStore{Repository: taskspg.NewRepository(pool), audit: auditpg.NewRepository(pool)},
+				settings.RetentionDays, kernel.SystemClock{}, logger),
 		}
 	}
 	queues, err := execution.Queues("go", execution.Weights(settings.QueueWeights))

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -228,8 +229,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		limit := platform.RateLimit(
 			platform.RateLimitSettings{Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst},
 			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf})
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP()},
-			identityModule.Middleware(append(tasks.Scopes(), scheduling.Scopes()...)), limit,
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool))},
+			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes())), limit,
 			taskModule.Middleware(), scheduleModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
@@ -308,10 +309,14 @@ func clientOf(ctx context.Context) (string, bool) {
 type apiServer struct {
 	*tasks.HTTPHandler
 	*scheduleHandler
+	*auditHandler
 }
 
 // scheduleHandler has its own name, because both handlers are called HTTPHandler.
 type scheduleHandler = scheduling.HTTPHandler
+
+// auditHandler is the handler of GET /audit.
+type auditHandler = audit.HTTPHandler
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
 func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface,
