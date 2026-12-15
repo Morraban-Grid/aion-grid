@@ -17,6 +17,7 @@ import (
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
+	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/scheduling"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
 )
@@ -184,7 +185,7 @@ func TestAC_014_10_ScopesMatchContract(t *testing.T) {
 		}
 	}
 	got := map[string]string{}
-	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes()) {
+	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes()) {
 		got[requirement.Method+" "+requirement.Path] = requirement.Scope
 	}
 	assert.Equal(t, want, got)

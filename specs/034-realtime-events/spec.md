@@ -1,5 +1,5 @@
 # 034 — Real-time events (Redis pub/sub and SSE)
-Status: Planned
+Status: In progress
 Phase: 3 · Requirements: FR-043 (server side), section 10.2 `GET /events` · ADRs: ADR-0123, ADR-0124, ADR-0125
 
 ## Context and goal
