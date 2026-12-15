@@ -18,9 +18,9 @@ func (n *recordingNotifier) QueueChanged(_ context.Context, stats domain.QueueSt
 	n.changed = append(n.changed, stats)
 }
 
-type fakeLister struct{ stats []domain.QueueStats }
+type fakeQueueLister struct{ stats []domain.QueueStats }
 
-func (f *fakeLister) List(context.Context) ([]domain.QueueStats, error) { return f.stats, nil }
+func (f *fakeQueueLister) List(context.Context) ([]domain.QueueStats, error) { return f.stats, nil }
 
 func eight() []domain.QueueStats {
 	var all []domain.QueueStats
@@ -32,7 +32,7 @@ func eight() []domain.QueueStats {
 
 // AC-034-04
 func TestAC_034_04_TheFirstRoundPublishesEightQueuesAndAQuietRoundNone(t *testing.T) {
-	lister, notifier := &fakeLister{stats: eight()}, &recordingNotifier{}
+	lister, notifier := &fakeQueueLister{stats: eight()}, &recordingNotifier{}
 	watcher := app.NewQueueWatcher(lister, notifier)
 
 	taken, err := watcher.DispatchBatch(context.Background(), 100)
@@ -48,7 +48,7 @@ func TestAC_034_04_TheFirstRoundPublishesEightQueuesAndAQuietRoundNone(t *testin
 
 // AC-034-04
 func TestAC_034_04_OnlyTheQueuesThatChangedArePublished(t *testing.T) {
-	lister, notifier := &fakeLister{stats: eight()}, &recordingNotifier{}
+	lister, notifier := &fakeQueueLister{stats: eight()}, &recordingNotifier{}
 	watcher := app.NewQueueWatcher(lister, notifier)
 	_, _ = watcher.DispatchBatch(context.Background(), 1)
 	notifier.changed = nil
@@ -65,7 +65,7 @@ func TestAC_034_04_OnlyTheQueuesThatChangedArePublished(t *testing.T) {
 
 // AC-034-04
 func TestAC_034_04_TheGrowingLatencyAloneIsNotAChange(t *testing.T) {
-	lister, notifier := &fakeLister{stats: eight()}, &recordingNotifier{}
+	lister, notifier := &fakeQueueLister{stats: eight()}, &recordingNotifier{}
 	watcher := app.NewQueueWatcher(lister, notifier)
 	_, _ = watcher.DispatchBatch(context.Background(), 1)
 	notifier.changed = nil

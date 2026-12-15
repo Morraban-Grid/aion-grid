@@ -160,8 +160,8 @@ func TestAC_034_01_02_06_14_ASubmittedTaskIsAnEvent(t *testing.T) {
 	_, err := pubsub.Receive(context.Background())
 	require.NoError(t, err)
 
-	status, body := submit(t, api, `{"type":"chaos.run","payload":{"sleep_ms":1,"note":"secret-payload"}}`, "")
-	require.Equal(t, 201, status, body)
+	status, body := submit(t, api, `{"type":"chaos.run","payload":{"sleep_ms":1}}`, "")
+	require.Equal(t, 202, status, body)
 	var created struct {
 		ID string `json:"id"`
 	}
@@ -177,7 +177,7 @@ func TestAC_034_01_02_06_14_ASubmittedTaskIsAnEvent(t *testing.T) {
 	var channelEvent map[string]any
 	require.NoError(t, json.Unmarshal([]byte(message.Payload), &channelEvent))
 	assert.Equal(t, "task.status_changed", channelEvent["type"])
-	assert.NotContains(t, message.Payload, "secret-payload")
+	assert.NotContains(t, message.Payload, "sleep_ms")
 	assert.NotContains(t, message.Payload, testClient)
 }
 
@@ -281,11 +281,11 @@ func TestAC_034_05_ARedisThatFailsDoesNotFailTheOperation(t *testing.T) {
 	}))
 	base := "http://" + address(t, logs)
 
-	status, body := submit(t, base, `{"type":"chaos.run","payload":{"sleep_ms":1,"note":"secret-payload"}}`, "")
+	status, body := submit(t, base, `{"type":"chaos.run","payload":{"sleep_ms":1}}`, "")
 
-	assert.Equal(t, 201, status, body)
+	assert.Equal(t, 202, status, body)
 	require.Eventually(t, func() bool { return logs.entry("event publish failed") != nil }, 10*time.Second, 20*time.Millisecond, "%s", logs)
-	assert.NotContains(t, logs.String(), "secret-payload")
+	assert.NotContains(t, logs.String(), "sleep_ms")
 	assert.Equal(t, "task.status_changed", logs.entry("event publish failed")["type"])
 }
 

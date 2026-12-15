@@ -19,6 +19,7 @@ import (
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
 	s3adapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/s3"
 	smtpadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/smtp"
+	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 	"github.com/Morraban-Grid/aion-grid/internal/tasks"
@@ -45,7 +46,7 @@ func drainTimeout(grace time.Duration) time.Duration { return grace - min(reserv
 
 // newWorker joins the queues, the runner of execution and the changes of tasks (spec 019).
 func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.UniversalClient,
-	lookup func(string) (string, bool), logger *slog.Logger) (*workerRole, error) {
+	lookup func(string) (string, bool), logger *slog.Logger, events *platform.Events) (*workerRole, error) {
 	mail, err := config.LoadMail(lookup)
 	if err != nil {
 		return nil, err
@@ -81,7 +82,7 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		Tasks:      repository,
 		Executions: executionpg.NewRepository(pool),
 		Transactor: repository,
-		Audit:      audit.New(auditpg.NewRepository(pool), clock, ids),
+		Audit:      audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, ids),
 		Clock:      clock,
 		IDs:        ids,
 		Logger:     logger,
@@ -93,7 +94,7 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 		host = "unknown"
 	}
 	presence := execution.NewPresence(execution.PresenceConfig{
-		Registry: executionpg.NewRepository(pool),
+		Registry: newEventRegistry(executionpg.NewRepository(pool), events),
 		Worker: execution.Worker{
 			ID: workerID, Runtime: "go", Host: host, Queues: slices.Sorted(maps.Keys(queues)),
 			Concurrency: settings.WorkerConcurrency,

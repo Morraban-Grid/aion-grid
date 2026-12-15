@@ -23,7 +23,6 @@ import (
 )
 
 type feed struct {
-	mu       sync.Mutex
 	messages chan []byte
 	ready    chan struct{}
 	once     sync.Once
@@ -38,7 +37,7 @@ func (f *feed) Subscribe(context.Context) (ports.Subscription, error) {
 func (f *feed) Messages() <-chan []byte { return f.messages }
 func (f *feed) Close() error            { return nil }
 
-func serve(t *testing.T, max int, heartbeat time.Duration) (*httptest.Server, *app.Hub, *feed) {
+func serveEvents(t *testing.T, max int, heartbeat time.Duration) (*httptest.Server, *app.Hub, *feed) {
 	t.Helper()
 	source := newFeed()
 	hub := app.NewHub(source, kerneltest.NewClock(time.Now()), app.HubSettings{
@@ -81,7 +80,7 @@ func line(t *testing.T, reader *bufio.Reader) string {
 
 // AC-034-06, AC-034-01
 func TestAC_034_06_01_TheStreamHasTheHeadersAndTheFramesOfSSE(t *testing.T) {
-	server, _, source := serve(t, 10, time.Hour)
+	server, _, source := serveEvents(t, 10, time.Hour)
 	response, reader, _ := open(t, server)
 	assert.Equal(t, 200, response.StatusCode)
 	assert.Equal(t, "text/event-stream", response.Header.Get("Content-Type"))
@@ -100,7 +99,7 @@ func TestAC_034_06_01_TheStreamHasTheHeadersAndTheFramesOfSSE(t *testing.T) {
 
 // AC-034-07
 func TestAC_034_07_ASilentStreamSendsAHeartbeat(t *testing.T) {
-	server, _, _ := serve(t, 10, 30*time.Millisecond)
+	server, _, _ := serveEvents(t, 10, 30*time.Millisecond)
 	_, reader, _ := open(t, server)
 
 	assert.Equal(t, ": heartbeat", line(t, reader))
@@ -110,7 +109,7 @@ func TestAC_034_07_ASilentStreamSendsAHeartbeat(t *testing.T) {
 
 // AC-034-10
 func TestAC_034_10_TheRequestAfterTheLimitIs503AndAClosedStreamFreesItsSlot(t *testing.T) {
-	server, hub, _ := serve(t, 1, time.Hour)
+	server, hub, _ := serveEvents(t, 1, time.Hour)
 	_, _, closeFirst := open(t, server)
 
 	second, err := http.Get(server.URL)
@@ -132,7 +131,7 @@ func TestAC_034_10_TheRequestAfterTheLimitIs503AndAClosedStreamFreesItsSlot(t *t
 
 // AC-034-12
 func TestAC_034_12_TheHubThatClosesEndsTheResponse(t *testing.T) {
-	server, hub, _ := serve(t, 10, time.Hour)
+	server, hub, _ := serveEvents(t, 10, time.Hour)
 	_, reader, _ := open(t, server)
 
 	hub.Close()
@@ -151,7 +150,7 @@ func TestAC_034_11_TheRouteNeedsTheScope(t *testing.T) {
 }
 
 func TestTheErrorOfTheHubIsUnavailable(t *testing.T) {
-	_, hub, _ := serve(t, 0, time.Hour)
+	_, hub, _ := serveEvents(t, 0, time.Hour)
 	_, err := hub.Join()
 	assert.Equal(t, kernel.KindUnavailable, kernel.KindOf(err))
 }

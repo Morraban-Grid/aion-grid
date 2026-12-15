@@ -102,6 +102,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	defer func() { _ = broker.Close() }()
 
+	events := platform.NewEvents(redis.NewEventPublisher(broker), kernel.SystemClock{}, logger)
+
 	// Built before listening, so that a wrong default stops the start.
 	var taskModule *tasks.Module
 	var scheduleModule *scheduling.Module
@@ -132,7 +134,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Executions: execution.New(executionpg.NewRepository(pool)),
 			Outbox:     repository,
 			Transactor: repository,
-			Audit:      audit.New(auditpg.NewRepository(pool), clock, ids),
+			Audit:      audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, ids),
 			Clock:      clock,
 			IDs:        ids,
 			Logger:     logger,
@@ -140,13 +142,13 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		if err != nil {
 			return err
 		}
-		submitter, err := newCronSubmitter(settings, repository, clock, ids, logger, pool)
+		submitter, err := newCronSubmitter(settings, repository, clock, ids, logger, pool, events)
 		if err != nil {
 			return err
 		}
 		scheduleModule = scheduling.New(scheduling.Settings{MaxPayload: settings.MaxPayload}, scheduling.Dependencies{
 			Repository: schedulingpg.NewRepository(pool), Transactor: schedulingpg.NewRepository(pool), Tasks: submitter,
-			Audit: audit.New(auditpg.NewRepository(pool), clock, ids), Clock: clock, IDs: ids, Logger: logger,
+			Audit: audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, ids), Clock: clock, IDs: ids, Logger: logger,
 		})
 	}
 
@@ -162,7 +164,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Tasks:      repository,
 			Broker:     asynqadapter.NewBroker(broker),
 			Transactor: repository,
-			Audit:      audit.New(auditpg.NewRepository(pool), clock, kernel.UUIDv7Generator{}),
+			Audit:      audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, kernel.UUIDv7Generator{}),
 			Clock:      clock,
 			Logger:     logger,
 		})
@@ -176,11 +178,11 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Due:        repository,
 			Tasks:      repository,
 			Transactor: repository,
-			Audit:      audit.New(auditpg.NewRepository(pool), clock, kernel.UUIDv7Generator{}),
+			Audit:      audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, kernel.UUIDv7Generator{}),
 			Clock:      clock,
 			Logger:     logger,
 		})
-		submitter, err := newCronSubmitter(settings, repository, clock, kernel.UUIDv7Generator{}, logger, pool)
+		submitter, err := newCronSubmitter(settings, repository, clock, kernel.UUIDv7Generator{}, logger, pool, events)
 		if err != nil {
 			return err
 		}
@@ -199,10 +201,15 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			}, logger),
 			// The detector of the lost workers runs once per heartbeat interval (spec 029).
 			execution.NewRelay(execution.NewLostDetector(execution.DetectorConfig{
-				Registry: executionpg.NewRepository(pool), Interval: settings.HeartbeatInterval,
+				Registry: newEventRegistry(executionpg.NewRepository(pool), events), Interval: settings.HeartbeatInterval,
 				Misses: settings.HeartbeatMisses, Retention: settings.WorkerRetention, Clock: clock, Logger: logger,
 			}), execution.RelaySettings{
 				Name: "workers", Poll: settings.HeartbeatInterval, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: settings.HeartbeatInterval,
+			}, logger),
+			// The queues whose numbers changed are published for the dashboard (spec 034).
+			execution.NewRelay(execution.NewQueueWatcher(asynqadapter.NewControl(broker), execution.Weights(settings.QueueWeights),
+				queueNotifier{events: events}), execution.RelaySettings{
+				Name: "queue events", Poll: settings.EventsQueuePoll, Batch: loop.Batch, Grace: loop.Grace, ErrorWait: settings.EventsQueuePoll,
 			}, logger),
 			// Only the leader scheduler fires the cron ticks (spec 031).
 			execution.NewRelay(ticker, execution.RelaySettings{
@@ -213,7 +220,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 
 	var consumer *workerRole
 	if role == "worker" {
-		consumer, err = newWorker(settings, pool, broker, lookup, logger)
+		consumer, err = newWorker(settings, pool, broker, lookup, logger, events)
 		if err != nil {
 			return err
 		}
@@ -223,6 +230,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", server.HTTPAddr, err)
 	}
+	var hub *platform.Hub
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
 	handler := module.Handler()
 	if role == "api" {
@@ -234,8 +242,10 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Audit:   audit.New(auditpg.NewRepository(pool), kernel.SystemClock{}, kernel.UUIDv7Generator{}),
 			Weights: execution.Weights(settings.QueueWeights),
 		})
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule},
-			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes())), limit,
+		hub = platform.NewHub(redis.NewEventSubscriber(broker), kernel.SystemClock{}, settings.SSEMaxClients, logger)
+		streamer := platform.NewStreamer(hub, settings.SSEHeartbeat)
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer},
+			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes())), limit,
 			taskModule.Middleware(), scheduleModule.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
@@ -245,7 +255,13 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	// the others stop serving at the signal.
 	serving, stopServing := context.WithCancel(ctx)
 	defer stopServing()
+	if hub != nil {
+		go func() { _ = hub.Run(serving) }() // the streams end when the API stops
+	}
 	stopping := func() {
+		if hub != nil {
+			hub.Close() // a stream never ends by itself, and the stop waits for open requests
+		}
 		module.Stopping()
 		logger.Info("stopping")
 	}
@@ -316,6 +332,7 @@ type apiServer struct {
 	*scheduleHandler
 	*auditHandler
 	*queueHandler
+	*platform.Streamer
 }
 
 // scheduleHandler has its own name, because both handlers are called HTTPHandler.

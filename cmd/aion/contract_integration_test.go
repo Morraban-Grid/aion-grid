@@ -53,6 +53,8 @@ func schemathesis(t *testing.T, address string) (int, string) {
 				"run", "/tmp/openapi.yaml",
 				"--url", "http://" + testcontainers.HostInternal + ":" + portText + "/api/v1",
 				"--checks", "all",
+				// The stream of events never ends, so it cannot be tested like the others (AC-034-15).
+				"--exclude-path", "/events",
 				"--header", "Authorization: Bearer " + token,
 			},
 			WaitingFor: wait.ForExit(),

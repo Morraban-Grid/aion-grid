@@ -110,14 +110,14 @@ deps:
     mayDependOn: [identity-domain, identity-ports, identity-app, api-contract]
     anyVendorDeps: true
   platform:
-    mayDependOn: [platform-domain, platform-ports, platform-app, platform-adapters]
+    mayDependOn: [platform-domain, platform-ports, platform-app, platform-adapters, identity]
   platform-ports:
     mayDependOn: [platform-domain]
   platform-app:
     deepScan: false # ADR-0088
     mayDependOn: [platform-domain, platform-ports, tasks, scheduling, execution, audit, identity]
   platform-adapters:
-    mayDependOn: [platform-domain, platform-ports, platform-app, api-contract]
+    mayDependOn: [platform-domain, platform-ports, platform-app, api-contract, identity]
     anyVendorDeps: true
   shared-config:
     anyVendorDeps: true

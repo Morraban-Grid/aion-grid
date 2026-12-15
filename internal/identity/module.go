@@ -28,6 +28,7 @@ const (
 	ScopeQueuesRead     = domain.ScopeQueuesRead
 	ScopeQueuesWrite    = domain.ScopeQueuesWrite
 	ScopeWorkersRead    = domain.ScopeWorkersRead
+	ScopeEventsRead     = domain.ScopeEventsRead
 )
 
 // Types of the module.

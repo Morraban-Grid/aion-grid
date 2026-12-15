@@ -95,21 +95,21 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-034-01 | FR-043 | TBD |
-| AC-034-02 | FR-043 | TBD |
-| AC-034-03 | FR-043 | TBD |
-| AC-034-04 | FR-043 | TBD |
-| AC-034-05 | FR-043 | TBD |
-| AC-034-06 | FR-043 | TBD |
-| AC-034-07 | FR-043 | TBD |
-| AC-034-08 | FR-043 | TBD |
-| AC-034-09 | FR-043 | TBD |
-| AC-034-10 | FR-043 | TBD |
-| AC-034-11 | FR-043 | TBD |
-| AC-034-12 | FR-043 | TBD |
-| AC-034-13 | FR-043 | TBD |
-| AC-034-14 | FR-043 | TBD |
-| AC-034-15 | FR-043 | TBD |
+| AC-034-01 | FR-043 | `TestAC_034_01_PublishesTheEncodedEvent`, `TestAC_034_01_TheEventIsJSONWithTypeTimeAndData`, `TestAC_034_01_02_06_14_ASubmittedTaskIsAnEvent`, `TestAC_034_06_01_TheStreamHasTheHeadersAndTheFramesOfSSE` |
+| AC-034-02 | FR-043 | `TestAC_034_02_ATaskEntryBecomesATaskEvent`, `TestAC_034_02_OtherEntitiesAndFailedAppendsPublishNothing`, `TestAC_034_02_AfterCommitRunsOnlyWhenTheTransactionCommits`, `TestAC_034_02_AfterCommitOutsideATransactionRunsAtOnce` |
+| AC-034-03 | FR-043 | `TestAC_034_03_WorkerChangesBecomeWorkerEvents`, `TestAC_034_03_AHeartbeatThatKeepsTheStatusPublishesNothing`, `TestAC_034_03_AWorkerThatStartsAndStopsIsAnEvent` |
+| AC-034-04 | FR-043 | `TestAC_034_04_TheFirstRoundPublishesEightQueuesAndAQuietRoundNone`, `TestAC_034_04_OnlyTheQueuesThatChangedArePublished`, `TestAC_034_04_TheQueueEventHasTheFieldsOfTheQueueList`, `TestAC_034_04_TheSchedulerPublishesTheQueuesThatChange` |
+| AC-034-05 | FR-043 | `TestAC_034_05_AFailureIsLoggedWithoutTheContentAndNotReturned`, `TestAC_034_05_ARedisThatFailsDoesNotFailTheOperation` |
+| AC-034-06 | FR-043 | `TestAC_034_06_08_EveryClientGetsEveryEventInOrder`, `TestAC_034_06_AClientDoesNotGetWhatCameBeforeItJoined`, `TestAC_034_06_07_ANewClientGetsOnlyWhatComesAfterAndHeartbeats` |
+| AC-034-07 | FR-043 | `TestAC_034_07_ASilentStreamSendsAHeartbeat`, `TestAC_034_06_07_ANewClientGetsOnlyWhatComesAfterAndHeartbeats` |
+| AC-034-08 | FR-043 | `TestAC_034_06_08_EveryClientGetsEveryEventInOrder`, `TestAC_034_08_EveryClientOfEveryInstanceGetsTheEvent` |
+| AC-034-09 | FR-043 | `TestAC_034_09_ASlowClientIsClosedAndTheOthersKeepGoing` |
+| AC-034-10 | FR-043 | `TestAC_034_10_TheLimitOfClientsAndTheSlotThatIsFreed`, `TestAC_034_10_TheRequestAfterTheLimitIs503AndAClosedStreamFreesItsSlot`, `TestAC_034_10_TheLimitOfStreams` |
+| AC-034-11 | FR-043 | `TestAC_034_11_TheRouteNeedsTheScope`, `TestAC_034_11_TheStreamNeedsTheScope`, `TestAC_014_10_ScopesMatchContract` |
+| AC-034-12 | FR-043 | `TestAC_034_12_CloseEndsEveryStreamAndRefusesNewOnes`, `TestAC_034_12_TheStopEndsTheStreams` |
+| AC-034-13 | FR-043 | `TestAC_034_13_ALostSubscriptionIsRestoredAndTheClientsAreToldToReset` (hub and integration) |
+| AC-034-14 | FR-043 | `TestAC_034_02_ATaskEntryBecomesATaskEvent`, `TestAC_034_01_02_06_14_ASubmittedTaskIsAnEvent` |
+| AC-034-15 | FR-043 | `TestAC_034_15_TheContractDescribesTheStream`, `TestAC_011_09_Contract` |
 
 ## Open questions
 - None.

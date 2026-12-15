@@ -794,6 +794,45 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /events:
+    get:
+      operationId: streamEvents
+      summary: Follow the changes of tasks, workers and queues as they happen.
+      description: >-
+        A stream of Server-Sent Events that never ends by itself (ADR-0123, ADR-0124). Each message has the
+        `event` `task.status_changed`, `worker.updated` or `queue.stats`, and as `data` the JSON
+        `{"type", "at", "data"}`; it only says that something changed, so read the details with the other
+        endpoints. A comment line `: heartbeat` keeps the connection open when nothing happens. The event
+        `stream.reset` says that events may have been lost: read the state again. There is no replay: a client
+        that reconnects gets only what happens after. It is 503 when the instance has too many open streams.
+      security:
+        - bearerAuth: [events:read]
+      responses:
+        "200":
+          description: The stream of events.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
   /queues:
     get:
       operationId: listQueues
@@ -1024,7 +1063,7 @@ components:
         submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
         tasks (ADR-0109). `schedules:read` reads the cron schedules and `schedules:write` changes
         them (ADR-0115). `audit:read` reads the audit log (ADR-0117). `queues:read` reads the queues,
-        `queues:write` pauses and resumes them and `workers:read` reads the workers (ADR-0122).
+        `queues:write` pauses and resumes them and `workers:read` reads the workers (ADR-0122). `events:read` opens the stream of events (ADR-0125).
   responses:
     Unauthenticated:
       description: The access token is missing or not valid.

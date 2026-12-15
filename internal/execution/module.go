@@ -214,3 +214,16 @@ func NewHTTP(config QueueAPIConfig) *HTTPHandler {
 
 // Scopes tells the scope that each route of the module needs.
 func Scopes() []identity.Requirement { return httpadapter.Scopes() }
+
+// QueueStats are the numbers of a queue, and QueueNotifier is told about the queues that changed.
+type (
+	QueueStats    = domain.QueueStats
+	QueueNotifier = app.QueueNotifier
+)
+
+// NewQueueWatcher returns the loop body of the scheduler that tells which queues changed since its last round
+// (ADR-0123). Run it with NewRelay, whose poll is AION_EVENTS_QUEUE_POLL.
+func NewQueueWatcher(control QueueControl, weights Weights, notifier QueueNotifier) Dispatcher {
+	queues := app.NewQueues(app.QueuesConfig{Control: control, Weights: weights})
+	return app.NewQueueWatcher(queues, notifier)
+}
