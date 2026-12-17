@@ -96,18 +96,18 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-035-01 | FR-018 | TBD |
-| AC-035-02 | FR-018 | TBD |
-| AC-035-03 | FR-018 | TBD |
-| AC-035-04 | FR-018 | TBD |
-| AC-035-05 | FR-018 | TBD |
-| AC-035-06 | FR-018 | TBD |
-| AC-035-07 | FR-018 | TBD |
-| AC-035-08 | FR-018 | TBD |
-| AC-035-09 | FR-018 | TBD |
-| AC-035-10 | FR-018 | TBD |
-| AC-035-11 | FR-018 | TBD |
-| AC-035-12 | FR-018 | TBD |
+| AC-035-01 | FR-018 | `TestAC_035_01_TheServiceAndTheMessagesAreThoseOfTheSpec` (Go) |
+| AC-035-02 | FR-018 | `TestAC_035_02_TheEnvelopesHaveOneOfWithTheNumbersOfTheSpec` (Go) |
+| AC-035-03 | FR-018 | `TestAC_035_03_TheOutcomeValuesHaveThePrefix` (Go), `test_ac_035_03_the_outcome_values` (Python) |
+| AC-035-04 | FR-018 | `test_ac_035_04_buf_lint_runs_in_make_and_in_ci`; `make lint-proto` in the job `lint-go` |
+| AC-035-05 | FR-018 | `test_ac_035_05_buf_breaking_runs_against_main`; `make breaking-proto` in the job `lint-go` (tried by hand: a removed field fails) |
+| AC-035-06 | FR-018 | `test_ac_035_06_generation_is_checked`; `make check-generate` in the job `lint-go` |
+| AC-035-07 | FR-018 | `test_ac_035_07_the_stubs_import_and_have_the_service`, `test_ac_035_07_every_message_makes_the_round_trip`, `test_ac_035_07_the_envelopes_carry_one_member` |
+| AC-035-08 | FR-018 | `TestAC_035_08_TheGoldenAssignmentIsTheSameInBothLanguages`, `TestAC_035_08_AResultWrittenByPythonIsReadByGo`, `test_ac_035_08_python_reads_the_assignment_that_go_wrote`, `test_ac_035_08_the_result_that_go_reads_is_the_one_python_writes` |
+| AC-035-09 | FR-018 | `TestAC_035_09_AServerAndAClientTalkOverTheGeneratedStubs` |
+| AC-035-10 | FR-018 | `test_ac_035_10_the_tool_versions_are_fixed`; `make check-generate` (generating again changes nothing) |
+| AC-035-11 | FR-018 | `make lint-go` (0 issues), `make lint-arch` and `make coverage` run with the generated code |
+| AC-035-12 | FR-018 | `test_ac_035_12_the_spec_shows_the_real_contract` |
 
 ## Open questions
 - None.

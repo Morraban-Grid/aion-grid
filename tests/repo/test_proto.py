@@ -20,14 +20,14 @@ class ProtoTest(unittest.TestCase):
         self.assertEqual(2, len(re.findall(r"_STANDARD_NAME", buf)), "only the two rules of ADR-0126 are off")
         makefile = read("Makefile")
         self.assertRegex(makefile, r"(?m)^lint:.*lint-proto")
-        self.assertRegex(makefile, r"(?m)^lint-proto:.*\n\t.*buf.* lint")
+        self.assertRegex(makefile, r"(?m)^lint-proto:.*\n\t.*BUF.* lint")
         self.assertIn("make lint-proto", read(".github/workflows/ci.yml"))
 
     def test_ac_035_05_buf_breaking_runs_against_main(self):
         self.assertRegex(read("buf.yaml"), r"(?s)breaking:\s*\n\s*use:\s*\n\s*- FILE")
         makefile = read("Makefile")
         self.assertRegex(makefile, r"(?m)^breaking-proto:")
-        self.assertIn(".git#branch=main", makefile)
+        self.assertIn(".git#ref=refs/remotes/origin/main", makefile)
         ci = read(".github/workflows/ci.yml")
         self.assertIn("make breaking-proto", ci)
         self.assertIn("fetch-depth: 0", ci)
@@ -39,7 +39,7 @@ class ProtoTest(unittest.TestCase):
         check = re.search(r"(?ms)^check-generate:.*?(\n\n|\Z)", makefile).group(0)
         for target in (generate, check):
             self.assertIn("proto/generate-python.sh", target)
-            self.assertIn("buf", target)
+            self.assertIn("$(BUF)", target)
         self.assertIn("make check-generate", read(".github/workflows/ci.yml"))
         self.assertIn("test-proto", re.search(r"(?ms)^test:.*?\n\n", makefile).group(0))
 
