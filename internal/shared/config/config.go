@@ -24,13 +24,18 @@ type Config struct {
 	ShutdownGrace     time.Duration
 	OutboxPoll        time.Duration
 	CronPoll          time.Duration
-	OutboxBatch       int
-	IdempotencyTTL    time.Duration
-	MaxPayload        int64 // bytes
-	MaxResult         int64 // bytes
-	RetentionDays     int
-	RateLimitClient   RateLimit
-	LogLevel          slog.Level
+	// EventsQueuePoll is how often the scheduler publishes the queues that changed (ADR-0123).
+	EventsQueuePoll time.Duration
+	// SSEHeartbeat is the silence after which a stream sends a comment, and SSEMaxClients the open streams of an API.
+	SSEHeartbeat    time.Duration
+	SSEMaxClients   int
+	OutboxBatch     int
+	IdempotencyTTL  time.Duration
+	MaxPayload      int64 // bytes
+	MaxResult       int64 // bytes
+	RetentionDays   int
+	RateLimitClient RateLimit
+	LogLevel        slog.Level
 }
 
 // QueueWeights are the weights of the four priority queues.
@@ -60,6 +65,9 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		ShutdownGrace:     read(l, "AION_SHUTDOWN_GRACE", "30s", parseDuration),
 		OutboxPoll:        read(l, "AION_OUTBOX_POLL", "200ms", parseDuration),
 		CronPoll:          read(l, "AION_CRON_POLL", "1s", parseDuration),
+		EventsQueuePoll:   read(l, "AION_EVENTS_QUEUE_POLL", "5s", parseDuration),
+		SSEHeartbeat:      read(l, "AION_SSE_HEARTBEAT", "15s", parseDuration),
+		SSEMaxClients:     read(l, "AION_SSE_MAX_CLIENTS", "1000", parseCount),
 		OutboxBatch:       read(l, "AION_OUTBOX_BATCH", "100", parseCount),
 		IdempotencyTTL:    read(l, "AION_IDEMPOTENCY_TTL", "24h", parseDuration),
 		MaxPayload:        read(l, "AION_MAX_PAYLOAD", "256KiB", parseSize),

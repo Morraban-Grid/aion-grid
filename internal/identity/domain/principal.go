@@ -24,6 +24,8 @@ const (
 	ScopeQueuesRead  = "queues:read"
 	ScopeQueuesWrite = "queues:write"
 	ScopeWorkersRead = "workers:read"
+	// ScopeEventsRead opens the stream of real-time events (ADR-0125).
+	ScopeEventsRead = "events:read"
 )
 
 // Principal is who made a request: the client of a verified token and what it may do.

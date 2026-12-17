@@ -92,7 +92,9 @@ The queue is derived from `registry[type].runtime` + `priority`. Clients only ev
 
 ### 7.7 Real-time events
 
-Workers and the API publish domain events (`task.status_changed`, `worker.heartbeat`, `queue.stats`) to the Redis pub/sub channel `aion:events`. Each API instance subscribes and fans out to SSE clients. Events are notifications only; the dashboard re-fetches details through REST.
+Every process publishes small JSON notifications `{type, at, data}` to the Redis pub/sub channel `aion:events` after the change was committed: `task.status_changed` (`task_id`, `from`, `to`), `worker.updated` (`worker_id`, `status`) and `queue.stats` (the fields of an item of `GET /queues`). Task events come from the audit entry of each task transition (a decorator in the composition root, with `database.AfterCommit`), worker events from the worker registry when a status changes, and the scheduler publishes `queue.stats` every `AION_EVENTS_QUEUE_POLL` for the queues that changed. Publishing is best-effort: a failure is logged and never fails the operation (ADR-0123).
+
+Each API instance has one Redis subscription (the hub) and gives each event to its SSE clients on `GET /events` (scope `events:read`, ADR-0125). A client with a full buffer of 64 events is closed, a silent stream gets a `: heartbeat` comment every `AION_SSE_HEARTBEAT`, at most `AION_SSE_MAX_CLIENTS` streams are open per instance, and nothing is replayed. When the subscription is lost the hub subscribes again with a backoff and sends `stream.reset` so that clients read the state again (ADR-0124). Events are notifications only; the dashboard re-fetches details through REST.
 
 ## 8. Key flows
 

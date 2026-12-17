@@ -360,6 +360,9 @@ All configurable through environment variables (prefix `AION_`).
 | Graceful shutdown grace | 30 s (Asynq shutdown 25 s) | `AION_SHUTDOWN_GRACE` |
 | Outbox poll / batch | 200 ms / 100 | `AION_OUTBOX_POLL`, `AION_OUTBOX_BATCH` |
 | Cron poll of the leader scheduler | 1 s | `AION_CRON_POLL` |
+| Publication of the changed queue stats (scheduler) | 5 s | `AION_EVENTS_QUEUE_POLL` |
+| Heartbeat comment of an SSE stream | 15 s | `AION_SSE_HEARTBEAT` |
+| Open SSE streams per API instance | 1000 | `AION_SSE_MAX_CLIENTS` |
 | Idempotency key TTL | 24 h | `AION_IDEMPOTENCY_TTL` |
 | Payload max size | 256 KiB | `AION_MAX_PAYLOAD` |
 | Result JSON max size | 64 KiB | `AION_MAX_RESULT` |

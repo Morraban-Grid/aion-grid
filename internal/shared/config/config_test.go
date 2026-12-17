@@ -35,6 +35,9 @@ func defaults() config.Config {
 		OutboxPoll:        200 * time.Millisecond,
 		OutboxBatch:       100,
 		CronPoll:          time.Second,
+		EventsQueuePoll:   5 * time.Second,
+		SSEHeartbeat:      15 * time.Second,
+		SSEMaxClients:     1000,
 		IdempotencyTTL:    24 * time.Hour,
 		MaxPayload:        256 * 1024,
 		MaxResult:         64 * 1024,
@@ -75,6 +78,9 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		"AION_HEARTBEAT_INTERVAL":  "5s",
 		"AION_HEARTBEAT_MISSES":    "2",
 		"AION_CRON_POLL":           "3s",
+		"AION_EVENTS_QUEUE_POLL":   "2s",
+		"AION_SSE_HEARTBEAT":       "3s",
+		"AION_SSE_MAX_CLIENTS":     "7",
 		"AION_WORKER_RETENTION":    "12h",
 		"AION_SHUTDOWN_GRACE":      "20s",
 		"AION_OUTBOX_POLL":         "50ms",
@@ -92,7 +98,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		WorkerConcurrency: 4, DefaultMaxRetries: 7,
 		RetryBase: time.Second, RetryCap: time.Minute, DefaultTimeout: 90 * time.Second,
 		HeartbeatInterval: 5 * time.Second, HeartbeatMisses: 2, WorkerRetention: 12 * time.Hour, ShutdownGrace: 20 * time.Second,
-		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, IdempotencyTTL: time.Hour,
+		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, EventsQueuePoll: 2 * time.Second, SSEHeartbeat: 3 * time.Second, SSEMaxClients: 7, IdempotencyTTL: time.Hour,
 		MaxPayload: 1024 * 1024, MaxResult: 32 * 1024, RetentionDays: 7,
 		RateLimitClient: config.RateLimit{RequestsPerSecond: 5, Burst: 9},
 		LogLevel:        slog.LevelDebug,
@@ -111,6 +117,9 @@ func TestAC_006_03_InvalidValues(t *testing.T) {
 		"AION_RETRY_BASE":         {"2 s", "0s", "-1s", "5"},
 		"AION_WORKER_RETENTION":   {"0s", "-1h", "a day"}, // AC-029-11
 		"AION_CRON_POLL":          {"0s", "-1s", "fast"},  // AC-031-15
+		"AION_EVENTS_QUEUE_POLL":  {"0s", "-1s", "fast"},  // AC-034-04
+		"AION_SSE_HEARTBEAT":      {"0s", "-1s", "fast"},  // AC-034-07
+		"AION_SSE_MAX_CLIENTS":    {"0", "-1", "many"},    // AC-034-10
 		"AION_HEARTBEAT_INTERVAL": {"0s", "ten"},          // AC-029-11
 		"AION_HEARTBEAT_MISSES":   {"0", "-3"},            // AC-029-11
 		"AION_MAX_PAYLOAD":        {"256", "0KiB", "1GiB", "-1KiB", "9223372036854775807MiB"},

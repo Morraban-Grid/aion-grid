@@ -156,6 +156,19 @@ if Redis loses its data the queues are active again, and `redis-cli del "asynq:{
 hand. `GET /api/v1/workers` lists the workers, newest start first, with the filters `status` and `runtime` and the
 same `limit` and `cursor` as the other lists (scope `workers:read`, ADR-0122).
 
+### Real-time events
+
+`GET /api/v1/events` is a stream of Server-Sent Events (scope `events:read`, ADR-0125). Each message has the `event`
+`task.status_changed`, `worker.updated` or `queue.stats`, and as `data` the JSON `{"type", "at", "data"}`; it only
+says that something changed, so read the details with the other endpoints. The events are published to the Redis
+channel `aion:events` after the change was committed, and a failure to publish never fails the operation
+(ADR-0123). A silent stream gets the comment `: heartbeat` every `AION_SSE_HEARTBEAT` (15 s); each API instance
+serves at most `AION_SSE_MAX_CLIENTS` (1000) streams and answers 503 to the next one; a client that does not read is
+closed. Nothing is replayed: a client that connects or reconnects gets only what happens after, and the event
+`stream.reset` says that events may have been lost, so read the state again (ADR-0124). The scheduler publishes
+`queue.stats` every `AION_EVENTS_QUEUE_POLL` (5 s) for the queues whose numbers changed. Try it with
+`curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/events`.
+
 ### Running tasks
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with

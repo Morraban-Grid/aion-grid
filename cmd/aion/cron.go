@@ -9,6 +9,7 @@ import (
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
+	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/scheduling"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
@@ -20,7 +21,7 @@ import (
 type cronSubmitter struct{ submitter *tasks.Submitter }
 
 func newCronSubmitter(settings config.Config, repository *taskspg.Repository, clock kernel.Clock,
-	ids kernel.IDGenerator, logger *slog.Logger, pool *pgxpool.Pool) (cronSubmitter, error) {
+	ids kernel.IDGenerator, logger *slog.Logger, pool *pgxpool.Pool, events *platform.Events) (cronSubmitter, error) {
 	submitter, err := tasks.NewSubmitter(tasks.Settings{
 		DefaultTimeout:    settings.DefaultTimeout,
 		DefaultMaxRetries: settings.DefaultMaxRetries,
@@ -28,7 +29,7 @@ func newCronSubmitter(settings config.Config, repository *taskspg.Repository, cl
 		IdempotencyTTL:    settings.IdempotencyTTL,
 	}, tasks.SubmitterDependencies{
 		Tasks: repository, Outbox: repository, Transactor: repository,
-		Audit: audit.New(auditpg.NewRepository(pool), clock, ids), Clock: clock, IDs: ids, Logger: logger,
+		Audit: audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, ids), Clock: clock, IDs: ids, Logger: logger,
 	})
 	return cronSubmitter{submitter: submitter}, err
 }

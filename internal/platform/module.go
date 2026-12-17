@@ -8,16 +8,25 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	httpadapter "github.com/Morraban-Grid/aion-grid/internal/platform/adapters/http"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/app"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/ports"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
 const (
 	checkTimeout = 3 * time.Second
 	// limitTimeout is how long a request waits for the rate limiter before it is let through.
 	limitTimeout = 200 * time.Millisecond
+	// publishTimeout is how long an event waits for Redis (ADR-0123).
+	publishTimeout = time.Second
+	// hubBuffer is how many events wait for one client of the stream, and the backoff of the subscription
+	// is the one of ADR-0124.
+	hubBuffer  = 64
+	backoffMin = 100 * time.Millisecond
+	backoffMax = 5 * time.Second
 )
 
 // Types of the module.
@@ -65,3 +74,37 @@ func (m *Module) Handler() http.Handler { return m.handler }
 
 // Stopping marks the role as no longer ready.
 func (m *Module) Stopping() { m.readiness.Stopping() }
+
+// Types of the real-time events.
+type (
+	// Events publishes the events.
+	Events = app.Events
+	// EventPublisher sends an encoded event to every API instance.
+	EventPublisher = ports.EventPublisher
+	// EventSubscriber subscribes to the events.
+	EventSubscriber = ports.EventSubscriber
+	// Hub gives the events to the open streams of an API instance.
+	Hub = app.Hub
+	// Streamer serves GET /events.
+	Streamer = httpadapter.Streamer
+)
+
+// NewEvents returns the publisher of events; a failure to publish is logged and never returned (ADR-0123).
+func NewEvents(publisher EventPublisher, clock kernel.Clock, logger *slog.Logger) *Events {
+	return app.NewEvents(publisher, clock, publishTimeout, logger)
+}
+
+// NewHub returns the hub of an API instance, which serves at most maxClients streams (ADR-0124).
+func NewHub(subscriber EventSubscriber, clock kernel.Clock, maxClients int, logger *slog.Logger) *Hub {
+	return app.NewHub(subscriber, clock, app.HubSettings{
+		MaxClients: maxClients, Buffer: hubBuffer, BackoffMin: backoffMin, BackoffMax: backoffMax,
+	}, logger)
+}
+
+// NewStreamer returns the handler of GET /events.
+func NewStreamer(hub *Hub, heartbeat time.Duration) *Streamer {
+	return httpadapter.NewStreamer(hub, heartbeat)
+}
+
+// Scopes tells the scope that each route of the module needs.
+func Scopes() []identity.Requirement { return httpadapter.Scopes() }
