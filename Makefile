@@ -1,10 +1,15 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build images test lint lint-go lint-arch images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
+.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 OAPI := go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0 --config api/oapi-codegen.yaml
+BUF := go run github.com/bufbuild/buf/cmd/buf@v1.76.0
+PROTOC_GEN_GO := google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+PROTOC_GEN_GO_GRPC := google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+GRPCIO_TOOLS := grpcio-tools==1.86.1
+PYVENV := bin/pyvenv
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
@@ -26,15 +31,36 @@ test: ## Run the Go tests and the repository checks
 	go test ./...
 	python3 -B -m unittest discover -s tests/docs
 	python3 -B -m unittest discover -s tests/repo
+	@$(MAKE) --no-print-directory test-proto
 	@$(MAKE) --no-print-directory coverage
 
-lint: lint-go lint-arch ## Run all linters
+lint: lint-go lint-arch lint-proto ## Run all linters
 
 lint-go: ## Lint and check the format of the Go code
 	$(GOLANGCI_LINT) run ./...
 
 lint-arch: ## Check the architecture rules
 	$(GO_ARCH_LINT) check
+
+lint-proto: ## Lint the worker contract
+	$(BUF) lint
+
+breaking-proto: ## Fail if the worker contract changes in a way that is not compatible with main
+	@if git cat-file -e origin/main:proto/aion/worker/v1/worker.proto 2>/dev/null; then \
+		$(BUF) breaking --against '.git#ref=refs/remotes/origin/main'; \
+	else echo "main has no worker contract yet: nothing to compare"; fi
+
+proto-tools: ## Install the plugins of the contract in bin/tools and grpcio-tools in bin/pyvenv
+	@mkdir -p bin/tools
+	GOBIN=$(CURDIR)/bin/tools go install $(PROTOC_GEN_GO)
+	GOBIN=$(CURDIR)/bin/tools go install $(PROTOC_GEN_GO_GRPC)
+	@if [ ! -f "$(PYVENV)/.$(GRPCIO_TOOLS)" ]; then \
+		command -v python3 >/dev/null || { echo "python3 with venv is needed to generate the Python code"; exit 1; }; \
+		rm -rf $(PYVENV) && python3 -m venv $(PYVENV) && $(PYVENV)/bin/pip install --quiet $(GRPCIO_TOOLS) && touch "$(PYVENV)/.$(GRPCIO_TOOLS)"; \
+	fi
+
+test-proto: proto-tools ## Run the Python tests of the worker contract
+	$(PYVENV)/bin/python -B -m unittest discover -s tests/proto
 
 env:
 	@sh deploy/compose/generate-env.sh .env
@@ -65,12 +91,20 @@ test-integration: ## Run the integration tests (needs Docker)
 migrate: build ## Apply the migrations to the local database
 	@sh deploy/compose/run.sh migrate up
 
-generate: ## Generate the code from db/ and api/
+generate: proto-tools ## Generate the code from db/, api/ and proto/
 	$(SQLC) generate
 	$(OAPI) -o internal/shared/api/openapi.gen.go api/openapi.yaml
+	rm -rf internal/execution/adapters/grpc/gen
+	$(BUF) generate
+	sh proto/generate-python.sh
 
-check-generate: ## Fail if the generated code is out of date
+check-generate: proto-tools ## Fail if the generated code is out of date
 	$(SQLC) diff
 	@mkdir -p bin
 	$(OAPI) -o bin/openapi.gen.tmp api/openapi.yaml
 	diff -u internal/shared/api/openapi.gen.go bin/openapi.gen.tmp
+	@tmp=$$(mktemp -d) && \
+		$(BUF) generate -o "$$tmp" && \
+		sh proto/generate-python.sh "$$tmp/python" && \
+		diff -r "$$tmp/internal/execution/adapters/grpc/gen" internal/execution/adapters/grpc/gen && \
+		diff -r "$$tmp/python" workers/python/aion_worker/gen

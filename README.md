@@ -169,6 +169,16 @@ closed. Nothing is replayed: a client that connects or reconnects gets only what
 `queue.stats` every `AION_EVENTS_QUEUE_POLL` (5 s) for the queues whose numbers changed. Try it with
 `curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/events`.
 
+### The contract of the Python workers
+
+Python workers talk to the Worker Gateway over one gRPC stream, `aion.worker.v1.WorkerService/Connect`, described in
+`proto/aion/worker/v1/worker.proto` (spec 035; the roles that use it come in specs 036 and 037). The contract only
+changes in compatible ways: add a field with a new number, never reuse or remove one, and mark a retired field
+`reserved`. `make lint` runs `buf lint`, and CI runs `buf breaking` against `main`. `make generate` writes the Go code
+(`internal/execution/adapters/grpc/gen`) and the Python code (`workers/python/aion_worker/gen`) with the tools of
+fixed versions (it installs `grpcio-tools` in `bin/pyvenv`, so it needs `python3` with `venv` and internet the first
+time); both are committed, and `make check-generate` fails when they do not match the `.proto`.
+
 ### Running tasks
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with

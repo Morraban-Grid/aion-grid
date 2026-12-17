@@ -293,10 +293,13 @@ Sliding window per `client_id` (or user ID) in Redis. Defaults: 50 req/s burst 1
 
 ## 11. gRPC contract (Worker Gateway)
 
-`proto/aion/worker/v1/worker.proto` (managed with `buf`; `buf lint` + `buf breaking` in CI). Generated code for Go (`internal/execution/adapters/grpc/gen`) and Python (`workers/python/aion_worker/gen`).
+`proto/aion/worker/v1/worker.proto` (managed with `buf`; `buf lint` + `buf breaking` in CI). The values of `Result.Outcome` have the prefix `OUTCOME_` and the stream keeps the names `WorkerMessage` and `GatewayMessage` (ADR-0126). Generated code for Go (`internal/execution/adapters/grpc/gen`) and Python (`workers/python/aion_worker/gen`).
 
 ```proto
 syntax = "proto3";
+
+// The contract between the Worker Gateway (aion gateway) and the Python workers (ADR-0126). It only changes in
+// compatible ways: `buf breaking` refuses the others. A field that is not needed any more is marked `reserved`.
 package aion.worker.v1;
 
 service WorkerService {
@@ -304,16 +307,18 @@ service WorkerService {
   rpc Connect(stream WorkerMessage) returns (stream GatewayMessage);
 }
 
+// What a worker sends to the gateway.
 message WorkerMessage {
   oneof msg {
     Register register = 1;   // first message
-    Heartbeat heartbeat = 2; // every 10 s
+    Heartbeat heartbeat = 2; // every heartbeat_interval_seconds
     Progress progress = 3;
     Result result = 4;
     Draining draining = 5;   // graceful shutdown started
   }
 }
 
+// What the gateway sends to a worker.
 message GatewayMessage {
   oneof msg {
     Registered registered = 1;
@@ -323,22 +328,65 @@ message GatewayMessage {
   }
 }
 
-message Register   { string worker_id = 1; repeated string task_types = 2; int32 concurrency = 3; string version = 4; }
-message Registered { string worker_id = 1; int32 heartbeat_interval_seconds = 2; }
-message Heartbeat  { string worker_id = 1; int32 running = 2; }
-message Assignment { string task_id = 1; string type = 2; bytes payload_json = 3; int32 attempt = 4; int64 deadline_unix_ms = 5; map<string,string> trace_context = 6; }
-message Progress   { string task_id = 1; int32 percent = 2; string message = 3; }
+message Register {
+  string worker_id = 1;
+  repeated string task_types = 2;
+  int32 concurrency = 3;
+  string version = 4;
+}
+
+message Registered {
+  string worker_id = 1;
+  int32 heartbeat_interval_seconds = 2;
+}
+
+message Heartbeat {
+  string worker_id = 1;
+  int32 running = 2;
+}
+
+message Assignment {
+  string task_id = 1;
+  string type = 2;
+  bytes payload_json = 3;
+  int32 attempt = 4;
+  int64 deadline_unix_ms = 5;
+  map<string, string> trace_context = 6;
+}
+
+message Progress {
+  string task_id = 1;
+  int32 percent = 2;
+  string message = 3;
+}
+
 message Result {
   string task_id = 1;
-  enum Outcome { OUTCOME_UNSPECIFIED = 0; SUCCESS = 1; RETRYABLE_ERROR = 2; PERMANENT_ERROR = 3; CANCELLED = 4; }
+  enum Outcome {
+    OUTCOME_UNSPECIFIED = 0;
+    OUTCOME_SUCCESS = 1;
+    OUTCOME_RETRYABLE_ERROR = 2;
+    OUTCOME_PERMANENT_ERROR = 3;
+    OUTCOME_CANCELLED = 4;
+  }
   Outcome outcome = 2;
   bytes result_json = 3;
   repeated string result_refs = 4;
   string error = 5;
 }
-message Cancel   { string task_id = 1; string reason = 2; }
-message Draining { string worker_id = 1; }
-message Shutdown { int32 grace_seconds = 1; }
+
+message Cancel {
+  string task_id = 1;
+  string reason = 2;
+}
+
+message Draining {
+  string worker_id = 1;
+}
+
+message Shutdown {
+  int32 grace_seconds = 1;
+}
 ```
 
 Internal-only traffic (cluster network); mTLS is v2 work. Python workers authenticate with a shared token from a Sealed Secret in v1.

@@ -1,0 +1,14 @@
+# Go code of the worker contract (spec 035, ADR-0127). The plugins are installed by `make proto-tools`.
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/Morraban-Grid/aion-grid/internal/execution/adapters/grpc/gen
+plugins:
+  - local: bin/tools/protoc-gen-go
+    out: internal/execution/adapters/grpc/gen
+    opt: paths=source_relative
+  - local: bin/tools/protoc-gen-go-grpc
+    out: internal/execution/adapters/grpc/gen
+    opt: paths=source_relative

@@ -121,6 +121,8 @@ Each API instance has one Redis subscription (the hub) and gives each event to i
 
 ### 8.4 Python execution (Worker Gateway)
 
+The contract is `proto/aion/worker/v1/worker.proto` (spec 035, ADR-0126, ADR-0127): `buf lint` and `buf breaking` in CI, generated Go and Python code committed.
+
 1. Python worker opens `WorkerService.Connect` bidirectional stream, sends `Register{runtime, task_types, concurrency}`.
 2. `aion gateway` runs an Asynq server on `py.*` queues. Its Asynq handler for each task picks an idle connected Python worker with capacity, sends `Assignment`, and **blocks** until `Result`, timeout, cancellation or worker loss.
 3. Python worker sends `Heartbeat` every 10 s and `Progress` (optional), then `Result{success | retryable_error | permanent_error}`.
