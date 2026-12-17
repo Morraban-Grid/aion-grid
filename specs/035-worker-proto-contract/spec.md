@@ -1,5 +1,5 @@
 # 035 — Worker contract (Protocol Buffers with buf)
-Status: In progress
+Status: Done
 Phase: 4 · Requirements: FR-018 (foundation), section 11 `gRPC contract` · ADRs: ADR-0126, ADR-0127
 
 ## Context and goal
