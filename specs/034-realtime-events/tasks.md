@@ -7,7 +7,7 @@
 - [x] T5 Add the glue of `cmd/aion` (audit decorator, worker registry decorator, queue poller), wire the API and scheduler roles and the shutdown of the streams
 - [x] T6 Update README, `docs/ARCHITECTURE.md`, `api/schemathesis.toml` and the contract test
 - [x] T7 Run all checks locally (lint, arch-lint, unit and integration tests, coverage, generated code)
-- [ ] T8 Check CI
-- [ ] T9 Update the traceability table and spec status
+- [x] T8 Check CI
+- [x] T9 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.
