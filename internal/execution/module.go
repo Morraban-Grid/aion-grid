@@ -78,6 +78,7 @@ const (
 	EndInterrupted = domain.EndInterrupted
 	EndRejected    = domain.EndRejected
 	EndTimedOut    = domain.EndTimedOut
+	EndLost        = domain.EndLost
 
 	NextDone  = domain.NextDone
 	NextRetry = domain.NextRetry
@@ -226,4 +227,23 @@ type (
 func NewQueueWatcher(control QueueControl, weights Weights, notifier QueueNotifier) Dispatcher {
 	queues := app.NewQueues(app.QueuesConfig{Control: control, Weights: weights})
 	return app.NewQueueWatcher(queues, notifier)
+}
+
+// The gateway of the Python workers (spec 036).
+type (
+	// Gateway keeps the connected Python workers and gives them jobs.
+	Gateway = app.Gateway
+	// GatewayConfig is what the gateway needs.
+	GatewayConfig = app.GatewayConfig
+	// GatewayProcessor runs the jobs of the python queues on the connected workers.
+	GatewayProcessor = app.GatewayProcessor
+)
+
+// NewGateway returns a gateway without workers.
+func NewGateway(config GatewayConfig) *Gateway { return app.NewGateway(config) }
+
+// NewGatewayProcessor returns the processor that the broker server of the gateway runs: its runner records
+// the attempts and finds its handlers in the workers that are connected.
+func NewGatewayProcessor(attempts Attempts, gateway *Gateway, runnerID kernel.ID, logger *slog.Logger) *GatewayProcessor {
+	return app.NewGatewayProcessor(gateway, app.NewRunnerWithHandlers(attempts, gateway.Handlers(), runnerID, logger))
 }

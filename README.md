@@ -61,6 +61,9 @@ With the local dependencies running, `make run ROLE=api` starts a role. The role
 (port 8080), `scheduler` (8081), `worker` (8082) and `gateway` (8083). Each one answers
 `/healthz` and `/readyz`; `api` also serves the REST API. Stop it with Ctrl+C.
 
+`gateway` also needs `AION_GATEWAY_TOKEN`, which `make dev-deps` writes to `.env`, and listens for the Python workers on
+`127.0.0.1:50061` (`AION_GATEWAY_GRPC_ADDR`), see "The gateway of the Python workers".
+
 ## API
 
 The contract of the REST API is `api/openapi.yaml`; the endpoints are added to it as they are
@@ -172,12 +175,30 @@ closed. Nothing is replayed: a client that connects or reconnects gets only what
 ### The contract of the Python workers
 
 Python workers talk to the Worker Gateway over one gRPC stream, `aion.worker.v1.WorkerService/Connect`, described in
-`proto/aion/worker/v1/worker.proto` (spec 035; the roles that use it come in specs 036 and 037). The contract only
+`proto/aion/worker/v1/worker.proto` (spec 035; `aion gateway` serves it since spec 036 and the Python worker that uses it comes in spec 037). The contract only
 changes in compatible ways: add a field with a new number, never reuse or remove one, and mark a retired field
 `reserved`. `make lint` runs `buf lint`, and CI runs `buf breaking` against `main`. `make generate` writes the Go code
 (`internal/execution/adapters/grpc/gen`) and the Python code (`workers/python/aion_worker/gen`) with the tools of
 fixed versions (it installs `grpcio-tools` in `bin/pyvenv`, so it needs `python3` with `venv` and internet the first
 time); both are committed, and `make check-generate` fails when they do not match the `.proto`.
+
+### The gateway of the Python workers
+
+`aion gateway` takes the jobs of the `py.*` queues and gives each one to a connected Python worker, over the stream of the
+contract above. Settings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `AION_GATEWAY_TOKEN` | none, required | The secret that the workers send as `authorization: Bearer <token>`; `make dev-deps` writes one to `.env` and it is never logged |
+| `AION_GATEWAY_GRPC_ADDR` | `127.0.0.1:50061` | Where it listens; Windows reserves 50000 to 50059, so the local port is 50061 and Kubernetes uses `:50051` (ADR-0130) |
+| `AION_GATEWAY_CONCURRENCY` | 100 | Jobs that it holds at once |
+
+A worker sends `Register` first (a UUID as `worker_id`, at least one task type, concurrency of 1 or more) and then
+`Heartbeat` every `AION_HEARTBEAT_INTERVAL`; a new session with the same `worker_id` replaces the old one. A job goes to the
+worker with the most free slots, never above its concurrency. When no worker has a free slot for 2 s the job waits and is
+delivered again after 10 s, without an attempt or a retry. A worker that closes its stream or is silent for
+`AION_HEARTBEAT_MISSES` heartbeats is `lost`: its jobs end as `lost` and go back to the queue without spending a retry.
+A stop sends `Shutdown{grace_seconds}`, waits for the jobs in flight and puts back the ones that do not finish.
 
 ### Running tasks
 

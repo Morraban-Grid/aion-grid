@@ -218,9 +218,19 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		}
 	}
 
-	var consumer *workerRole
-	if role == "worker" {
+	var consumer interface{ Run(context.Context) error }
+	switch role {
+	case "worker":
 		consumer, err = newWorker(settings, pool, broker, lookup, logger, events)
+		if err != nil {
+			return err
+		}
+	case "gateway":
+		gateway, err := config.LoadGateway(lookup)
+		if err != nil {
+			return err
+		}
+		consumer, err = newGateway(settings, gateway, pool, broker, logger, events)
 		if err != nil {
 			return err
 		}

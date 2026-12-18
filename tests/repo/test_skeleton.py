@@ -31,6 +31,7 @@ ENV_EXAMPLE = {
     "AION_RETENTION_DAYS": "30",
     "AION_RATE_LIMIT_CLIENT": "50:100",
     "AION_LOG_LEVEL": "info",  # added by ADR-0077
+    "AION_GATEWAY_CONCURRENCY": "100",  # added by spec 036
 }
 
 

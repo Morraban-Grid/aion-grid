@@ -27,15 +27,17 @@ type Config struct {
 	// EventsQueuePoll is how often the scheduler publishes the queues that changed (ADR-0123).
 	EventsQueuePoll time.Duration
 	// SSEHeartbeat is the silence after which a stream sends a comment, and SSEMaxClients the open streams of an API.
-	SSEHeartbeat    time.Duration
-	SSEMaxClients   int
-	OutboxBatch     int
-	IdempotencyTTL  time.Duration
-	MaxPayload      int64 // bytes
-	MaxResult       int64 // bytes
-	RetentionDays   int
-	RateLimitClient RateLimit
-	LogLevel        slog.Level
+	SSEHeartbeat  time.Duration
+	SSEMaxClients int
+	// GatewayConcurrency is how many jobs the gateway may hold at once (ADR-0128).
+	GatewayConcurrency int
+	OutboxBatch        int
+	IdempotencyTTL     time.Duration
+	MaxPayload         int64 // bytes
+	MaxResult          int64 // bytes
+	RetentionDays      int
+	RateLimitClient    RateLimit
+	LogLevel           slog.Level
 }
 
 // QueueWeights are the weights of the four priority queues.
@@ -53,28 +55,29 @@ type RateLimit struct {
 func Load(lookup func(string) (string, bool)) (Config, error) {
 	l := &loader{lookup: lookup}
 	cfg := Config{
-		QueueWeights:      read(l, "AION_QUEUE_WEIGHTS", "8,4,2,1", parseWeights),
-		WorkerConcurrency: read(l, "AION_WORKER_CONCURRENCY", "10", parseCount),
-		DefaultMaxRetries: read(l, "AION_DEFAULT_MAX_RETRIES", "5", parseCount),
-		RetryBase:         read(l, "AION_RETRY_BASE", "2s", parseDuration),
-		RetryCap:          read(l, "AION_RETRY_CAP", "10m", parseDuration),
-		DefaultTimeout:    read(l, "AION_DEFAULT_TIMEOUT", "5m", parseDuration),
-		HeartbeatInterval: read(l, "AION_HEARTBEAT_INTERVAL", "10s", parseDuration),
-		HeartbeatMisses:   read(l, "AION_HEARTBEAT_MISSES", "3", parseCount),
-		WorkerRetention:   read(l, "AION_WORKER_RETENTION", "24h", parseDuration),
-		ShutdownGrace:     read(l, "AION_SHUTDOWN_GRACE", "30s", parseDuration),
-		OutboxPoll:        read(l, "AION_OUTBOX_POLL", "200ms", parseDuration),
-		CronPoll:          read(l, "AION_CRON_POLL", "1s", parseDuration),
-		EventsQueuePoll:   read(l, "AION_EVENTS_QUEUE_POLL", "5s", parseDuration),
-		SSEHeartbeat:      read(l, "AION_SSE_HEARTBEAT", "15s", parseDuration),
-		SSEMaxClients:     read(l, "AION_SSE_MAX_CLIENTS", "1000", parseCount),
-		OutboxBatch:       read(l, "AION_OUTBOX_BATCH", "100", parseCount),
-		IdempotencyTTL:    read(l, "AION_IDEMPOTENCY_TTL", "24h", parseDuration),
-		MaxPayload:        read(l, "AION_MAX_PAYLOAD", "256KiB", parseSize),
-		MaxResult:         read(l, "AION_MAX_RESULT", "64KiB", parseSize),
-		RetentionDays:     read(l, "AION_RETENTION_DAYS", "30", parseCount),
-		RateLimitClient:   read(l, "AION_RATE_LIMIT_CLIENT", "50:100", parseRateLimit),
-		LogLevel:          read(l, "AION_LOG_LEVEL", "info", parseLevel),
+		QueueWeights:       read(l, "AION_QUEUE_WEIGHTS", "8,4,2,1", parseWeights),
+		WorkerConcurrency:  read(l, "AION_WORKER_CONCURRENCY", "10", parseCount),
+		DefaultMaxRetries:  read(l, "AION_DEFAULT_MAX_RETRIES", "5", parseCount),
+		RetryBase:          read(l, "AION_RETRY_BASE", "2s", parseDuration),
+		RetryCap:           read(l, "AION_RETRY_CAP", "10m", parseDuration),
+		DefaultTimeout:     read(l, "AION_DEFAULT_TIMEOUT", "5m", parseDuration),
+		HeartbeatInterval:  read(l, "AION_HEARTBEAT_INTERVAL", "10s", parseDuration),
+		HeartbeatMisses:    read(l, "AION_HEARTBEAT_MISSES", "3", parseCount),
+		WorkerRetention:    read(l, "AION_WORKER_RETENTION", "24h", parseDuration),
+		ShutdownGrace:      read(l, "AION_SHUTDOWN_GRACE", "30s", parseDuration),
+		OutboxPoll:         read(l, "AION_OUTBOX_POLL", "200ms", parseDuration),
+		CronPoll:           read(l, "AION_CRON_POLL", "1s", parseDuration),
+		EventsQueuePoll:    read(l, "AION_EVENTS_QUEUE_POLL", "5s", parseDuration),
+		SSEHeartbeat:       read(l, "AION_SSE_HEARTBEAT", "15s", parseDuration),
+		SSEMaxClients:      read(l, "AION_SSE_MAX_CLIENTS", "1000", parseCount),
+		GatewayConcurrency: read(l, "AION_GATEWAY_CONCURRENCY", "100", parseCount),
+		OutboxBatch:        read(l, "AION_OUTBOX_BATCH", "100", parseCount),
+		IdempotencyTTL:     read(l, "AION_IDEMPOTENCY_TTL", "24h", parseDuration),
+		MaxPayload:         read(l, "AION_MAX_PAYLOAD", "256KiB", parseSize),
+		MaxResult:          read(l, "AION_MAX_RESULT", "64KiB", parseSize),
+		RetentionDays:      read(l, "AION_RETENTION_DAYS", "30", parseCount),
+		RateLimitClient:    read(l, "AION_RATE_LIMIT_CLIENT", "50:100", parseRateLimit),
+		LogLevel:           read(l, "AION_LOG_LEVEL", "info", parseLevel),
 	}
 	// A zero value means the variable was already reported as invalid.
 	if cfg.RetryBase > 0 && cfg.RetryCap > 0 && cfg.RetryCap < cfg.RetryBase {

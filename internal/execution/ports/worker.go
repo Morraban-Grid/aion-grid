@@ -14,6 +14,13 @@ type Handler interface {
 	Handle(ctx context.Context, input domain.Input) (domain.Result, error)
 }
 
+// HandlerSet finds the handler of a task type. A set may change while the runner works, as the
+// task types that the connected Python workers declare.
+type HandlerSet interface {
+	// Handler returns the handler of the type, if there is one now.
+	Handler(taskType string) (Handler, bool)
+}
+
 // Attempts changes the task as its attempts start and end. The tasks module provides it.
 type Attempts interface {
 	// Begin starts an attempt, or says why the job is not run.

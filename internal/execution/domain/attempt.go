@@ -24,6 +24,9 @@ type Delivery struct {
 	Trace  string
 	// Cancelled is closed when a client asked to cancel the task. It may be nil.
 	Cancelled <-chan struct{}
+	// WorkerID names the worker that runs the job when it is not the process that took it, as the Python
+	// workers of the gateway. The zero value means the runner's own id (ADR-0128).
+	WorkerID kernel.ID
 }
 
 // Verdict tells the broker what to do with a delivered job.
@@ -96,6 +99,9 @@ const (
 	EndRejected
 	// EndTimedOut says that it ran out of time. It is a retryable failure (FR-023).
 	EndTimedOut
+	// EndLost says that the worker that ran it disappeared. The task goes back to its queue without
+	// spending a retry (ADR-0128).
+	EndLost
 )
 
 // Ending is how an attempt ended.
