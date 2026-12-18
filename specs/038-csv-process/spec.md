@@ -1,5 +1,5 @@
 # 038 — Handler `csv.process` (Python)
-Status: Draft
+Status: Planned
 Phase: 4 · Requirements: FR-009, FR-010, FR-011, FR-018, FR-020, FR-021, FR-026 · ADRs: ADR-0134, ADR-0135
 
 ## Context and goal
