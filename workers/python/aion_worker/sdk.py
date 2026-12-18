@@ -46,7 +46,9 @@ class Context:
         cancelled: threading.Event,
         deadline: datetime | None = None,
         clock: Callable[[], float] = time.time,
+        log: Callable[..., None] | None = None,
     ) -> None:
+        self._log = log
         self.cancelled = cancelled
         self.deadline = deadline
         self._clock = clock
@@ -56,6 +58,11 @@ class Context:
         if self.deadline is None:
             return None
         return max(0.0, self.deadline.timestamp() - self._clock())
+
+    def info(self, msg: str, **fields: Any) -> None:
+        """Write a log line with the task id. Never give it a value of the payload or of a file."""
+        if self._log is not None:
+            self._log(msg, **fields)
 
     def raise_if_cancelled(self) -> None:
         """Raise Cancelled when the task was cancelled, the worker stops or the stream was lost."""
@@ -71,6 +78,15 @@ class HandlerRegistry:
 
     def __init__(self) -> None:
         self._handlers: dict[str, Handler] = {}
+        self._hooks: list[Callable[[Mapping[str, str]], None]] = []
+
+    def on_start(self, hook: Callable[[Mapping[str, str]], None]) -> None:
+        """Run the function with the environment before the worker starts; it raises ConfigError."""
+        self._hooks.append(hook)
+
+    def start(self, env: Mapping[str, str]) -> None:
+        for hook in self._hooks:
+            hook(env)
 
     def register(self, task_type: str, function: Handler) -> Handler:
         if not isinstance(task_type, str) or not task_type.strip():

@@ -22,7 +22,7 @@ type pythonProcess struct {
 	done    chan error
 }
 
-func startPython(t *testing.T, grpcAddr string, id uuid.UUID) *pythonProcess {
+func startPython(t *testing.T, grpcAddr string, id uuid.UUID, extra ...string) *pythonProcess {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	require.NoError(t, err)
@@ -35,6 +35,7 @@ func startPython(t *testing.T, grpcAddr string, id uuid.UUID) *pythonProcess {
 		"AION_WORKER_CONCURRENCY=2", "AION_SHUTDOWN_GRACE=5s", "AION_LOG_LEVEL=debug",
 		"AION_HANDLER_MODULES=support.e2e_handlers", "PYTHONPATH=tests", "PYTHONUNBUFFERED=1",
 	)
+	command.Env = append(command.Env, extra...) // a later value wins
 	logs := &syncBuffer{}
 	command.Stdout, command.Stderr = logs, logs
 	require.NoError(t, command.Start())

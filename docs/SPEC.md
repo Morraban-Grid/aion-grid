@@ -30,7 +30,7 @@ Example workloads: image processing, PDF report generation, sending emails, CSV 
 | `email.send` | Go | Send an email through SMTP to Mailpit |
 | `report.pdf` | Go | Generate a PDF report and store it in SeaweedFS |
 | `chaos.run` | Go | Configurable test task: sleep, fail N times, fail permanently, panic, exceed timeout, ignore cancellation |
-| `csv.process` | Python | Read a CSV from SeaweedFS, validate/aggregate it, store a result file |
+| `csv.process` | Python | Read a CSV from SeaweedFS, check its columns, aggregate it with `group_by` and store `result.csv` (ADR-0134) |
 | `image.resize` | Python | Resize an image from SeaweedFS (Pillow), store the output |
 
 ### 1.5 Hard constraints
@@ -416,6 +416,7 @@ All configurable through environment variables (prefix `AION_`).
 | Token of the Python workers | none, required by `aion gateway` and by the Python worker | `AION_GATEWAY_TOKEN` |
 | Gateway address of the Python worker | `127.0.0.1:50061` | `AION_GATEWAY_ADDR` |
 | Id, concurrency and handler modules of the Python worker | new UUID / 4 / `aion_worker.handlers` | `AION_WORKER_ID`, `AION_WORKER_CONCURRENCY`, `AION_HANDLER_MODULES` |
+| Object storage of the Python worker | `AION_S3_ENDPOINT` and keys required, bucket `aion-files`, 32 MiB | `AION_S3_ENDPOINT`, `AION_S3_ACCESS_KEY`, `AION_S3_SECRET_KEY`, `AION_S3_BUCKET`, `AION_MAX_FILE` |
 | Idempotency key TTL | 24 h | `AION_IDEMPOTENCY_TTL` |
 | Payload max size | 256 KiB | `AION_MAX_PAYLOAD` |
 | Result JSON max size | 64 KiB | `AION_MAX_RESULT` |
