@@ -60,6 +60,7 @@ func TestAC_026_06_07_TimeoutsOfTheRegisteredTypes(t *testing.T) {
 		"chaos.run":        {domain.ChaosRun(5*time.Minute, 5), 5 * time.Minute, time.Hour},
 		"csv.process":      {domain.CSVProcess(5), 5 * time.Minute, 30 * time.Minute},
 		"email.send":       {domain.EmailSend(5), 30 * time.Second, 5 * time.Minute},
+		"image.resize":     {domain.ImageResize(5), 2 * time.Minute, 10 * time.Minute},
 		"report.pdf":       {domain.ReportPDF(5), time.Minute, 10 * time.Minute},
 		"system.retention": {domain.Retention(5), 10 * time.Minute, time.Hour},
 	}

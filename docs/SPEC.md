@@ -31,7 +31,7 @@ Example workloads: image processing, PDF report generation, sending emails, CSV 
 | `report.pdf` | Go | Generate a PDF report and store it in SeaweedFS |
 | `chaos.run` | Go | Configurable test task: sleep, fail N times, fail permanently, panic, exceed timeout, ignore cancellation |
 | `csv.process` | Python | Read a CSV from SeaweedFS, check its columns, aggregate it with `group_by` and store `result.csv` (ADR-0134) |
-| `image.resize` | Python | Resize an image from SeaweedFS (Pillow), store the output |
+| `image.resize` | Python | Resize an image from SeaweedFS with Pillow (`fit`, `fill`, `stretch`) and store the output (ADR-0136) |
 
 ### 1.5 Hard constraints
 

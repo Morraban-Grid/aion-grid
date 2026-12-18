@@ -136,6 +136,7 @@ Implemented in spec 036 (ADR-0128 to ADR-0130):
 - The gateway writes the `workers` rows (`runtime = python`): `active` at `Register`, `draining` at `Draining`, `lost` when it is lost, `stopped` when a draining worker leaves.
 - The worker side is the package `aion_worker` (spec 037, ADR-0131 to ADR-0133): handlers run in threads and stop cooperatively, the worker reconnects with the same id and its waits grow from 1 s to 30 s, and a stop sends `Draining`, waits for the handlers up to the grace time and exits with code 0.
 - `csv.process` (spec 038, ADR-0134) is the first real handler: it checks the payload again, downloads the object to a temporary file, reads it row by row, aggregates in memory only the groups and uploads `result.csv`. The handlers reach SeaweedFS with the `minio` client and the `AION_S3_*` settings (ADR-0135).
+- `image.resize` (spec 039, ADR-0136) checks the number of pixels from the header before decoding, applies the EXIF orientation, resizes with Pillow and writes a new file without metadata; both handlers share one store.
 - A stop makes `/readyz` answer 503, sends `Shutdown{grace_seconds}`, waits for the jobs in flight and puts back, as `requeued`, the ones that do not finish.
 
 ### 8.5 Cancellation

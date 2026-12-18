@@ -235,8 +235,7 @@ The handlers run in threads (ADR-0131) and stop cooperatively: the SDK never kil
 | `AION_LOG_LEVEL` | info | debug, info, warn or error |
 | `AION_HANDLER_MODULES` | `aion_worker.handlers` | Modules to import, comma separated; they register the handlers |
 
-A worker with no handler ends with exit code 2. The default modules bring `csv.process` (the handler of `image.resize`
-comes in spec 039), so the worker also needs `AION_S3_ENDPOINT`, `AION_S3_ACCESS_KEY` and `AION_S3_SECRET_KEY`, and reads
+A worker with no handler ends with exit code 2. The default modules bring `csv.process` and `image.resize`, so the worker also needs `AION_S3_ENDPOINT`, `AION_S3_ACCESS_KEY` and `AION_S3_SECRET_KEY`, and reads
 `AION_S3_BUCKET` (`aion-files`) and `AION_MAX_FILE` (32MiB), like the Go worker. It sends a heartbeat every interval that the gateway says, and when the stream breaks it cancels its handlers and
 connects again with the same id, waiting 1 s, 2 s, 4 s ... up to 30 s; a refused token ends it with code 1 (ADR-0133).
 
@@ -265,6 +264,31 @@ route yet) and stores `result.csv` next to the other files of the task:
   The output is always separated by commas.
 - The result of the task is `file` (the reference of `result.csv`), `rows_read`, `rows_valid`, `rows_invalid`,
   `invalid_lines` (the first 100) and `output_rows`.
+
+#### `image.resize`
+
+It resizes a JPEG, PNG or WebP image that is already in the bucket and stores the result:
+
+```json
+{"type": "image.resize", "payload": {
+  "input": "s3://aion-files/incoming/photo.jpg",
+  "width": 400, "height": 400,
+  "mode": "fill",
+  "format": "webp",
+  "quality": 80
+}}
+```
+
+- `mode`: `fit` (default) keeps the proportions inside the box and needs `width` or `height`; `fill` covers the box and
+  cuts the center; `stretch` gives the box even if the image is deformed. The last two need both sides (1 to 10000).
+- The image is never enlarged unless `"allow_upscale": true`.
+- `format` is `jpeg`, `png` or `webp` (by default the one of the input, decided by its content); `quality` (1 to 100, 85)
+  applies to `jpeg` and `webp`. Transparency goes on white in `jpeg`.
+- The photo is turned as its EXIF orientation says and its metadata (with the location) is removed; the color profile
+  stays.
+- Animated images and images of more than 40 million pixels fail the task.
+- The output is `result.jpg`, `result.png` or `result.webp`, and the result of the task is `file`, `format`, `width`,
+  `height`, `size`, `source_width` and `source_height`.
 
 ### Running tasks
 
