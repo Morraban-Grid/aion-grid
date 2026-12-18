@@ -109,6 +109,31 @@ func TestAC_011_01_ListTaskTypes(t *testing.T) {
 	      }
 	    }
   }, {
+	    "name": "image.resize",
+	    "runtime": "python",
+	    "default_priority": "default",
+	    "default_timeout_seconds": 120,
+	    "max_timeout_seconds": 600,
+	    "default_max_retries": 5,
+	    "schema": {
+	      "$schema": "https://json-schema.org/draft/2020-12/schema",
+	      "type": "object",
+	      "additionalProperties": false,
+	      "required": ["input"],
+	      "anyOf": [{"required": ["width"]}, {"required": ["height"]}],
+	      "if": {"required": ["mode"], "properties": {"mode": {"enum": ["fill", "stretch"]}}},
+	      "then": {"required": ["width", "height"]},
+	      "properties": {
+	        "input": {"type": "string", "maxLength": 1100, "pattern": "^s3://[^/]+/.+$"},
+	        "width": {"type": "integer", "minimum": 1, "maximum": 10000},
+	        "height": {"type": "integer", "minimum": 1, "maximum": 10000},
+	        "mode": {"enum": ["fit", "fill", "stretch"]},
+	        "format": {"enum": ["jpeg", "png", "webp"]},
+	        "quality": {"type": "integer", "minimum": 1, "maximum": 100},
+	        "allow_upscale": {"type": "boolean"}
+	      }
+	    }
+	  }, {
 	    "name": "report.pdf",
 	    "runtime": "go",
 	    "default_priority": "default",

@@ -11,6 +11,7 @@ from aion_worker import Cancelled, Context, HandlerRegistry, PermanentError, Tas
 from aion_worker.config import StorageSettings
 from aion_worker.handlers import csv_process
 from aion_worker.handlers.csv_process.handler import process
+from aion_worker.handlers.storage_hook import StorageHook
 
 TASK = "01890000-0000-7000-8000-000000000001"
 COLUMNS = [
@@ -256,7 +257,7 @@ def test_ac_038_12_the_module_registers_the_type_and_reads_its_settings_at_start
         made.append(settings)
         return Store(HEADER.encode())
 
-    csv_process.install(registry, make)
+    csv_process.install(registry, StorageHook(registry, make))
     assert registry.types() == ["csv.process"]
     registry.start({"AION_S3_ENDPOINT": "http://h:1", "AION_S3_ACCESS_KEY": "a", "AION_S3_SECRET_KEY": "s"})
     function = registry.get("csv.process")
