@@ -70,6 +70,9 @@ func settings(overrides map[string]string) map[string]string {
 		"AION_S3_ENDPOINT":   "http://127.0.0.1:1",
 		"AION_S3_ACCESS_KEY": "test-access",
 		"AION_S3_SECRET_KEY": "test-secret",
+		// The gateway needs its token and a free port for its gRPC server (spec 036).
+		"AION_GATEWAY_TOKEN":     "test-gateway-token",
+		"AION_GATEWAY_GRPC_ADDR": "127.0.0.1:0",
 	}
 	for name, value := range overrides {
 		values[name] = value

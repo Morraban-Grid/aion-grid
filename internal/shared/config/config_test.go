@@ -22,28 +22,29 @@ func lookup(values map[string]string) func(string) (string, bool) {
 
 func defaults() config.Config {
 	return config.Config{
-		QueueWeights:      config.QueueWeights{Critical: 8, High: 4, Default: 2, Low: 1},
-		WorkerConcurrency: 10,
-		DefaultMaxRetries: 5,
-		RetryBase:         2 * time.Second,
-		RetryCap:          10 * time.Minute,
-		DefaultTimeout:    5 * time.Minute,
-		HeartbeatInterval: 10 * time.Second,
-		HeartbeatMisses:   3,
-		WorkerRetention:   24 * time.Hour,
-		ShutdownGrace:     30 * time.Second,
-		OutboxPoll:        200 * time.Millisecond,
-		OutboxBatch:       100,
-		CronPoll:          time.Second,
-		EventsQueuePoll:   5 * time.Second,
-		SSEHeartbeat:      15 * time.Second,
-		SSEMaxClients:     1000,
-		IdempotencyTTL:    24 * time.Hour,
-		MaxPayload:        256 * 1024,
-		MaxResult:         64 * 1024,
-		RetentionDays:     30,
-		RateLimitClient:   config.RateLimit{RequestsPerSecond: 50, Burst: 100},
-		LogLevel:          slog.LevelInfo,
+		QueueWeights:       config.QueueWeights{Critical: 8, High: 4, Default: 2, Low: 1},
+		WorkerConcurrency:  10,
+		DefaultMaxRetries:  5,
+		RetryBase:          2 * time.Second,
+		RetryCap:           10 * time.Minute,
+		DefaultTimeout:     5 * time.Minute,
+		HeartbeatInterval:  10 * time.Second,
+		HeartbeatMisses:    3,
+		WorkerRetention:    24 * time.Hour,
+		ShutdownGrace:      30 * time.Second,
+		OutboxPoll:         200 * time.Millisecond,
+		OutboxBatch:        100,
+		CronPoll:           time.Second,
+		EventsQueuePoll:    5 * time.Second,
+		SSEHeartbeat:       15 * time.Second,
+		SSEMaxClients:      1000,
+		GatewayConcurrency: 100,
+		IdempotencyTTL:     24 * time.Hour,
+		MaxPayload:         256 * 1024,
+		MaxResult:          64 * 1024,
+		RetentionDays:      30,
+		RateLimitClient:    config.RateLimit{RequestsPerSecond: 50, Burst: 100},
+		LogLevel:           slog.LevelInfo,
 	}
 }
 
@@ -60,7 +61,7 @@ func TestAC_006_01_Defaults(t *testing.T) {
 	for _, match := range regexp.MustCompile(`(?m)^# (AION_\w+)= +# default: (.+)$`).FindAllStringSubmatch(string(example), -1) {
 		documented[match[1]] = match[2]
 	}
-	assert.Len(t, documented, 19)
+	assert.Len(t, documented, 20)
 	got, err = config.Load(lookup(documented))
 	require.NoError(t, err)
 	assert.Equal(t, defaults(), got)
@@ -81,6 +82,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		"AION_EVENTS_QUEUE_POLL":   "2s",
 		"AION_SSE_HEARTBEAT":       "3s",
 		"AION_SSE_MAX_CLIENTS":     "7",
+		"AION_GATEWAY_CONCURRENCY": "12",
 		"AION_WORKER_RETENTION":    "12h",
 		"AION_SHUTDOWN_GRACE":      "20s",
 		"AION_OUTBOX_POLL":         "50ms",
@@ -98,7 +100,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		WorkerConcurrency: 4, DefaultMaxRetries: 7,
 		RetryBase: time.Second, RetryCap: time.Minute, DefaultTimeout: 90 * time.Second,
 		HeartbeatInterval: 5 * time.Second, HeartbeatMisses: 2, WorkerRetention: 12 * time.Hour, ShutdownGrace: 20 * time.Second,
-		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, EventsQueuePoll: 2 * time.Second, SSEHeartbeat: 3 * time.Second, SSEMaxClients: 7, IdempotencyTTL: time.Hour,
+		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, EventsQueuePoll: 2 * time.Second, SSEHeartbeat: 3 * time.Second, SSEMaxClients: 7, GatewayConcurrency: 12, IdempotencyTTL: time.Hour,
 		MaxPayload: 1024 * 1024, MaxResult: 32 * 1024, RetentionDays: 7,
 		RateLimitClient: config.RateLimit{RequestsPerSecond: 5, Burst: 9},
 		LogLevel:        slog.LevelDebug,
@@ -158,6 +160,22 @@ func TestAC_031_15_CronPoll(t *testing.T) {
 		_, err = config.Load(lookup(map[string]string{"AION_CRON_POLL": value}))
 		if assert.Error(t, err, value) {
 			assert.Contains(t, err.Error(), "AION_CRON_POLL")
+		}
+	}
+}
+
+// AC-036-01
+func TestAC_036_01_GatewayConcurrency(t *testing.T) {
+	got, err := config.Load(lookup(nil))
+	require.NoError(t, err)
+	assert.Equal(t, 100, got.GatewayConcurrency)
+	got, err = config.Load(lookup(map[string]string{"AION_GATEWAY_CONCURRENCY": "7"}))
+	require.NoError(t, err)
+	assert.Equal(t, 7, got.GatewayConcurrency)
+	for _, value := range []string{"0", "-1", "many"} {
+		_, err = config.Load(lookup(map[string]string{"AION_GATEWAY_CONCURRENCY": value}))
+		if assert.Error(t, err, value) {
+			assert.Contains(t, err.Error(), "AION_GATEWAY_CONCURRENCY")
 		}
 	}
 }

@@ -67,7 +67,8 @@ class CoverageGateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / "repo"
             shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
-            body = "".join(f"\tx += {n}\n" for n in range(300))
+            # Enough untested statements to take the gate below 80% however much code the modules have.
+            body = "".join(f"\tx += {n}\n" for n in range(3000))
             (copy / "internal/audit/domain/bad.go").write_text(
                 f"package domain\n\n// Untested has no test.\nfunc Untested() (x int) {{\n{body}\treturn x\n}}\n",
                 encoding="utf-8",

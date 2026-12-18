@@ -381,3 +381,57 @@ func TestAC_030_09_TheInterruptedAttemptIsLogged(t *testing.T) {
 	assert.Contains(t, text, `"attempt":1`)
 	assert.NotContains(t, text, "secret", "never the payload")
 }
+
+// AC-036-11: a handler that says the worker is lost ends the attempt as lost and the job goes back at once.
+func TestAC_036_11_ALostWorkerEndsTheAttemptAsLostAndRequeues(t *testing.T) {
+	a := running(time.Minute)
+	a.next = domain.NextRetry
+	r, _ := runner(a, func(context.Context, domain.Input) (domain.Result, error) {
+		return domain.Result{}, errors.Join(errors.New("the stream broke"), domain.ErrWorkerLost)
+	})
+
+	assert.Equal(t, domain.VerdictRequeue, r.Run(context.Background(), deliveryOf(a)))
+	assert.Equal(t, domain.EndLost, a.ending(t).Kind)
+}
+
+// AC-036-05: the attempt belongs to the worker that the delivery names.
+func TestAC_036_05_TheAttemptHasTheWorkerOfTheDelivery(t *testing.T) {
+	a := running(time.Minute)
+	r, _ := runner(a, func(context.Context, domain.Input) (domain.Result, error) { return domain.Result{}, nil })
+	other := kernel.UUIDv7Generator{}.NewID()
+	delivery := deliveryOf(a)
+	delivery.WorkerID = other
+
+	r.Run(context.Background(), delivery)
+	r.Run(context.Background(), deliveryOf(a))
+
+	require.Len(t, a.begun, 2)
+	assert.Equal(t, other, a.begun[0].WorkerID)
+	assert.Equal(t, workerID, a.begun[1].WorkerID, "without it the runner uses its own id")
+}
+
+type oneHandler struct{ handler ports.Handler }
+
+func (o oneHandler) Handler(taskType string) (ports.Handler, bool) {
+	return o.handler, taskType == "test.run" && o.handler != nil
+}
+
+// AC-036-05: the runner asks a set for its handlers, so that they can change while it runs.
+func TestAC_036_05_TheRunnerAsksTheSetOfHandlers(t *testing.T) {
+	a := running(time.Minute)
+	called := false
+	r := app.NewRunnerWithHandlers(a, oneHandler{handlerFunc(func(context.Context, domain.Input) (domain.Result, error) {
+		called = true
+		return domain.Result{}, nil
+	})}, workerID, slog.New(slog.DiscardHandler))
+
+	assert.Equal(t, domain.VerdictDone, r.Run(context.Background(), deliveryOf(a)))
+	assert.True(t, called)
+	assert.True(t, a.begun[0].Runnable)
+
+	b := running(time.Minute)
+	none := app.NewRunnerWithHandlers(b, oneHandler{}, workerID, slog.New(slog.DiscardHandler))
+	b.start.Action = domain.ActionWait // what the tasks module answers to a job that cannot run
+	assert.Equal(t, domain.VerdictWait, none.Run(context.Background(), deliveryOf(b)))
+	assert.False(t, b.begun[0].Runnable)
+}

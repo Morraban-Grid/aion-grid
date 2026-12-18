@@ -272,6 +272,20 @@ func TestAttemptsInterrupted(t *testing.T) {
 	assert.Equal(t, "requeued", w.executions[0].Outcome)
 }
 
+// AC-036-11
+func TestAC_036_11_ALostAttemptRequeuesWithoutSpendingARetry(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, nil)
+	start := w.begin(t, id)
+
+	assert.Equal(t, execution.NextRetry, w.finish(t, start, execution.Ending{Kind: execution.EndLost}))
+
+	assert.Equal(t, domain.StatusQueued, w.tasks[id].Status)
+	assert.Equal(t, 0, w.tasks[id].AttemptCount)
+	assert.Equal(t, "lost", w.executions[0].Outcome)
+	assert.Equal(t, "requeue", w.entries[1].Action)
+}
+
 // AC-019-14
 func TestAttemptsSaveNothingHalfWay(t *testing.T) {
 	w := newWork()
