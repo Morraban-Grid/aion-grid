@@ -5,3 +5,8 @@
 !internal
 !db
 !api
+!workers/python/pyproject.toml
+!workers/python/uv.lock
+!workers/python/README.md
+!workers/python/aion_worker
+**/__pycache__

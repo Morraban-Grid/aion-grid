@@ -82,7 +82,7 @@ Durations accept `30s`, `2m`, `500ms`.
 ## Dependencies added (exact versions, license)
 
 Runtime (`uv.lock` has the transitive ones): `grpcio==1.86.1` (Apache-2.0), `protobuf==7.37.0` (BSD-3-Clause).
-Development: `ruff==0.17.8` (MIT), `mypy==2.5.0` (MIT), `pytest==9.2.0` (MIT), `pytest-cov==7.1.0` (MIT),
+Development: `ruff==0.17.8` (MIT), `mypy==2.5.0` (MIT), `pytest==9.2.0` (MIT), `pytest-cov==7.1.0` (MIT), `pytest-timeout==2.4.0` (MIT), `hatchling==1.33.0` (MIT, the build backend),
 `types-protobuf==7.36.2.20261217` (Apache-2.0), `types-grpcio==1.86.1.20261217` (Apache-2.0).
 Tools: `uv==0.14.0` (MIT/Apache-2.0, installed with pip in `bin/uvenv`); Python 3.14 (PSF) from uv; image base
 `python:3.14.11-slim-trixie` pinned by digest (written in the Dockerfile). The generated code needs `protobuf>=7.35.1` and

@@ -1,5 +1,5 @@
 # 037 — Python worker SDK and image
-Status: Planned
+Status: In progress
 Phase: 4 · Requirements: FR-018, FR-026 (gRPC `Cancel`), FR-028, FR-029, FR-030 · ADRs: ADR-0131, ADR-0132, ADR-0133
 
 ## Context and goal
@@ -104,21 +104,21 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-037-01 | FR-018 | TBD |
-| AC-037-02 | FR-018 | TBD |
-| AC-037-03 | FR-018 | TBD |
-| AC-037-04 | FR-018 | TBD |
-| AC-037-05 | FR-029 | TBD |
-| AC-037-06 | FR-018 | TBD |
-| AC-037-07 | FR-018, FR-020, FR-021 | TBD |
-| AC-037-08 | FR-026 | TBD |
-| AC-037-09 | FR-023 | TBD |
-| AC-037-10 | FR-030, NFR-012 | TBD |
-| AC-037-11 | FR-028 | TBD |
-| AC-037-12 | NFR | TBD |
-| AC-037-13 | FR-018 | TBD |
-| AC-037-14 | FR-018 | TBD |
-| AC-037-15 | FR-018 | TBD |
+| AC-037-01 | FR-018 | `test_ac_037_01_it_is_a_uv_project_for_python_314_with_a_lock_file`, `test_ac_037_01_make_runs_the_checks_and_ci_has_a_job`; `make lint-python` and `make test-python` in the job `lint-python` |
+| AC-037-02 | FR-018 | `test_ac_037_02_*` (`tests/test_config.py`), `test_ac_037_02_a_missing_token_ends_with_code_2_and_names_the_variable` |
+| AC-037-03 | FR-018 | `test_ac_037_03_*` (`tests/test_sdk.py`) |
+| AC-037-04 | FR-018 | `test_ac_037_04_it_registers_with_the_token_and_what_it_can_do`, `test_ac_037_04_a_worker_with_no_handlers_ends_with_code_2`, `test_ac_037_04_a_heartbeat_interval_that_is_not_positive_becomes_10_seconds`, `test_ac_037_04_a_first_answer_that_is_not_registered_is_a_protocol_error_and_a_new_try`, `test_ac_037_04_the_handler_modules_are_imported_and_no_handler_is_code_2`, `test_ac_037_04_a_module_that_cannot_be_imported_is_code_2` |
+| AC-037-05 | FR-029 | `test_ac_037_05_heartbeats_say_how_many_handlers_run_even_when_all_slots_are_busy` |
+| AC-037-06 | FR-018 | `test_ac_037_06_*` (`tests/test_runner.py`), `test_ac_037_06_07_an_assignment_runs_and_its_result_comes_back`, `test_messages_that_the_worker_does_not_know_are_ignored` |
+| AC-037-07 | FR-018, FR-020, FR-021 | `test_ac_037_07_*` (`tests/test_runner.py`) |
+| AC-037-08 | FR-026 | `test_ac_037_08_*` (`tests/test_sdk.py`, `tests/test_runner.py`), `test_ac_037_08_a_cancel_reaches_the_handler` |
+| AC-037-09 | FR-023 | `test_ac_037_09_the_context_tells_the_time_that_is_left`, `test_ac_037_09_the_deadline_is_shown_and_does_not_stop_the_handler` |
+| AC-037-10 | FR-030, NFR-012 | `test_ac_037_10_*` (`tests/test_worker.py`, `tests/test_runner.py`) |
+| AC-037-11 | FR-028 | `test_ac_037_11_*` (`tests/test_worker.py`, `tests/test_backoff.py`, `tests/test_runner.py`) |
+| AC-037-12 | NFR | `test_ac_037_12_*` (`tests/test_log.py`, `tests/test_runner.py`, `tests/test_worker.py`) |
+| AC-037-13 | FR-018 | `test_ac_037_13_the_image_is_pinned_non_root_and_without_build_tools`, `test_ac_037_13_make_images_builds_both_images`, `test_ac_037_13_version`; the job `image` runs `make images` |
+| AC-037-14 | FR-018 | `TestAC_037_14_ARealPythonWorkerRunsTasksOfTheRealGateway` (Go integration) |
+| AC-037-15 | FR-018 | `test_ac_037_15_the_documents_describe_the_worker` |
 
 ## Open questions
 - None.
