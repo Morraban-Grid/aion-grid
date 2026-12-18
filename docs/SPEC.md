@@ -280,6 +280,8 @@ Retention (FR-035): a built-in cron schedule `system.retention` runs daily at 03
 | POST | `/auth/login` | public (challenge) | Verify credentials, accept Hydra login |
 | GET | `/auth/consent` | public (challenge) | Consent info |
 | POST | `/auth/consent` | public (challenge) | Accept/reject consent |
+| GET | `/auth/login` | public (challenge) | Whether Hydra already knows the user (ADR-0138) |
+| POST | `/auth/logout` | public (challenge) | Accept the logout |
 | GET | `/auth/me` | any user | Current user |
 | GET | `/events` | any user | **SSE** stream (`text/event-stream`) |
 | GET | `/healthz`, `/readyz` | public | Outside `/api/v1` |
@@ -422,6 +424,9 @@ All configurable through environment variables (prefix `AION_`).
 | Result JSON max size | 64 KiB | `AION_MAX_RESULT` |
 | Retention | 30 days | `AION_RETENTION_DAYS` |
 | Rate limit (clients) | 50 req/s, burst 100 | `AION_RATE_LIMIT_CLIENT` |
+| Rate limit (dashboard users) | 20 req/s, burst 40 | `AION_RATE_LIMIT_USER` |
+| Login attempts per address and email | 5 per minute | — |
+| Remembered login · token of a user | 8 h · 15 min | — |
 
 Large inputs/outputs (images, CSV, PDF) are stored in SeaweedFS; payloads and results carry object keys (`s3://aion-files/<task_id>/<name>`).
 

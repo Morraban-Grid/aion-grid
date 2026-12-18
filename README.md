@@ -347,7 +347,20 @@ password has 12 to 128 characters and is not the email; it is stored as an argon
 
 `GET` and `POST /api/v1/users` and `PATCH /api/v1/users/{id}` list, create, promote, demote, deactivate and reactivate
 users. They need a user token with the role `admin` of a user who is still an active admin; machine clients are refused.
-The last active admin cannot be demoted or deactivated. User tokens come with the login (specs 041 to 043).
+The last active admin cannot be demoted or deactivated.
+
+### Login of the dashboard
+
+Aion answers the login, consent and logout challenges of Hydra under `/api/v1/auth` (spec 041, ADR-0138); the screens
+come with specs 042 and 043. `make dev-deps` registers the dashboard in Hydra as the public PKCE client
+`aion-dashboard`, which `bin/aion admin dashboard-client` also does.
+
+- A login is remembered for 8 hours. Tokens last 15 minutes and there are no refresh tokens.
+- An `admin` gets every scope and a `viewer` only those that read. A role change reaches the next token.
+- At most 5 password attempts per minute for each address and email. `X-Forwarded-For` is only read from
+  `AION_TRUSTED_PROXIES`.
+- In the audit log, the idempotency keys and the rate limit (`AION_RATE_LIMIT_USER`, 20 requests per second) the
+  client is the user. `GET /api/v1/auth/me` answers who it is.
 
 ### Rate limit
 
