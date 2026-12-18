@@ -131,3 +131,25 @@ func TestTheTokenIsNeverLogged(t *testing.T) {
 	assert.NotContains(t, f.logs.String(), "secret-token-value")
 	assert.NotContains(t, recorder.Body.String(), "secret-token-value")
 }
+
+// AC-040-09
+func TestAC_040_09_ARouteThatNeedsARole(t *testing.T) {
+	for name, c := range map[string]struct {
+		principal domain.Principal
+		status    int
+	}{
+		"admin":   {domain.Principal{ClientID: "dashboard", Subject: "u", Role: domain.RoleAdmin}, http.StatusNoContent},
+		"viewer":  {domain.Principal{ClientID: "dashboard", Subject: "u", Role: domain.RoleViewer}, http.StatusForbidden},
+		"machine": {domain.Principal{ClientID: "c", Subject: "c", Scopes: []string{"tasks:write"}}, http.StatusForbidden},
+	} {
+		logger := slog.New(slog.DiscardHandler)
+		router := api.NewRouter(logger, kernel.UUIDv7Generator{})
+		requirements := []domain.Requirement{{Method: "GET", Path: "/api/v1/users", Role: domain.RoleAdmin}}
+		group := router.Group("/api/v1", httpadapter.Require(app.NewAuthenticator(verifier{principal: c.principal}), requirements, logger))
+		group.GET("/users", func(g *gin.Context) { g.Status(http.StatusNoContent) })
+		f := fixture{router: router}
+		recorder := f.do("GET", "/api/v1/users", "Bearer t")
+		assert.Equal(t, c.status, recorder.Code, name)
+		assert.Empty(t, recorder.Header().Get("WWW-Authenticate"), name)
+	}
+}

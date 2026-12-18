@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	jwtadapter "github.com/Morraban-Grid/aion-grid/internal/identity/adapters/jwt"
+	"github.com/Morraban-Grid/aion-grid/internal/identity/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
 
@@ -304,4 +305,17 @@ func TestBadKeySets(t *testing.T) {
 	require.NoError(t, err)
 	_, err = verifier.Verify(t.Context(), sign(t, jwt.SigningMethodRS256, "enc", h.rsa, claims(nil)))
 	assert.Equal(t, kernel.KindUnauthenticated, kernel.KindOf(err), "a key for encryption does not verify")
+}
+
+// AC-040-09: the subject and the role of a user token are read.
+func TestAC_040_09_UserClaims(t *testing.T) {
+	h := newHydra(t)
+	verifier, _ := newVerifier(h)
+	principal, err := verifier.Verify(t.Context(), h.token(func(c jwt.MapClaims) { c["sub"], c["role"] = "user-id", "admin" }))
+	require.NoError(t, err)
+	assert.Equal(t, "user-id", principal.Subject)
+	assert.Equal(t, domain.RoleAdmin, principal.Role)
+	principal, err = verifier.Verify(t.Context(), h.token(nil))
+	require.NoError(t, err)
+	assert.Empty(t, principal.Role)
 }
