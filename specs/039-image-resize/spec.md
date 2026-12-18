@@ -92,21 +92,21 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-039-01 | FR-010, FR-011 | TBD |
-| AC-039-02 | FR-010 | TBD |
-| AC-039-03 | FR-010 | TBD |
-| AC-039-04 | FR-009 | TBD |
-| AC-039-05 | FR-021 | TBD |
-| AC-039-06 | FR-018 | TBD |
-| AC-039-07 | FR-018 | TBD |
-| AC-039-08 | FR-018 | TBD |
-| AC-039-09 | NFR | TBD |
-| AC-039-10 | FR-009 | TBD |
-| AC-039-11 | FR-026 | TBD |
-| AC-039-12 | FR-018 | TBD |
-| AC-039-13 | NFR | TBD |
-| AC-039-14 | FR-018 | TBD |
-| AC-039-15 | FR-018 | TBD |
+| AC-039-01 | FR-010, FR-011 | `TestAC_039_01_Declaration`, `TestAC_011_01_ListTaskTypes`, `TestAC_026_06_07_TimeoutsOfTheRegisteredTypes` |
+| AC-039-02 | FR-010 | `TestAC_039_02_Payload` |
+| AC-039-03 | FR-010 | `test_ac_039_03_*` (`tests/test_image_resize.py`) |
+| AC-039-04 | FR-009 | `test_ac_038_04_*` (`tests/test_storage.py`, shared store), `TestAC_039_14_*` |
+| AC-039-05 | FR-021 | `test_ac_039_05_*` |
+| AC-039-06 | FR-018 | `test_ac_039_06_07_*`, `test_ac_039_06_fill_cuts_the_center` |
+| AC-039-07 | FR-018 | `test_ac_039_06_07_*`, `test_ac_039_07_*` |
+| AC-039-08 | FR-018 | `test_ac_039_08_*` |
+| AC-039-09 | NFR | `test_ac_039_09_*` |
+| AC-039-10 | FR-009 | `test_ac_039_10_*`, `test_ac_039_08_the_format_is_the_one_asked_or_the_one_of_the_input`, `TestAC_039_14_*` |
+| AC-039-11 | FR-026 | `test_ac_039_11_a_cancel_stops_at_the_next_step_and_stores_nothing` |
+| AC-039-12 | FR-018 | `test_ac_039_12_*`; the job `image` runs `make images` |
+| AC-039-13 | NFR | `test_ac_039_13_the_log_has_sizes_and_nothing_of_the_image`, `TestAC_039_14_*` |
+| AC-039-14 | FR-018 | `TestAC_039_14_APhotoIsResizedFromTheAPIToTheStorage` (Go integration) |
+| AC-039-15 | FR-018 | `test_ac_039_15_the_documents_describe_the_task_type` |
 
 ## Open questions
 - None.
