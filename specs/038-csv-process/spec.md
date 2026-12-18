@@ -103,21 +103,21 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-038-01 | FR-010, FR-011 | TBD |
-| AC-038-02 | FR-010 | TBD |
-| AC-038-03 | FR-010 | TBD |
-| AC-038-04 | FR-009 | TBD |
-| AC-038-05 | FR-018 | TBD |
-| AC-038-06 | FR-018 | TBD |
-| AC-038-07 | FR-020, FR-021 | TBD |
-| AC-038-08 | FR-018 | TBD |
-| AC-038-09 | FR-018 | TBD |
-| AC-038-10 | FR-009 | TBD |
-| AC-038-11 | FR-026 | TBD |
-| AC-038-12 | FR-018 | TBD |
-| AC-038-13 | FR-018 | TBD |
-| AC-038-14 | NFR | TBD |
-| AC-038-15 | FR-018 | TBD |
+| AC-038-01 | FR-010, FR-011 | `TestAC_038_01_Declaration`, `TestAC_011_01_ListTaskTypes`, `TestAC_026_06_07_TimeoutsOfTheRegisteredTypes` |
+| AC-038-02 | FR-010 | `TestAC_038_02_Payload` |
+| AC-038-03 | FR-010 | `test_ac_038_03_*` (`tests/test_csv_process.py`) |
+| AC-038-04 | FR-009 | `test_ac_038_04_*` (`tests/test_storage.py`) |
+| AC-038-05 | FR-018 | `test_ac_038_05_*` |
+| AC-038-06 | FR-018 | `test_ac_038_06_*` |
+| AC-038-07 | FR-020, FR-021 | `test_ac_038_07_*` |
+| AC-038-08 | FR-018 | `test_ac_038_08_*` |
+| AC-038-09 | FR-018 | `test_ac_038_09_without_aggregations_the_valid_rows_have_the_declared_columns` |
+| AC-038-10 | FR-009 | `test_ac_038_10_*` (`tests/test_storage.py`), the checks of every run in `tests/test_csv_process.py`, `TestAC_038_13_*` |
+| AC-038-11 | FR-026 | `test_ac_038_11_a_cancel_stops_the_reading_and_stores_nothing` |
+| AC-038-12 | FR-018 | `test_ac_038_12_*` (`tests/test_storage.py`, `tests/test_csv_process.py`, `tests/test_main.py`) |
+| AC-038-13 | FR-018 | `TestAC_038_13_ACSVIsProcessedFromTheAPIToTheStorage` (Go integration) |
+| AC-038-14 | NFR | `test_ac_038_14_the_log_has_counts_and_no_values`, `TestAC_038_13_*` |
+| AC-038-15 | FR-018 | `test_ac_038_15_the_documents_describe_the_task_type` |
 
 ## Open questions
 - None.
