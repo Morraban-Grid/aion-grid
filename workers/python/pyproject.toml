@@ -8,6 +8,7 @@ license = { text = "MIT" }
 dependencies = [
     "grpcio==1.86.1",
     "minio==7.2.20",
+    "pillow==13.0.0",
     "protobuf==7.37.0",
 ]
 
