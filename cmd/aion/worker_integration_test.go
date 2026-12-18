@@ -416,7 +416,10 @@ func TestAC_019_15_OnlyTheWorkerRunsGoQueues(t *testing.T) {
 	assert.Equal(t, "queued", rig.status(t, python))
 	info, err := rig.inspector.GetTaskInfo("py.default", python.String())
 	require.NoError(t, err)
-	assert.Equal(t, asynq.TaskStatePending, info.State)
+	// The gateway holds it for a Python worker that is not there (spec 036): no attempt, no retry spent.
+	assert.Contains(t, []asynq.TaskState{asynq.TaskStatePending, asynq.TaskStateRetry, asynq.TaskStateScheduled, asynq.TaskStateActive}, info.State)
+	assert.Empty(t, rig.executions(t, python))
+	assert.Zero(t, rig.attemptCount(t, python))
 	for _, stop := range slices.Backward(stops) {
 		assert.Equal(t, 0, stop())
 	}
