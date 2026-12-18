@@ -7,7 +7,7 @@
 - [x] T5 Add `python-worker.Dockerfile` and build it in `make images`
 - [x] T6 Update README, `docs/ARCHITECTURE.md`, `docs/SPEC.md`, `.env.example`
 - [x] T7 Run all checks locally (lint, arch-lint, Go and Python tests, integration, images)
-- [ ] T8 Check CI
-- [ ] T9 Update the traceability table and spec status
+- [x] T8 Check CI
+- [x] T9 Update the traceability table and spec status
 
 Definition of done: all ACs green in CI, coverage gate passes, docs updated.

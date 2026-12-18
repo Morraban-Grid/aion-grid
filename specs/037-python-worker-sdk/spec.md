@@ -1,5 +1,5 @@
 # 037 — Python worker SDK and image
-Status: In progress
+Status: Done
 Phase: 4 · Requirements: FR-018, FR-026 (gRPC `Cancel`), FR-028, FR-029, FR-030 · ADRs: ADR-0131, ADR-0132, ADR-0133
 
 ## Context and goal
