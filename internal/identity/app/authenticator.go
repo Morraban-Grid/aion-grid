@@ -41,6 +41,14 @@ func AuthorizeRole(principal domain.Principal, role domain.Role) error {
 	return kernel.WrapError(kernel.KindForbidden, "The token needs the role "+string(role)+".", domain.ReasonRole)
 }
 
+// AuthorizeUser checks that the principal is a user, of any role.
+func AuthorizeUser(principal domain.Principal) error {
+	if principal.Role.Valid() && principal.Subject != "" {
+		return nil
+	}
+	return kernel.WrapError(kernel.KindForbidden, "The token has to be the one of a user.", domain.ReasonRole)
+}
+
 // Authorize checks that the principal has the scope.
 func Authorize(principal domain.Principal, scope string) error {
 	if principal.HasScope(scope) {

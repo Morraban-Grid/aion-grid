@@ -24,6 +24,7 @@ import (
 	asynqadapter "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/asynq"
 	executionpg "github.com/Morraban-Grid/aion-grid/internal/execution/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/identity"
+	identityredis "github.com/Morraban-Grid/aion-grid/internal/identity/adapters/redis"
 	"github.com/Morraban-Grid/aion-grid/internal/platform"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/redis"
@@ -50,6 +51,7 @@ var defaultAddresses = map[string]string{
 const usage = `usage: aion <role>
        aion migrate up|down|status
        aion admin create --email <email>
+       aion admin dashboard-client
 
 roles:
   api         HTTP API
@@ -71,6 +73,8 @@ func run(ctx context.Context, args []string, lookup func(string) (string, bool),
 	switch {
 	case isMigration(args):
 		err = migrate(ctx, args[1], lookup, stdout)
+	case len(args) == 2 && args[0] == "admin" && args[1] == "dashboard-client":
+		err = registerDashboard(ctx, lookup, stdout)
 	case isAdminCreate(args):
 		email, ok := adminEmail(args[2:])
 		if !ok {
@@ -117,8 +121,9 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	var scheduleModule *scheduling.Module
 	var identityModule *identity.Module
 	var users *identity.Users
+	var auth config.Auth
 	if role == "api" {
-		auth, err := config.LoadAuth(lookup)
+		auth, err = config.LoadAuth(lookup)
 		if err != nil {
 			return err
 		}
@@ -255,8 +260,15 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	handler := module.Handler()
 	if role == "api" {
 		limit := platform.RateLimit(
-			platform.RateLimitSettings{Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst},
-			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf})
+			platform.RateLimitSettings{
+				Rate: settings.RateLimitClient.RequestsPerSecond, Burst: settings.RateLimitClient.Burst,
+				UserRate: settings.RateLimitUser.RequestsPerSecond, UserBurst: settings.RateLimitUser.Burst,
+			},
+			platform.RateLimitDependencies{Store: redis.NewTokenBucket(broker), Logger: logger, ClientOf: clientOf, UserOf: userOf})
+		sessions := identity.NewSessions(identity.SessionsDependencies{
+			Repository: newUserRepository(pool), Limiter: identityredis.NewLoginLimiter(broker), AdminURL: auth.HydraAdminURL, Audience: auth.Audience,
+			Logger: logger,
+		})
 		queueModule := execution.NewHTTP(execution.QueueAPIConfig{
 			Control: asynqadapter.NewControl(broker), Workers: executionpg.NewRepository(pool),
 			Audit:   audit.New(auditpg.NewRepository(pool), kernel.SystemClock{}, kernel.UUIDv7Generator{}),
@@ -264,9 +276,9 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		})
 		hub = platform.NewHub(redis.NewEventSubscriber(broker), kernel.SystemClock{}, settings.SSEMaxClients, logger)
 		streamer := platform.NewStreamer(hub, settings.SSEHeartbeat)
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer, users.HTTP()},
-			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes())), limit,
-			taskModule.Middleware(), scheduleModule.Middleware(), users.Middleware())
+		handler = apiHandler(logger, auth.TrustedProxies, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer, users.HTTP(), sessions.HTTP()},
+			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes(), identity.SessionScopes())), limit,
+			taskModule.Middleware(), scheduleModule.Middleware(), users.Middleware(), sessions.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -346,6 +358,15 @@ func clientOf(ctx context.Context) (string, bool) {
 	return principal.ClientID, ok
 }
 
+// userOf tells which person made an authenticated request, if one did.
+func userOf(ctx context.Context) (string, bool) {
+	principal, ok := identity.PrincipalFrom(ctx)
+	if !ok || identity.AuthorizeUser(principal) != nil {
+		return "", false
+	}
+	return principal.Subject, true
+}
+
 // apiServer joins the operations of the modules into the generated server interface.
 type apiServer struct {
 	*tasks.HTTPHandler
@@ -354,7 +375,11 @@ type apiServer struct {
 	*queueHandler
 	*platform.Streamer
 	*usersHandler
+	*sessionsHandler
 }
+
+// sessionsHandler is the handler of login, consent and logout.
+type sessionsHandler = identity.SessionsHandler
 
 // usersHandler is the handler of the dashboard users.
 type usersHandler = identity.UsersHandler
@@ -369,9 +394,13 @@ type auditHandler = audit.HTTPHandler
 type queueHandler = execution.HTTPHandler
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
-func apiHandler(logger *slog.Logger, health http.Handler, server api.StrictServerInterface,
+func apiHandler(logger *slog.Logger, proxies []string, health http.Handler, server api.StrictServerInterface,
 	middlewares ...gin.HandlerFunc) http.Handler {
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
+	// The address of a request limits the logins, so a header is believed only from a known proxy.
+	// The networks were checked with the configuration.
+	_ = router.SetTrustedProxies(proxies)
+	router.RemoteIPHeaders = []string{"X-Forwarded-For"}
 	router.GET("/healthz", gin.WrapH(health))
 	router.GET("/readyz", gin.WrapH(health))
 	api.Register(router, server, middlewares...)

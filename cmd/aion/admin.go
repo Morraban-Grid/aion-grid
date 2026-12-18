@@ -17,6 +17,7 @@ import (
 	auditpg "github.com/Morraban-Grid/aion-grid/internal/audit/adapters/postgres"
 	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	identitypg "github.com/Morraban-Grid/aion-grid/internal/identity/adapters/postgres"
+	"github.com/Morraban-Grid/aion-grid/internal/shared/config"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/database"
 	"github.com/Morraban-Grid/aion-grid/internal/shared/kernel"
 )
@@ -153,6 +154,24 @@ func createAdmin(ctx context.Context, email string, lookup func(string) (string,
 	}
 	_, _ = fmt.Fprintf(stdout, "admin user created: %s\n", id)
 	return nil
+}
+
+// registerDashboard is `aion admin dashboard-client` (ADR-0138).
+func registerDashboard(ctx context.Context, lookup func(string) (string, bool), stdout io.Writer) error {
+	auth, err := config.LoadAuth(lookup)
+	if err != nil {
+		return err
+	}
+	if err := identity.RegisterDashboard(ctx, auth.HydraAdminURL, auth.DashboardURL, auth.Audience); err != nil {
+		return describe(err)
+	}
+	_, _ = fmt.Fprintf(stdout, "dashboard client registered for %s\n", auth.DashboardURL)
+	return nil
+}
+
+// newUserRepository returns the users for the roles that only read them.
+func newUserRepository(pool *pgxpool.Pool) identity.UserRepository {
+	return identitypg.NewRepository(pool)
 }
 
 // describe adds the wrong fields to an error, for a person who reads it on a terminal.

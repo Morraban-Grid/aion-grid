@@ -41,6 +41,17 @@ func RateLimit(limiter *app.Limiter, clientOf func(context.Context) (string, boo
 	}
 }
 
+// Either runs person for the requests that personOf knows, and other for the rest.
+func Either(personOf func(context.Context) (string, bool), person, other Middleware) Middleware {
+	return func(c *gin.Context) {
+		if _, known := personOf(c.Request.Context()); known {
+			person(c)
+			return
+		}
+		other(c)
+	}
+}
+
 func setHeaders(c *gin.Context, decision domain.Decision) {
 	c.Header("RateLimit-Limit", strconv.Itoa(decision.Limit))
 	c.Header("RateLimit-Remaining", strconv.Itoa(decision.Remaining))

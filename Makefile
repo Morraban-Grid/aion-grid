@@ -74,6 +74,7 @@ env:
 
 dev-deps: env ## Start the local dependencies and wait until healthy
 	$(COMPOSE) up -d --wait --wait-timeout 300
+	@set -a && . ./.env && set +a && go run ./cmd/aion admin dashboard-client
 
 dev-deps-down: env ## Stop the local dependencies, keeping data
 	$(COMPOSE) down

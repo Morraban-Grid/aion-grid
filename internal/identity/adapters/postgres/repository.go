@@ -63,6 +63,18 @@ func (r *Repository) ByID(ctx context.Context, id kernel.ID) (domain.User, error
 	return user(row), nil
 }
 
+// ByEmail returns the user with the email; the column ignores the case.
+func (r *Repository) ByEmail(ctx context.Context, email string) (domain.User, error) {
+	row, err := r.queries(ctx).GetUserByEmail(ctx, email)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return domain.User{}, kernel.NewError(kernel.KindNotFound, "The user does not exist.")
+	case err != nil:
+		return domain.User{}, unavailable("get user by email", err)
+	}
+	return user(row), nil
+}
+
 // List returns users newest first.
 func (r *Repository) List(ctx context.Context, after *kernel.ID, limit int) ([]domain.User, error) {
 	params := sqlcgen.ListUsersParams{PageSize: int32(min(limit, 1000))} //nolint:gosec // bounded by min

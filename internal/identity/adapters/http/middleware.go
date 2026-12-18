@@ -26,6 +26,9 @@ func Require(auth *app.Authenticator, requirements []domain.Requirement, log *sl
 	}
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
+		if table[c.Request.Method+" "+c.FullPath()].Public {
+			return
+		}
 		required, declared := table[c.Request.Method+" "+c.FullPath()]
 		if !declared {
 			log.WarnContext(ctx, "route without a declared scope", "method", c.Request.Method, "path", c.FullPath())
@@ -35,6 +38,8 @@ func Require(auth *app.Authenticator, requirements []domain.Requirement, log *sl
 		principal, err := auth.Authenticate(ctx, c.GetHeader("Authorization"))
 		switch {
 		case err != nil:
+		case required.AnyUser:
+			err = app.AuthorizeUser(principal)
 		case required.Role != "":
 			err = app.AuthorizeRole(principal, required.Role)
 		default:

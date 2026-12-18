@@ -38,20 +38,33 @@ type (
 )
 
 // RateLimitSettings is the rate of each client and its burst.
-type RateLimitSettings struct{ Rate, Burst int }
+type RateLimitSettings struct {
+	Rate, Burst int
+	// UserRate and UserBurst are those of a person, when UserOf tells that one made the request.
+	UserRate, UserBurst int
+}
 
 // RateLimitDependencies are what the limit needs from outside.
 type RateLimitDependencies struct {
 	Store    RateLimiter
 	Logger   *slog.Logger
 	ClientOf func(context.Context) (string, bool) // who made the request
+	UserOf   func(context.Context) (string, bool) // the person who made it, if one did; optional
 }
 
-// RateLimit limits the requests of each client (ADR-0097). A failure of the store lets them pass.
+// RateLimit limits the requests of each client (ADR-0097) and, with their own rate, of each user
+// (ADR-0138). A failure of the store lets them pass.
 func RateLimit(settings RateLimitSettings, deps RateLimitDependencies) Middleware {
-	limit := domain.Limit{Rate: settings.Rate, Burst: settings.Burst}
-	limiter := app.NewLimiter(deps.Store, limit, limitTimeout, deps.Logger)
-	return httpadapter.RateLimit(limiter, deps.ClientOf, deps.Logger)
+	of := func(rate, burst int, who func(context.Context) (string, bool)) Middleware {
+		limiter := app.NewLimiter(deps.Store, domain.Limit{Rate: rate, Burst: burst}, limitTimeout, deps.Logger)
+		return httpadapter.RateLimit(limiter, who, deps.Logger)
+	}
+	clients := of(settings.Rate, settings.Burst, deps.ClientOf)
+	if deps.UserOf == nil {
+		return clients
+	}
+	users := of(settings.UserRate, settings.UserBurst, deps.UserOf)
+	return httpadapter.Either(deps.UserOf, users, clients)
 }
 
 // HealthChecker tells whether one dependency is reachable.

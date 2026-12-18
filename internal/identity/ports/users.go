@@ -13,6 +13,8 @@ type UserRepository interface {
 	Insert(ctx context.Context, user domain.User) error
 	// ByID returns a user, or a not found error.
 	ByID(ctx context.Context, id kernel.ID) (domain.User, error)
+	// ByEmail returns the user with the email in any case, or a not found error.
+	ByEmail(ctx context.Context, email string) (domain.User, error)
 	// List returns users newest first, those older than after when it is set.
 	List(ctx context.Context, after *kernel.ID, limit int) ([]domain.User, error)
 	// LockActiveAdmins returns the active admins and locks their rows until the transaction ends.
