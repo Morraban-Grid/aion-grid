@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
 from aion_worker.gen.aion.worker.v1 import worker_pb2 as pb
@@ -125,7 +126,13 @@ class Runner:
             trace_context=dict(assignment.trace_context),
         )
         self._log.info("assignment started", task_id=task_id, type=task.type, attempt=task.attempt)
-        self._pool.submit(self._run, function, task, Context(call.cancelled, deadline), call)
+        self._pool.submit(
+            self._run,
+            function,
+            task,
+            Context(call.cancelled, deadline, log=partial(self._log.info, task_id=task.id)),
+            call,
+        )
 
     # The thread of a handler.
     def _run(

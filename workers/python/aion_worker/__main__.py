@@ -41,6 +41,11 @@ def main(
     if len(default_registry) == 0:
         err.write("aion_worker: no handler is registered by the modules of AION_HANDLER_MODULES\n")
         return EXIT_CONFIG
+    try:
+        default_registry.start(os.environ if env is None else env)
+    except ConfigError as error:
+        err.write(f"aion_worker: {error}\n")
+        return EXIT_CONFIG
 
     worker = Worker(settings, default_registry, StructuredLogger(settings.log_level, settings.worker_id))
     if install_signals:
