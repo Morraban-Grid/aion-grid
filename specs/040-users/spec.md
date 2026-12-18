@@ -1,5 +1,5 @@
 # 040 — Dashboard users and `aion admin create`
-Status: Draft
+Status: Planned
 Phase: 5 · Requirements: FR-034, FR-038, FR-039, FR-041, FR-044, NFR-007 · ADRs: ADR-0137
 
 ## Context and goal
