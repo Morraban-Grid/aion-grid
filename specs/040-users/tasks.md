@@ -9,4 +9,4 @@
 - [x] T7 Integration tests with PostgreSQL (AC-040-04, 05, 08, 10).
 - [x] T8 README, `docs/ARCHITECTURE.md`, `docs/SPEC.md` and their test (AC-040-12).
 - [x] T9 Run all checks locally; traceability.
-- [ ] T10 After approval to push: PR, green checks, spec Done, merge.
+- [x] T10 After approval to push: PR, green checks, spec Done, merge.
