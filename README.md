@@ -235,9 +235,36 @@ The handlers run in threads (ADR-0131) and stop cooperatively: the SDK never kil
 | `AION_LOG_LEVEL` | info | debug, info, warn or error |
 | `AION_HANDLER_MODULES` | `aion_worker.handlers` | Modules to import, comma separated; they register the handlers |
 
-A worker with no handler ends with exit code 2 (the handlers of `csv.process` and `image.resize` come in specs 038 and
-039). It sends a heartbeat every interval that the gateway says, and when the stream breaks it cancels its handlers and
+A worker with no handler ends with exit code 2. The default modules bring `csv.process` (the handler of `image.resize`
+comes in spec 039), so the worker also needs `AION_S3_ENDPOINT`, `AION_S3_ACCESS_KEY` and `AION_S3_SECRET_KEY`, and reads
+`AION_S3_BUCKET` (`aion-files`) and `AION_MAX_FILE` (32MiB), like the Go worker. It sends a heartbeat every interval that the gateway says, and when the stream breaks it cancels its handlers and
 connects again with the same id, waiting 1 s, 2 s, 4 s ... up to 30 s; a refused token ends it with code 1 (ADR-0133).
+
+#### `csv.process`
+
+It checks and aggregates a CSV file that is already in the bucket (upload it with any S3 client; Aion has no upload
+route yet) and stores `result.csv` next to the other files of the task:
+
+```json
+{"type": "csv.process", "payload": {
+  "input": "s3://aion-files/incoming/sales.csv",
+  "columns": [{"name": "city", "type": "string", "required": true}, {"name": "amount", "type": "int"}],
+  "delimiter": ",",
+  "on_invalid": "fail",
+  "group_by": ["city"],
+  "aggregations": [{"op": "count", "as": "rows"}, {"op": "sum", "column": "amount", "as": "total"}]
+}}
+```
+
+- The first line of the file is the header. The file is UTF-8; blank lines are ignored.
+- `type` is `string`, `int`, `float` or `date` (`YYYY-MM-DD`). `op` is `count` (no `column`), `sum`, `avg` (numbers),
+  `min` or `max` (numbers and dates). Empty optional values are left out; `count` counts rows.
+- A bad row fails the task and the error names the line and the column, never the value. With `"on_invalid": "skip"`
+  bad rows are left out and counted.
+- Without `aggregations`, `result.csv` has the valid rows with the declared columns (`group_by` then has no effect).
+  The output is always separated by commas.
+- The result of the task is `file` (the reference of `result.csv`), `rows_read`, `rows_valid`, `rows_invalid`,
+  `invalid_lines` (the first 100) and `output_rows`.
 
 ### Running tasks
 
