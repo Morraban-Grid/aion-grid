@@ -39,6 +39,54 @@ func TestAC_011_01_ListTaskTypes(t *testing.T) {
 	      }
 	    }
 	  }, {
+	    "name": "csv.process",
+	    "runtime": "python",
+	    "default_priority": "default",
+	    "default_timeout_seconds": 300,
+	    "max_timeout_seconds": 1800,
+	    "default_max_retries": 5,
+	    "schema": {
+	      "$schema": "https://json-schema.org/draft/2020-12/schema",
+	      "type": "object",
+	      "additionalProperties": false,
+	      "required": ["input", "columns"],
+	      "properties": {
+	        "input": {"type": "string", "maxLength": 1100, "pattern": "^s3://[^/]+/.+$"},
+	        "delimiter": {"type": "string", "minLength": 1, "maxLength": 1, "pattern": "^[^\"\\r\\n]$"},
+	        "on_invalid": {"enum": ["fail", "skip"]},
+	        "columns": {
+	          "type": "array", "minItems": 1, "maxItems": 50,
+	          "items": {
+	            "type": "object",
+	            "additionalProperties": false,
+	            "required": ["name", "type"],
+	            "properties": {
+	              "name": {"type": "string", "minLength": 1, "maxLength": 100},
+	              "type": {"enum": ["string", "int", "float", "date"]},
+	              "required": {"type": "boolean"}
+	            }
+	          }
+	        },
+	        "group_by": {"type": "array", "maxItems": 3, "items": {"type": "string", "minLength": 1, "maxLength": 100}},
+	        "aggregations": {
+	          "type": "array", "maxItems": 20,
+	          "items": {
+	            "type": "object",
+	            "additionalProperties": false,
+	            "required": ["op", "as"],
+	            "properties": {
+	              "op": {"enum": ["count", "sum", "min", "max", "avg"]},
+	              "column": {"type": "string", "minLength": 1, "maxLength": 100},
+	              "as": {"type": "string", "minLength": 1, "maxLength": 100}
+	            },
+	            "if": {"properties": {"op": {"const": "count"}}},
+	            "then": {"not": {"required": ["column"]}},
+	            "else": {"required": ["column"]}
+	          }
+	        }
+	      }
+	    }
+	  }, {
 	    "name": "email.send",
 	    "runtime": "go",
 	    "default_priority": "default",
