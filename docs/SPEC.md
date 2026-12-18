@@ -273,7 +273,7 @@ Retention (FR-035): a built-in cron schedule `system.retention` runs daily at 03
 | GET/PATCH/DELETE | `/schedules/{id}` | viewer / admin | |
 | POST | `/schedules/{id}/pause` · `/resume` | admin | |
 | GET | `/audit` | admin | Audit log with filters |
-| GET/POST | `/users` | admin | |
+| GET/POST | `/users` | admin | Dashboard users; role of a user token (ADR-0137) |
 | PATCH | `/users/{id}` | admin | Role / active |
 | GET/POST | `/oauth-clients` | admin | Create returns secret once |
 | DELETE | `/oauth-clients/{id}` | admin | Revoke |

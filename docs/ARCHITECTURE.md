@@ -160,6 +160,8 @@ On SIGTERM: stop fetching → wait up to 30 s (`terminationGracePeriodSeconds: 3
 - **Dashboard user:** SPA (public client, PKCE) → Hydra authorize → redirect to `/auth/login?login_challenge=…` (React) → SPA posts credentials to `POST /api/v1/auth/login` → `identity` verifies argon2id and calls Hydra Admin `accept login` → Hydra redirects to `/auth/consent?consent_challenge=…` → first-party client consent is auto-accepted, injecting `role` into the access-token claims → SPA exchanges code for tokens. Tokens are kept **in memory only**; renewal through Hydra's remembered login session.
 - Hydra is configured with `strategies.access_token: jwt`.
 
+The dashboard users are kept by `identity` (spec 040, ADR-0137): argon2id hashes, the command `aion admin create`, and `/users` for routes that need the role `admin` of a user token instead of a scope. The composition root writes their audit entries, because `audit` imports `identity`.
+
 ### 8.9 Cron ticks
 
 Every scheduler runs the `cron` loop, but only the one that holds the PostgreSQL advisory lock (a session lock on a connection of its own, so it is freed when the connection or the process ends) does anything. Each poll (`AION_CRON_POLL`) the leader takes one due schedule at a time with `for update skip locked`; in one transaction it creates the task through the submission of `tasks` (same checks, outbox and audit; client `cron:<name>`, idempotency key `cron:<schedule id>:<tick>`) and moves `next_fire_at` to the next tick after now. A tick more than a minute late is skipped without making up for it (ADR-0116).

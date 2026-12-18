@@ -58,6 +58,7 @@ type claims struct {
 	ClientID string   `json:"client_id"`
 	Scope    string   `json:"scope"`
 	Scp      []string `json:"scp"`
+	Role     string   `json:"role"`
 }
 
 // Verify checks the signature, the issuer, the audience and the times of a token.
@@ -100,7 +101,9 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (domain.Principal, er
 			unique = append(unique, scope)
 		}
 	}
-	return domain.Principal{ClientID: content.ClientID, Scopes: unique}, nil
+	return domain.Principal{
+		ClientID: content.ClientID, Scopes: unique, Subject: content.Subject, Role: domain.Role(content.Role),
+	}, nil
 }
 
 func refused(reason domain.Reason) error {
