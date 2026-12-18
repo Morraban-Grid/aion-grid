@@ -38,7 +38,8 @@ func TestAC_015_10_ContractDeclares429(t *testing.T) {
 	}
 	var document struct {
 		Paths map[string]map[string]struct {
-			Responses map[string]response `yaml:"responses"`
+			Security  []map[string][]string `yaml:"security"`
+			Responses map[string]response   `yaml:"responses"`
 		} `yaml:"paths"`
 		Components struct {
 			Responses map[string]response `yaml:"responses"`
@@ -52,6 +53,9 @@ func TestAC_015_10_ContractDeclares429(t *testing.T) {
 	}
 	for path, operations := range document.Paths {
 		for method, operation := range operations {
+			if len(operation.Security) == 0 {
+				continue // without a token there is no client to count; the login has its own limit (041)
+			}
 			assert.Equal(t, "#/components/responses/TooManyRequests", operation.Responses["429"].Ref, "%s %s", method, path)
 			for status, answer := range operation.Responses {
 				if status[0] != '2' {

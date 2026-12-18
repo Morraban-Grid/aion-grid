@@ -67,6 +67,13 @@ class DependenciesTest(unittest.TestCase):
         self.assertEqual(run(*cli, "ping"), "PONG")
         self.assertRegex(run(*cli, "info", "server"), r"redis_version:8\.")
 
+    def test_ac_041_01_dashboard_client(self):
+        _, body = http("GET", "http://127.0.0.1:4445/admin/clients/aion-dashboard")
+        client = json.loads(body)
+        self.assertEqual(client["token_endpoint_auth_method"], "none")
+        self.assertEqual(client["redirect_uris"], ["http://localhost:5173/auth/callback"])
+        self.assertEqual(client["authorization_code_grant_access_token_lifespan"], "15m0s")
+
     def test_ac_005_04_hydra_jwt(self):
         for port in (4444, 4445):
             http("GET", f"http://127.0.0.1:{port}/health/ready")

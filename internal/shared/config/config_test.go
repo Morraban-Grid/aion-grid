@@ -44,6 +44,7 @@ func defaults() config.Config {
 		MaxResult:          64 * 1024,
 		RetentionDays:      30,
 		RateLimitClient:    config.RateLimit{RequestsPerSecond: 50, Burst: 100},
+		RateLimitUser:      config.RateLimit{RequestsPerSecond: 20, Burst: 40},
 		LogLevel:           slog.LevelInfo,
 	}
 }
@@ -103,6 +104,7 @@ func TestAC_006_02_Overrides(t *testing.T) {
 		OutboxPoll: 50 * time.Millisecond, OutboxBatch: 10, CronPoll: 3 * time.Second, EventsQueuePoll: 2 * time.Second, SSEHeartbeat: 3 * time.Second, SSEMaxClients: 7, GatewayConcurrency: 12, IdempotencyTTL: time.Hour,
 		MaxPayload: 1024 * 1024, MaxResult: 32 * 1024, RetentionDays: 7,
 		RateLimitClient: config.RateLimit{RequestsPerSecond: 5, Burst: 9},
+		RateLimitUser:   config.RateLimit{RequestsPerSecond: 20, Burst: 40},
 		LogLevel:        slog.LevelDebug,
 	}, got)
 
