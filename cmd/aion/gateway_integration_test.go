@@ -31,13 +31,14 @@ const (
 
 // pythonWorker is a Go client that plays the part of a Python worker.
 type pythonWorker struct {
-	t      *testing.T
-	id     uuid.UUID
-	stream workerv1.WorkerService_ConnectClient
-	cancel context.CancelFunc
-	in     chan *workerv1.GatewayMessage
-	silent atomic.Bool // when set, no heartbeat is sent
-	ended  chan struct{}
+	t       *testing.T
+	id      uuid.UUID
+	stream  workerv1.WorkerService_ConnectClient
+	cancel  context.CancelFunc
+	in      chan *workerv1.GatewayMessage
+	silent  atomic.Bool  // when set, no heartbeat is sent
+	running atomic.Int32 // what the automatic heartbeats say
+	ended   chan struct{}
 }
 
 // startGateway runs the gateway with the short delays of the tests and returns its output, its stop function
@@ -94,7 +95,7 @@ func connectPython(t *testing.T, addr string, id uuid.UUID, concurrency int32, t
 				return
 			case <-time.After(100 * time.Millisecond):
 				if !w.silent.Load() {
-					_ = stream.Send(&workerv1.WorkerMessage{Msg: &workerv1.WorkerMessage_Heartbeat{Heartbeat: &workerv1.Heartbeat{WorkerId: id.String()}}})
+					_ = stream.Send(&workerv1.WorkerMessage{Msg: &workerv1.WorkerMessage_Heartbeat{Heartbeat: &workerv1.Heartbeat{WorkerId: id.String(), Running: w.running.Load()}}})
 				}
 			}
 		}
@@ -210,7 +211,7 @@ func TestAC_036_APythonWorkerRunsAJob(t *testing.T) {
 	rig.gone(t, "py.default", task)
 
 	// A heartbeat moves the count of running jobs.
-	w.send(&workerv1.WorkerMessage{Msg: &workerv1.WorkerMessage_Heartbeat{Heartbeat: &workerv1.Heartbeat{WorkerId: id.String(), Running: 1}}})
+	w.running.Store(1)
 	require.Eventually(t, func() bool { return rig.workers(t)[id].Running == 1 }, 20*time.Second, 25*time.Millisecond)
 
 	for _, secret := range []string{payloadMark, resultMark, gatewayToken} {
