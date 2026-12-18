@@ -41,7 +41,8 @@ class ImageTest(unittest.TestCase):
         lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
         self.assertEqual(lines[0], "*")
         kept = {line[1:] for line in lines if line.startswith("!")}
-        self.assertEqual(kept, {"go.mod", "go.sum", "cmd", "internal", "db", "api"})
+        python = {f"workers/python/{name}" for name in ("pyproject.toml", "uv.lock", "README.md", "aion_worker")}
+        self.assertEqual(kept, {"go.mod", "go.sum", "cmd", "internal", "db", "api"} | python)
 
 
 if __name__ == "__main__":

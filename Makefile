@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration migrate generate check-generate
+.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration python-tools python-env lint-python test-python migrate generate check-generate
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
@@ -10,6 +10,11 @@ PROTOC_GEN_GO := google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 PROTOC_GEN_GO_GRPC := google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
 GRPCIO_TOOLS := grpcio-tools==1.86.1
 PYVENV := bin/pyvenv
+UV_VERSION := 0.14.0
+UVENV := bin/uvenv
+# The project environment of the Python worker (ADR-0132). uv keeps the Python 3.14 that it downloads in its own cache.
+UV := UV_PROJECT_ENVIRONMENT=$(CURDIR)/bin/pyworker $(CURDIR)/$(UVENV)/bin/uv
+PYWORKER := bin/pyworker
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
@@ -23,18 +28,20 @@ build: ## Compile every package and create bin/aion
 	go build ./...
 	go build -o bin/aion ./cmd/aion
 
-images: ## Build the container image aion-grid/aion:dev (needs Docker)
-	@command -v docker >/dev/null || { echo "Docker is needed to build the image"; exit 1; }
+images: ## Build the container images aion-grid/aion:dev and aion-grid/python-worker:dev (needs Docker)
+	@command -v docker >/dev/null || { echo "Docker is needed to build the images"; exit 1; }
 	docker build -f deploy/docker/aion.Dockerfile -t aion-grid/aion:dev .
+	docker build -f deploy/docker/python-worker.Dockerfile -t aion-grid/python-worker:dev .
 
 test: ## Run the Go tests and the repository checks
 	go test ./...
 	python3 -B -m unittest discover -s tests/docs
 	python3 -B -m unittest discover -s tests/repo
 	@$(MAKE) --no-print-directory test-proto
+	@$(MAKE) --no-print-directory test-python
 	@$(MAKE) --no-print-directory coverage
 
-lint: lint-go lint-arch lint-proto ## Run all linters
+lint: lint-go lint-arch lint-proto lint-python ## Run all linters
 
 lint-go: ## Lint and check the format of the Go code
 	$(GOLANGCI_LINT) run ./...
@@ -85,7 +92,25 @@ coverage: ## Require 80% coverage of the domain and app packages
 	go test -coverprofile=bin/coverage.out $$(go list ./internal/... | grep -E '/internal/[^/]+/(domain|app)(/|$$)')
 	@go tool cover -func=bin/coverage.out | awk '/^total:/ { sub("%", "", $$3); print "coverage of domain and app: " $$3 "%"; if ($$3 + 0 < 80) { print "below the required 80%"; exit 1 } }'
 
-test-integration: ## Run the integration tests (needs Docker)
+python-tools: ## Install uv in bin/uvenv (needs python3 with venv and internet the first time)
+	@if [ ! -f "$(UVENV)/.uv-$(UV_VERSION)" ]; then \
+		command -v python3 >/dev/null || { echo "python3 with venv is needed to install uv"; exit 1; }; \
+		rm -rf $(UVENV) && python3 -m venv $(UVENV) && $(UVENV)/bin/pip install --quiet uv==$(UV_VERSION) && touch "$(UVENV)/.uv-$(UV_VERSION)"; \
+	fi
+
+python-env: python-tools ## Create bin/pyworker with Python 3.14 and the locked dependencies of the Python worker
+	cd workers/python && $(UV) sync --frozen --python 3.14
+
+lint-python: python-env ## Lint, check the format and the types of the Python worker
+	cd workers/python && $(UV) lock --check
+	cd workers/python && $(UV) run --frozen ruff check .
+	cd workers/python && $(UV) run --frozen ruff format --check .
+	cd workers/python && $(UV) run --frozen mypy
+
+test-python: python-env ## Run the tests of the Python worker with a coverage gate of 80%
+	cd workers/python && $(UV) run --frozen pytest
+
+test-integration: python-env ## Run the integration tests (needs Docker)
 	go test -tags=integration -timeout 20m ./...
 
 migrate: build ## Apply the migrations to the local database
@@ -107,4 +132,4 @@ check-generate: proto-tools ## Fail if the generated code is out of date
 		$(BUF) generate -o "$$tmp" && \
 		sh proto/generate-python.sh "$$tmp/python" && \
 		diff -r "$$tmp/internal/execution/adapters/grpc/gen" internal/execution/adapters/grpc/gen && \
-		diff -r "$$tmp/python" workers/python/aion_worker/gen
+		diff -r -x __pycache__ "$$tmp/python" workers/python/aion_worker/gen

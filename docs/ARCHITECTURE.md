@@ -134,6 +134,7 @@ Implemented in spec 036 (ADR-0128 to ADR-0130):
 - The gateway uses the same `Runner` as the Go worker. Its handlers are "the task types that the connected workers declare"; a job holds one slot of the worker with the most free ones, and the attempt records the id of the Python worker.
 - Every call needs the token `AION_GATEWAY_TOKEN` in the metadata `authorization: Bearer <token>`. A worker has one session; a new `Register` with the same `worker_id` replaces the old one.
 - The gateway writes the `workers` rows (`runtime = python`): `active` at `Register`, `draining` at `Draining`, `lost` when it is lost, `stopped` when a draining worker leaves.
+- The worker side is the package `aion_worker` (spec 037, ADR-0131 to ADR-0133): handlers run in threads and stop cooperatively, the worker reconnects with the same id and its waits grow from 1 s to 30 s, and a stop sends `Draining`, waits for the handlers up to the grace time and exits with code 0.
 - A stop makes `/readyz` answer 503, sends `Shutdown{grace_seconds}`, waits for the jobs in flight and puts back, as `requeued`, the ones that do not finish.
 
 ### 8.5 Cancellation

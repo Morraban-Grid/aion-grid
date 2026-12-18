@@ -200,6 +200,45 @@ delivered again after 10 s, without an attempt or a retry. A worker that closes 
 `AION_HEARTBEAT_MISSES` heartbeats is `lost`: its jobs end as `lost` and go back to the queue without spending a retry.
 A stop sends `Shutdown{grace_seconds}`, waits for the jobs in flight and puts back the ones that do not finish.
 
+### The Python worker
+
+`workers/python` is the Python worker (spec 037): the package `aion_worker` with the SDK to write handlers, and the
+command `python -m aion_worker`. `make python-env` installs uv (with pip, in `bin/uvenv`), Python 3.14 and the locked
+dependencies in `bin/pyworker`; `make lint-python` runs ruff, mypy in strict mode and `uv lock --check`, `make test-python`
+runs pytest with a coverage gate of 80%, and `make images` also builds `aion-grid/python-worker:dev`.
+
+A handler is a function that gets the task and a context and returns JSON (or a `Result` with references to objects):
+
+```python
+from aion_worker import Cancelled, Context, PermanentError, Result, Task, handler
+
+@handler("csv.process")
+def process(task: Task, context: Context) -> Result:
+    for row in rows(task.payload["file"]):
+        context.raise_if_cancelled()          # a Cancel, a stop or a lost stream raises Cancelled
+        if not valid(row):
+            raise PermanentError("bad row")   # any other exception is a retryable failure
+    return Result({"rows": 3}, refs=("s3://aion-files/out.csv",))
+```
+
+The handlers run in threads (ADR-0131) and stop cooperatively: the SDK never kills a thread, so a handler has to look at
+`context.cancelled` (a `threading.Event`) or call `context.raise_if_cancelled()`; `context.deadline` and
+`context.remaining()` tell the time that is left. The worker reads:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `AION_GATEWAY_ADDR` | `127.0.0.1:50061` | The gateway (ADR-0130) |
+| `AION_GATEWAY_TOKEN` | none, required | The token of the gateway; it is the one in `.env` |
+| `AION_WORKER_ID` | a new UUID | The same id after a reconnection |
+| `AION_WORKER_CONCURRENCY` | 4 | Handlers at once |
+| `AION_SHUTDOWN_GRACE` | 30s | Time to finish on SIGTERM, SIGINT or `Shutdown` |
+| `AION_LOG_LEVEL` | info | debug, info, warn or error |
+| `AION_HANDLER_MODULES` | `aion_worker.handlers` | Modules to import, comma separated; they register the handlers |
+
+A worker with no handler ends with exit code 2 (the handlers of `csv.process` and `image.resize` come in specs 038 and
+039). It sends a heartbeat every interval that the gateway says, and when the stream breaks it cancels its handlers and
+connects again with the same id, waiting 1 s, 2 s, 4 s ... up to 30 s; a refused token ends it with code 1 (ADR-0133).
+
 ### Running tasks
 
 `aion worker` takes the jobs of the `go.*` queues, up to `AION_WORKER_CONCURRENCY` (10) at a time, with
