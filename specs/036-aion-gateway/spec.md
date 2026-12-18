@@ -111,24 +111,24 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-036-01 | FR-018 | TBD |
-| AC-036-02 | FR-018 | TBD |
-| AC-036-03 | FR-018 | TBD |
-| AC-036-04 | FR-018, FR-029 | TBD |
-| AC-036-05 | FR-018, FR-019 | TBD |
-| AC-036-06 | FR-018 | TBD |
-| AC-036-07 | FR-018, FR-020, FR-021 | TBD |
-| AC-036-08 | FR-023 | TBD |
-| AC-036-09 | FR-026 | TBD |
-| AC-036-10 | FR-018 | TBD |
-| AC-036-11 | FR-028, FR-029 | TBD |
-| AC-036-12 | FR-029 | TBD |
-| AC-036-13 | FR-029 | TBD |
-| AC-036-14 | FR-030, NFR-012 | TBD |
-| AC-036-15 | FR-018 | TBD |
-| AC-036-16 | FR-018 | TBD |
-| AC-036-17 | NFR | TBD |
-| AC-036-18 | FR-018 | TBD |
+| AC-036-01 | FR-018 | `TestAC_036_01_GatewaySettings`, `TestAC_036_01_TheTokenIsRequiredAndNeverShown`, `TestAC_036_01_GatewayConcurrency`, `TestAC_036_01_TheGatewayNeedsItsToken`, `TestAC_036_01_TheOtherRolesDoNotNeedTheToken`, `TestAC_007_02_RoleStarts` (gateway) |
+| AC-036-02 | FR-018 | `TestAC_036_02_TheTokenIsRequired` |
+| AC-036-03 | FR-018 | `TestAC_036_03_ABadRegistrationNamesTheField`, `TestAC_036_03_ABadFirstMessageIsInvalidArgument` |
+| AC-036-04 | FR-018, FR-029 | `TestAC_036_04_ARegisteredWorkerIsAnActivePythonWorker`, `TestAC_036_04_RegisteredAnswersWithTheHeartbeatInterval`, `TestAC_036_APythonWorkerRunsAJob` |
+| AC-036-05 | FR-018, FR-019 | `TestAC_036_05_07_TheJobGoesToTheWorkerAndItsResultEndsTheAttempt`, `TestAC_036_05_07_AnAssignmentReachesTheClientAndItsResultReachesTheGateway`, `TestAC_036_05_TheAttemptHasTheWorkerOfTheDelivery`, `TestAC_036_05_TheRunnerAsksTheSetOfHandlers`, `TestAC_036_APythonWorkerRunsAJob` |
+| AC-036-06 | FR-018 | `TestAC_036_06_TheWorkerWithMostFreeSlotsIsChosen`, `TestAC_036_06_NoWorkerWithAFreeSlotIsNoChoice`, `TestAC_036_06_AWorkerNeverHasMoreThanItsConcurrency`, `TestAC_036_06_TheWorkerWithMoreFreeSlotsGetsTheJob` |
+| AC-036-07 | FR-018, FR-020, FR-021 | `TestAC_036_07_EachOutcomeEndsTheAttemptItsWay`, `TestAC_036_07_AResultForNoTaskIsIgnored`, `TestAC_036_07_TheOutcomesAreTranslated`, `TestAC_036_07_RetryableAndPermanentResults` |
+| AC-036-08 | FR-023 | `TestAC_036_08_ATimeoutSendsCancelAndALateResultIsIgnored`, `TestAC_036_08_ATimeoutCancelsTheJobAndALateResultIsIgnored` |
+| AC-036-09 | FR-026 | `TestAC_036_09_ACancelledTaskSendsCancelAndWaitsForTheResult`, `TestAC_036_09_ACancelledTaskIsToldToStop` |
+| AC-036-10 | FR-018 | `TestAC_036_10_WithoutAWorkerTheJobWaitsAndNoAttemptStarts`, `TestAC_036_10_AFullFleetMakesTheJobWaitAndAFreedSlotLetsItRun`, `TestAC_036_10_WithoutAWorkerTheJobWaits`, `TestAC_036_10_AFullWorkerLeavesTheNextJobWaiting` |
+| AC-036-11 | FR-028, FR-029 | `TestAC_036_11_ABrokenStreamLosesTheWorkerAndRequeuesItsTasks`, `TestAC_036_11_ASilentWorkerIsLostAfterTheMisses`, `TestAC_036_11_ASessionThatCannotBeWrittenIsLost`, `TestAC_036_11_AStreamThatEndsWithoutDrainingIsALostWorker`, `TestAC_036_11_ALostWorkerEndsTheAttemptAsLostAndRequeues`, `TestAC_036_11_ALostAttemptRequeuesWithoutSpendingARetry`, `TestAC_036_11_ABrokenStreamLosesTheWorkerAndTheTaskGoesToAnother`, `TestAC_036_11_ASilentWorkerIsLost` |
+| AC-036-12 | FR-029 | `TestAC_036_12_AHeartbeatUpdatesTheRow`, `TestAC_036_12_ADrainingWorkerGetsNoNewJobsAndIsStoppedWhenItLeaves`, `TestAC_036_12_AHeartbeatAndDrainingAreWrittenToTheRegistry`, `TestAC_036_12_DrainingAndStopped` |
+| AC-036-13 | FR-029 | `TestAC_036_13_ASecondConnectionWithTheSameIdReplacesTheFirst`, `TestAC_036_13_TheSameIdReplacesTheOldSession` |
+| AC-036-14 | FR-030, NFR-012 | `TestAC_036_14_TheStopTellsTheWorkersAndRequeuesWhatDoesNotFinish`, `TestAC_036_14_AJobThatFinishesInTheGraceIsNotRequeued` (app and integration), `TestAC_036_14_TheClientGetsShutdown`, `TestAC_036_14_TheStopTellsTheWorkersAndRequeuesTheJobsLeft` |
+| AC-036-15 | FR-018 | `TestAC_036_15_ProgressAndUnknownMessagesKeepTheStreamOpen` |
+| AC-036-16 | FR-018 | `TestAC_036_16_TheGatewayTakesOnlyPythonJobs`, `TestAC_019_15_OnlyTheWorkerRunsGoQueues` (the gateway does not take Go queues) |
+| AC-036-17 | NFR | `TestAC_036_17_TheLogsNeverHaveWhatTheTasksCarry`, `TestAC_036_05_07_TheJobGoesToTheWorkerAndItsResultEndsTheAttempt` (logs), `TestAC_036_02_TheTokenIsRequired` (logs) |
+| AC-036-18 | FR-018 | `test_ac_036_18_the_documents_describe_the_gateway`, `test_ac_036_18_the_env_files_have_the_gateway_settings` |
 
 ## Open questions
 - None.
