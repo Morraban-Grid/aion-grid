@@ -49,6 +49,7 @@ var defaultAddresses = map[string]string{
 
 const usage = `usage: aion <role>
        aion migrate up|down|status
+       aion admin create --email <email>
 
 roles:
   api         HTTP API
@@ -70,6 +71,13 @@ func run(ctx context.Context, args []string, lookup func(string) (string, bool),
 	switch {
 	case isMigration(args):
 		err = migrate(ctx, args[1], lookup, stdout)
+	case isAdminCreate(args):
+		email, ok := adminEmail(args[2:])
+		if !ok {
+			_, _ = fmt.Fprint(stderr, usage)
+			return 2
+		}
+		err = createAdmin(ctx, email, lookup, stdout)
 	case len(args) == 1 && defaultAddresses[args[0]] != "":
 		err = serve(ctx, args[0], lookup, stdout)
 	default:
@@ -108,6 +116,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	var taskModule *tasks.Module
 	var scheduleModule *scheduling.Module
 	var identityModule *identity.Module
+	var users *identity.Users
 	if role == "api" {
 		auth, err := config.LoadAuth(lookup)
 		if err != nil {
@@ -120,6 +129,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			return err
 		}
 		clock, ids := kernel.SystemClock{}, kernel.UUIDv7Generator{}
+		users = newUsers(pool)
 		repository := taskspg.NewRepository(pool)
 		taskModule, err = tasks.New(tasks.Settings{
 			DefaultTimeout:    settings.DefaultTimeout,
@@ -254,9 +264,9 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		})
 		hub = platform.NewHub(redis.NewEventSubscriber(broker), kernel.SystemClock{}, settings.SSEMaxClients, logger)
 		streamer := platform.NewStreamer(hub, settings.SSEHeartbeat)
-		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer},
-			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes())), limit,
-			taskModule.Middleware(), scheduleModule.Middleware())
+		handler = apiHandler(logger, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer, users.HTTP()},
+			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes())), limit,
+			taskModule.Middleware(), scheduleModule.Middleware(), users.Middleware())
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
 
@@ -343,7 +353,11 @@ type apiServer struct {
 	*auditHandler
 	*queueHandler
 	*platform.Streamer
+	*usersHandler
 }
+
+// usersHandler is the handler of the dashboard users.
+type usersHandler = identity.UsersHandler
 
 // scheduleHandler has its own name, because both handlers are called HTTPHandler.
 type scheduleHandler = scheduling.HTTPHandler

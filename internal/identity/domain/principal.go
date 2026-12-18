@@ -32,16 +32,21 @@ const (
 type Principal struct {
 	ClientID string
 	Scopes   []string
+	// Subject and Role are those of a dashboard user; a machine client has no role (ADR-0137).
+	Subject string
+	Role    Role
 }
 
 // HasScope reports whether the principal was granted the scope.
 func (p Principal) HasScope(scope string) bool { return slices.Contains(p.Scopes, scope) }
 
-// Requirement is the scope that an HTTP route needs. Path is the route pattern, as in `/tasks/:id`.
+// Requirement is what an HTTP route needs: a scope of a machine client, or the role of a user.
+// Path is the route pattern, as in `/tasks/:id`.
 type Requirement struct {
 	Method string
 	Path   string
 	Scope  string
+	Role   Role // when set, the scope is not looked at
 }
 
 // Reason tells why a token was refused. It is for logs and never reaches a client.
@@ -60,6 +65,7 @@ const (
 	ReasonKey         Reason = "key"
 	ReasonKeys        Reason = "keys"
 	ReasonScope       Reason = "scope"
+	ReasonRole        Reason = "role"
 )
 
 type principalKey struct{}

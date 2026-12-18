@@ -106,8 +106,8 @@ deps:
     deepScan: false # ADR-0088
     mayDependOn: [identity-domain, identity-ports, tasks, scheduling, execution, audit, platform]
   identity-adapters:
-    # Itself: the adapters of identity import each other's package paths only through the module.
-    mayDependOn: [identity-domain, identity-ports, identity-app, api-contract]
+    # Itself: the postgres adapter imports its generated code.
+    mayDependOn: [identity-adapters, identity-domain, identity-ports, identity-app, api-contract, shared-database]
     anyVendorDeps: true
   platform:
     mayDependOn: [platform-domain, platform-ports, platform-app, platform-adapters, identity]

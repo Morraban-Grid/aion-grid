@@ -333,6 +333,22 @@ in the result (ADR-0103). The connection is set with `AION_S3_ENDPOINT`, `AION_S
 `AION_S3_SECRET_KEY`, `AION_S3_BUCKET` and `AION_MAX_FILE` (32 MiB). Only `report.pdf` uses it, and
 clients cannot download files through Aion.
 
+### Dashboard users
+
+The people who will log in to the dashboard are stored by Aion (spec 040, ADR-0137). Create the first administrator
+with the database migrated:
+
+```sh
+AION_DATABASE_URL=... bin/aion admin create --email you@example.com
+```
+
+It asks for the password twice without showing it; without a terminal it reads one line of the standard input. A
+password has 12 to 128 characters and is not the email; it is stored as an argon2id hash.
+
+`GET` and `POST /api/v1/users` and `PATCH /api/v1/users/{id}` list, create, promote, demote, deactivate and reactivate
+users. They need a user token with the role `admin` of a user who is still an active admin; machine clients are refused.
+The last active admin cannot be demoted or deactivated. User tokens come with the login (specs 041 to 043).
+
 ### Rate limit
 
 Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a

@@ -33,6 +33,14 @@ func refused(reason domain.Reason) error {
 	return kernel.WrapError(kernel.KindUnauthenticated, "The access token is missing or not valid.", reason)
 }
 
+// AuthorizeRole checks that the principal is a user with the role.
+func AuthorizeRole(principal domain.Principal, role domain.Role) error {
+	if principal.Role == role && principal.Subject != "" {
+		return nil
+	}
+	return kernel.WrapError(kernel.KindForbidden, "The token needs the role "+string(role)+".", domain.ReasonRole)
+}
+
 // Authorize checks that the principal has the scope.
 func Authorize(principal domain.Principal, scope string) error {
 	if principal.HasScope(scope) {

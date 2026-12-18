@@ -20,24 +20,28 @@ type Middleware = gin.HandlerFunc
 // needs. A route that is not in the table is refused, so that a new one is never open by mistake.
 // It answers before the parameters and the body of the request are read.
 func Require(auth *app.Authenticator, requirements []domain.Requirement, log *slog.Logger) Middleware {
-	scopes := make(map[string]string, len(requirements))
+	table := make(map[string]domain.Requirement, len(requirements))
 	for _, requirement := range requirements {
-		scopes[requirement.Method+" "+requirement.Path] = requirement.Scope
+		table[requirement.Method+" "+requirement.Path] = requirement
 	}
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
-		scope, declared := scopes[c.Request.Method+" "+c.FullPath()]
+		required, declared := table[c.Request.Method+" "+c.FullPath()]
 		if !declared {
 			log.WarnContext(ctx, "route without a declared scope", "method", c.Request.Method, "path", c.FullPath())
 			api.WriteError(c, kernel.NewError(kernel.KindForbidden, "The route is not available."))
 			return
 		}
 		principal, err := auth.Authenticate(ctx, c.GetHeader("Authorization"))
-		if err == nil {
-			err = app.Authorize(principal, scope)
+		switch {
+		case err != nil:
+		case required.Role != "":
+			err = app.AuthorizeRole(principal, required.Role)
+		default:
+			err = app.Authorize(principal, required.Scope)
 		}
 		if err != nil {
-			refuse(c, log, err, scope)
+			refuse(c, log, err, required.Scope)
 			return
 		}
 		log.DebugContext(ctx, "authenticated", "client_id", principal.ClientID)
@@ -58,7 +62,10 @@ func refuse(c *gin.Context, log *slog.Logger, err error, scope string) {
 		}
 		c.Header("WWW-Authenticate", challenge)
 	case kernel.KindForbidden:
-		c.Header("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
+		// A role is not a scope: asking for another scope would not help.
+		if scope != "" {
+			c.Header("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
+		}
 	case kernel.KindUnavailable:
 	default:
 		err = kernel.WrapError(kernel.KindInternal, "authentication failed", err)
