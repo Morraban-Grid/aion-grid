@@ -411,6 +411,9 @@ All configurable through environment variables (prefix `AION_`).
 | Publication of the changed queue stats (scheduler) | 5 s | `AION_EVENTS_QUEUE_POLL` |
 | Heartbeat comment of an SSE stream | 15 s | `AION_SSE_HEARTBEAT` |
 | Open SSE streams per API instance | 1000 | `AION_SSE_MAX_CLIENTS` |
+| Jobs held at once by the gateway | 100 | `AION_GATEWAY_CONCURRENCY` |
+| gRPC address of the gateway | `127.0.0.1:50061` locally, `:50051` in Kubernetes | `AION_GATEWAY_GRPC_ADDR` |
+| Token of the Python workers | none, required by `aion gateway` | `AION_GATEWAY_TOKEN` |
 | Idempotency key TTL | 24 h | `AION_IDEMPOTENCY_TTL` |
 | Payload max size | 256 KiB | `AION_MAX_PAYLOAD` |
 | Result JSON max size | 64 KiB | `AION_MAX_RESULT` |

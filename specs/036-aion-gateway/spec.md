@@ -1,5 +1,5 @@
 # 036 — `aion gateway` role (Asynq `py.*` ↔ gRPC stream)
-Status: Planned
+Status: In progress
 Phase: 4 · Requirements: FR-018, FR-019, FR-026 (gRPC `Cancel`), FR-028, FR-029, FR-030 · ADRs: ADR-0128, ADR-0129, ADR-0130
 
 ## Context and goal

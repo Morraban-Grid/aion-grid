@@ -28,7 +28,7 @@ const (
 // Runner runs the handler of each delivered job and records the attempt (section 8.3).
 type Runner struct {
 	attempts ports.Attempts
-	handlers map[string]ports.Handler
+	handlers ports.HandlerSet
 	workerID kernel.ID
 	logger   *slog.Logger
 
@@ -39,8 +39,21 @@ type Runner struct {
 	abort    chan struct{} // closed when the running handlers have to be interrupted
 }
 
+// handlerMap is a fixed set of handlers.
+type handlerMap map[string]ports.Handler
+
+func (m handlerMap) Handler(taskType string) (ports.Handler, bool) {
+	handler, found := m[taskType]
+	return handler, found && handler != nil
+}
+
 // NewRunner returns a runner with the handlers of each task type.
 func NewRunner(attempts ports.Attempts, handlers map[string]ports.Handler, workerID kernel.ID, logger *slog.Logger) *Runner {
+	return NewRunnerWithHandlers(attempts, handlerMap(handlers), workerID, logger)
+}
+
+// NewRunnerWithHandlers returns a runner that asks a set for the handler of each job.
+func NewRunnerWithHandlers(attempts ports.Attempts, handlers ports.HandlerSet, workerID kernel.ID, logger *slog.Logger) *Runner {
 	return &Runner{
 		attempts: attempts, handlers: handlers, workerID: workerID,
 		logger: logger.With("worker_id", workerID.String()), abort: make(chan struct{}),
@@ -71,11 +84,15 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 		logger.ErrorContext(ctx, "job dropped: its id is not the id of a task")
 		return domain.VerdictDone
 	}
-	handler, known := r.handlers[delivery.Type]
+	handler, known := r.handlers.Handler(delivery.Type)
+	worker := r.workerID
+	if delivery.WorkerID != (kernel.ID{}) {
+		worker = delivery.WorkerID
+	}
 
 	var start domain.Start
 	err = save(ctx, func(ctx context.Context) error {
-		start, err = r.attempts.Begin(ctx, domain.BeginRequest{TaskID: taskID, WorkerID: r.workerID, Runnable: known})
+		start, err = r.attempts.Begin(ctx, domain.BeginRequest{TaskID: taskID, WorkerID: worker, Runnable: known})
 		return err
 	})
 	switch {
@@ -110,11 +127,14 @@ func (r *Runner) Run(ctx context.Context, delivery domain.Delivery) domain.Verdi
 	if ending.Kind == domain.EndInterrupted {
 		logger.InfoContext(ctx, "attempt interrupted: the task goes back to its queue")
 	}
+	if ending.Kind == domain.EndLost {
+		logger.WarnContext(ctx, "attempt lost: its worker disappeared and the task goes back to its queue")
+	}
 	logger.InfoContext(ctx, "attempt finished", "succeeded", ending.Kind == domain.EndSucceeded)
 	switch {
 	case next == domain.NextDone:
 		return domain.VerdictDone
-	case ending.Kind == domain.EndInterrupted:
+	case ending.Kind == domain.EndInterrupted, ending.Kind == domain.EndLost:
 		return domain.VerdictRequeue
 	default:
 		return domain.VerdictRetry
@@ -150,6 +170,8 @@ func (r *Runner) handle(ctx context.Context, handler ports.Handler, start domain
 		switch {
 		case err == nil:
 			done <- domain.Ending{Kind: domain.EndSucceeded, Result: result}
+		case errors.Is(err, domain.ErrWorkerLost):
+			done <- domain.Ending{Kind: domain.EndLost, Error: "the worker was lost"}
 		case errors.Is(ctx.Err(), context.DeadlineExceeded):
 			done <- timedOut(start.Timeout)
 		case domain.IsPermanent(err):

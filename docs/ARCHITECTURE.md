@@ -127,7 +127,14 @@ The contract is `proto/aion/worker/v1/worker.proto` (spec 035, ADR-0126, ADR-012
 2. `aion gateway` runs an Asynq server on `py.*` queues. Its Asynq handler for each task picks an idle connected Python worker with capacity, sends `Assignment`, and **blocks** until `Result`, timeout, cancellation or worker loss.
 3. Python worker sends `Heartbeat` every 10 s and `Progress` (optional), then `Result{success | retryable_error | permanent_error}`.
 4. The gateway returns the corresponding outcome to Asynq, so retries/DLQ behave exactly as for Go tasks.
-5. If no Python worker is connected, the handler returns a `NoWorkerAvailable` error that is retried after a short delay **without counting toward `max_retries`** (Asynq server `IsFailure` predicate returns `false` for it). The exact mechanism is confirmed in spec 036.
+5. If no connected Python worker declares the task type and has a free slot within 2 s, the job waits: the task stays `queued`, no attempt starts, and the job is delivered again after 10 s without counting toward `max_retries` (ADR-0101, ADR-0128).
+
+Implemented in spec 036 (ADR-0128 to ADR-0130):
+
+- The gateway uses the same `Runner` as the Go worker. Its handlers are "the task types that the connected workers declare"; a job holds one slot of the worker with the most free ones, and the attempt records the id of the Python worker.
+- Every call needs the token `AION_GATEWAY_TOKEN` in the metadata `authorization: Bearer <token>`. A worker has one session; a new `Register` with the same `worker_id` replaces the old one.
+- The gateway writes the `workers` rows (`runtime = python`): `active` at `Register`, `draining` at `Draining`, `lost` when it is lost, `stopped` when a draining worker leaves.
+- A stop makes `/readyz` answer 503, sends `Shutdown{grace_seconds}`, waits for the jobs in flight and puts back, as `requeued`, the ones that do not finish.
 
 ### 8.5 Cancellation
 
@@ -137,7 +144,7 @@ The contract is `proto/aion/worker/v1/worker.proto` (spec 035, ADR-0126, ADR-012
 ### 8.6 Worker failure
 
 - Go: Asynq's lease mechanism returns tasks of a dead worker to the queue; Aion records the execution as `lost` and the task goes back to `queued` (no retry consumed).
-- Python: missing 3 heartbeats (30 s) or a broken stream → gateway fails the in-flight Asynq handler with a `WorkerLost` error that is not counted as a failure (`IsFailure` → `false`), so the task is requeued without consuming a retry.
+- Python: missing 3 heartbeats (30 s) or a broken stream → the gateway ends the in-flight attempts with the outcome `lost` (the error `ErrWorkerLost`, which is not counted as a failure), so the task is requeued without consuming a retry (spec 036).
 - The scheduler's lost-worker detector marks `workers.status = lost` after 30 s without heartbeat.
 
 ### 8.7 Graceful shutdown
@@ -235,7 +242,7 @@ aion-grid/
 | Service | Local port |
 |---|---|
 | Aion API | 8080 (metrics 9100) |
-| Worker Gateway gRPC | 50051 |
+| Worker Gateway gRPC | 50061 locally (`AION_GATEWAY_GRPC_ADDR`; Windows reserves 50000–50059, ADR-0130); 50051 in the cluster |
 | Dashboard (Vite dev) | 5173 |
 | PostgreSQL | 5432 |
 | Redis | 6379 |
