@@ -74,18 +74,18 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-040-01 | FR-038 | TBD |
-| AC-040-02 | FR-038 | TBD |
-| AC-040-03 | FR-041 | TBD |
-| AC-040-04 | FR-041 | TBD |
-| AC-040-05 | FR-039 | TBD |
-| AC-040-06 | FR-039 | TBD |
-| AC-040-07 | FR-039 | TBD |
-| AC-040-08 | FR-039 | TBD |
-| AC-040-09 | FR-044, NFR-007 | TBD |
-| AC-040-10 | FR-034 | TBD |
-| AC-040-11 | NFR-007 | TBD |
-| AC-040-12 | FR-038 | TBD |
+| AC-040-01 | FR-038 | `TestAC_040_01_Rules` |
+| AC-040-02 | FR-038 | `TestAC_040_02_Argon2id` |
+| AC-040-03 | FR-041 | `TestAC_040_03_ThePasswordIsAskedTwice` |
+| AC-040-04 | FR-041 | `TestAC_040_04_OneLineOfTheStandardInput`, `TestAC_040_04_TheCommandFailsWithoutThePassword`, `TestAC_040_Users` |
+| AC-040-05 | FR-039 | `TestAC_040_05_Create`, `TestAC_040_05_06_07_Routes`, `TestAC_040_Users` |
+| AC-040-06 | FR-039 | `TestAC_040_06_List`, `TestAC_040_05_06_07_Routes`, `TestAC_040_Users` |
+| AC-040-07 | FR-039 | `TestAC_040_07_Change`, `TestAC_040_05_06_07_Routes` |
+| AC-040-08 | FR-039 | `TestAC_040_08_TheLastAdminStays`, `TestAC_040_Users` (two requests at once) |
+| AC-040-09 | FR-044, NFR-007 | `TestAC_040_09_OnlyActiveAdmins`, `TestAC_040_09_ARouteThatNeedsARole`, `TestAC_040_09_UserClaims`, `TestAC_040_Users` |
+| AC-040-10 | FR-034 | `TestAC_040_05_Create`, `TestAC_040_07_Change`, `TestAC_040_10_FailuresLeaveNothing`, `TestAC_040_Users` |
+| AC-040-11 | NFR-007 | `TestAC_040_05_06_07_Routes`, `TestAC_040_04_TheCommandFailsWithoutThePassword`, `TestAC_040_Users` |
+| AC-040-12 | FR-038 | `test_ac_040_12_the_documents_describe_the_users` |
 
 ## Open questions
 - None.
