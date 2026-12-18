@@ -1,5 +1,5 @@
 # 039 — Handler `image.resize` (Python)
-Status: In progress
+Status: Done
 Phase: 4 · Requirements: FR-009, FR-010, FR-011, FR-018, FR-020, FR-021, FR-026 · ADRs: ADR-0135, ADR-0136
 
 ## Context and goal

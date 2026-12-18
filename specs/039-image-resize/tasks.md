@@ -8,4 +8,4 @@
 - [x] T6 End-to-end test with SeaweedFS (AC-039-14).
 - [x] T7 README, `docs/ARCHITECTURE.md`, `docs/SPEC.md` and their test (AC-039-15).
 - [x] T8 Run all checks locally; traceability.
-- [ ] T9 After approval to push: PR, green checks, spec Done, merge.
+- [x] T9 After approval to push: PR, green checks, spec Done, merge.
