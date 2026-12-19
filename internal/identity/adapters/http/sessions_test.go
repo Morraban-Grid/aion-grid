@@ -132,7 +132,7 @@ func TestAC_041_09_WhatIsRefused(t *testing.T) {
 		"not a string":      {jsonType, "login", `{"password":12345}`, 422},
 		"accept is missing": {jsonType, "consent", `{"consent_challenge":"c"}`, 422},
 		"accept is text":    {jsonType, "consent", `{"accept":"true"}`, 422},
-		"too large":         {jsonType, "logout", `{"logout_challenge":"` + strings.Repeat("x", 20_000) + `"}`, 413},
+		"too large":         {jsonType, "logout", `{"logout_challenge":"` + strings.Repeat("x", 70_000) + `"}`, 413},
 	} {
 		got := send(router, "POST", "/api/v1/auth/"+c.path, c.contentType, c.body)
 		assert.Equal(t, c.status, got.Code, name)

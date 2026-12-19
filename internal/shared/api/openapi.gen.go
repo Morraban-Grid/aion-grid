@@ -690,12 +690,12 @@ type ListAuditParams struct {
 
 // GetConsentParams defines parameters for GetConsent.
 type GetConsentParams struct {
-	ConsentChallenge *string `form:"consent_challenge,omitempty" json:"consent_challenge,omitempty"`
+	ConsentChallenge string `form:"consent_challenge" json:"consent_challenge"`
 }
 
 // GetLoginParams defines parameters for GetLogin.
 type GetLoginParams struct {
-	LoginChallenge *string `form:"login_challenge,omitempty" json:"login_challenge,omitempty"`
+	LoginChallenge string `form:"login_challenge" json:"login_challenge"`
 }
 
 // ListDlqParams defines parameters for ListDlq.
@@ -1005,9 +1005,9 @@ func (siw *ServerInterfaceWrapper) GetConsent(c *gin.Context) {
 	// Parameter object where we will unmarshal all parameters from the context
 	var params GetConsentParams
 
-	// ------------- Optional query parameter "consent_challenge" -------------
+	// ------------- Required query parameter "consent_challenge" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "consent_challenge", c.Request.URL.Query(), &params.ConsentChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "consent_challenge", c.Request.URL.Query(), &params.ConsentChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter consent_challenge: %w", err), http.StatusBadRequest)
 		return
@@ -1045,9 +1045,9 @@ func (siw *ServerInterfaceWrapper) GetLogin(c *gin.Context) {
 	// Parameter object where we will unmarshal all parameters from the context
 	var params GetLoginParams
 
-	// ------------- Optional query parameter "login_challenge" -------------
+	// ------------- Required query parameter "login_challenge" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "login_challenge", c.Request.URL.Query(), &params.LoginChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "login_challenge", c.Request.URL.Query(), &params.LoginChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter login_challenge: %w", err), http.StatusBadRequest)
 		return

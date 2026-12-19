@@ -1137,9 +1137,11 @@ paths:
       parameters:
         - name: login_challenge
           in: query
-          required: false
+          required: true
           schema:
             type: string
+            minLength: 1
+            maxLength: 4096
       responses:
         "200":
           description: The state of the login.
@@ -1210,9 +1212,11 @@ paths:
       parameters:
         - name: consent_challenge
           in: query
-          required: false
+          required: true
           schema:
             type: string
+            minLength: 1
+            maxLength: 4096
       responses:
         "200":
           description: The client and the scopes.
@@ -1489,11 +1493,15 @@ components:
       properties:
         login_challenge:
           type: string
+          minLength: 1
+          maxLength: 4096
         email:
           type: string
+          maxLength: 254
         password:
           type: string
           format: password
+          maxLength: 1024
     ConsentView:
       type: object
       required: [client_name, scopes]
@@ -1511,6 +1519,8 @@ components:
       properties:
         consent_challenge:
           type: string
+          minLength: 1
+          maxLength: 4096
         accept:
           type: boolean
     Logout:
@@ -1520,6 +1530,8 @@ components:
       properties:
         logout_challenge:
           type: string
+          minLength: 1
+          maxLength: 4096
     Redirect:
       type: object
       required: [redirect_to]

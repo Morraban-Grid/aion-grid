@@ -68,8 +68,7 @@ class DependenciesTest(unittest.TestCase):
         self.assertRegex(run(*cli, "info", "server"), r"redis_version:8\.")
 
     def test_ac_041_01_dashboard_client(self):
-        _, body = http("GET", "http://127.0.0.1:4445/admin/clients/aion-dashboard")
-        client = json.loads(body)
+        client = http("GET", "http://127.0.0.1:4445/admin/clients/aion-dashboard")
         self.assertEqual(client["token_endpoint_auth_method"], "none")
         self.assertEqual(client["redirect_uris"], ["http://localhost:5173/auth/callback"])
         self.assertEqual(client["authorization_code_grant_access_token_lifespan"], "15m0s")

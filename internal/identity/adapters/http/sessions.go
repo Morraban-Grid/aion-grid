@@ -28,6 +28,9 @@ const (
 	consentPath = "/api/v1/auth/consent"
 	logoutPath  = "/api/v1/auth/logout"
 	mePath      = "/api/v1/auth/me"
+	// The challenges of Hydra are long: the contract allows 4096 characters,
+	// which escaped in JSON can take 12 bytes each.
+	maxSessionBody = 64 * 1024
 )
 
 // SessionService is what the handler needs from the use cases.
@@ -87,7 +90,7 @@ func (h *Sessions) ReadBody(c *gin.Context) {
 		api.WriteBadRequest(c, "The body has to be sent as application/json.")
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxBody))
+	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxSessionBody))
 	var overLimit *http.MaxBytesError
 	if errors.As(err, &overLimit) {
 		api.WriteError(c, kernel.NewError(kernel.KindContentTooLarge, "the body is too large"))
@@ -148,16 +151,9 @@ func read(ctx context.Context) (context.Context, *gin.Context, sessionInput, err
 	return c.Request.Context(), c, input, nil
 }
 
-func value(pointer *string) string {
-	if pointer == nil {
-		return ""
-	}
-	return *pointer
-}
-
 // GetLogin answers GET /auth/login.
 func (h *Sessions) GetLogin(ctx context.Context, r api.GetLoginRequestObject) (api.GetLoginResponseObject, error) {
-	skip, err := h.sessions.LoginSkips(ctx, value(r.Params.LoginChallenge))
+	skip, err := h.sessions.LoginSkips(ctx, r.Params.LoginChallenge)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +183,7 @@ func (h *Sessions) Login(ctx context.Context, _ api.LoginRequestObject) (api.Log
 
 // GetConsent answers GET /auth/consent.
 func (h *Sessions) GetConsent(ctx context.Context, r api.GetConsentRequestObject) (api.GetConsentResponseObject, error) {
-	view, err := h.sessions.ConsentRequest(ctx, value(r.Params.ConsentChallenge))
+	view, err := h.sessions.ConsentRequest(ctx, r.Params.ConsentChallenge)
 	if err != nil {
 		return nil, err
 	}
