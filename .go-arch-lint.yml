@@ -4,6 +4,10 @@ workdir: .
 allow:
   depOnAnyVendor: false
 
+# The packages of the dashboard carry Go files of their own (spec 042).
+exclude:
+  - web
+
 # Test files may use test libraries and import the package they test (ADR-0078).
 excludeFiles:
   - "^.*_test\\.go$"
