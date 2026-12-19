@@ -68,17 +68,17 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-042-01 | FR-042 | TBD |
-| AC-042-02 | FR-042 | TBD |
-| AC-042-03 | FR-042 | TBD |
-| AC-042-04 | FR-042 | TBD |
-| AC-042-05 | FR-042 | TBD |
-| AC-042-06 | FR-042 | TBD |
-| AC-042-07 | FR-042 | TBD |
-| AC-042-08 | FR-042 | TBD |
-| AC-042-09 | NFR-007 | TBD |
-| AC-042-10 | NFR-007 | TBD |
-| AC-042-11 | FR-042 | TBD |
+| AC-042-01 | FR-042 | `test_ac_042_01_exact_versions_and_lock`, `test_ac_042_01_free_licences` |
+| AC-042-02 | FR-042 | `test_ac_042_02_the_client_is_generated_and_checked`, `make check-generate` |
+| AC-042-03 | FR-042 | `test_ac_042_03_make_and_ci_run_the_web` |
+| AC-042-04 | FR-042 | `app.test.tsx`: AC-042-04 navigation |
+| AC-042-05 | FR-042 | `app.test.tsx`: AC-042-05 themes |
+| AC-042-06 | FR-042 | `app.test.tsx`: AC-042-06 keyboard and narrow screens |
+| AC-042-07 | FR-042 | `proxy.test.ts`: AC-042-07 |
+| AC-042-08 | FR-042 | `test_ac_042_08_serves_the_application_without_root`, `test_ac_042_08_forwards_to_the_services`, `test_ac_042_08_needs_both_addresses` |
+| AC-042-09 | NFR-007 | `test_ac_042_09_headers_and_caching`, `test_ac_042_09_the_log_has_no_query` |
+| AC-042-10 | NFR-007 | `TestLoadAuthDefaults`, `TestAC_041_13_TheWholeFlow`, `test_ac_005_04_hydra_jwt` |
+| AC-042-11 | FR-042 | `test_ac_042_11_the_documents_describe_the_dashboard` |
 
 ## Open questions
 - None.
