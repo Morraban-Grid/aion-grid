@@ -18,7 +18,7 @@ func TestLoadAuthDefaults(t *testing.T) {
 	auth, err := config.LoadAuth(values(nil))
 	require.NoError(t, err)
 	assert.Equal(t, config.Auth{
-		Issuer: "http://localhost:4444", JWKSURL: "http://localhost:4444/.well-known/jwks.json", Audience: "aion-api",
+		Issuer: "http://localhost:5173", JWKSURL: "http://localhost:4444/.well-known/jwks.json", Audience: "aion-api",
 		HydraAdminURL: "http://127.0.0.1:4445", DashboardURL: "http://localhost:5173",
 	}, auth)
 

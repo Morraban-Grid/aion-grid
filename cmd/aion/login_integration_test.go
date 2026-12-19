@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	hydraPublic = "http://localhost:4444" // the issuer of deploy/hydra/hydra.yml
+	hydraPublic = "http://localhost:5173" // the issuer of deploy/hydra/hydra.yml: the dashboard, which forwards
 	dashboard   = "http://localhost:5173"
 	allScopes   = "openid tasks:read tasks:write dlq:read dlq:write schedules:read schedules:write " +
 		"audit:read queues:read queues:write workers:read events:read"
@@ -61,9 +61,9 @@ func startHydra(t *testing.T) (string, string) {
 type toContainer struct{ host string }
 
 func (t toContainer) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.URL.Host == "localhost:4444" {
+	if r.URL.Host == "localhost:5173" {
 		r = r.Clone(r.Context())
-		r.URL.Host, r.Host = t.host, "localhost:4444"
+		r.URL.Host, r.Host = t.host, "localhost:5173"
 	}
 	return http.DefaultTransport.RoundTrip(r)
 }
