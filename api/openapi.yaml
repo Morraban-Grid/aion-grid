@@ -1129,6 +1129,218 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Problem"
+  /auth/login:
+    get:
+      operationId: getLogin
+      summary: Say whether Hydra already knows the user of a login challenge.
+      security: []
+      parameters:
+        - name: login_challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        "200":
+          description: The state of the login.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginState"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: login
+      summary: Check the email and the password and accept the login challenge.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Where the browser goes next.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Redirect"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/consent:
+    get:
+      operationId: getConsent
+      summary: Say what a consent would give.
+      security: []
+      parameters:
+        - name: consent_challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        "200":
+          description: The client and the scopes.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentView"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: consent
+      summary: Accept or reject a consent challenge.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Consent"
+      responses:
+        "200":
+          description: Where the browser goes next.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Redirect"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Accept a logout challenge.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Logout"
+      responses:
+        "200":
+          description: Where the browser goes next.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Redirect"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/me:
+    get:
+      operationId: getMe
+      summary: Read the user of the token.
+      description: Needs a user token of any role (ADR-0138).
+      security:
+        - bearerAuth: [role:any]
+      responses:
+        "200":
+          description: The user.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   headers:
     X-Request-ID:
@@ -1200,7 +1412,8 @@ components:
       bearerFormat: JWT
       description: >-
         The access token of an OAuth2 client of Ory Hydra (client credentials), asked for the
-        audience `aion-api` (ADR-0095). `tasks:read` reads tasks and task types, `tasks:write`
+        audience `aion-api` (ADR-0095), or the token of a dashboard user, whose scopes follow their
+        role (ADR-0138). `role:admin` and `role:any` ask for a user token. `tasks:read` reads tasks and task types, `tasks:write`
         submits tasks, `dlq:read` lists the dead letter queue and `dlq:write` retries and discards its
         tasks (ADR-0109). `schedules:read` reads the cron schedules and `schedules:write` changes
         them (ADR-0115). `audit:read` reads the audit log (ADR-0117). `queues:read` reads the queues,
@@ -1266,6 +1479,77 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    LoginState:
+      type: object
+      required: [skip]
+      properties:
+        skip:
+          type: boolean
+          description: Hydra already knows the user; post the challenge alone.
+    Login:
+      type: object
+      required: [login_challenge]
+      additionalProperties: false
+      properties:
+        login_challenge:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+    ConsentView:
+      type: object
+      required: [client_name, scopes]
+      properties:
+        client_name:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+    Consent:
+      type: object
+      required: [consent_challenge, accept]
+      additionalProperties: false
+      properties:
+        consent_challenge:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        accept:
+          type: boolean
+    Logout:
+      type: object
+      required: [logout_challenge]
+      additionalProperties: false
+      properties:
+        logout_challenge:
+          type: string
+          minLength: 1
+          maxLength: 4096
+    Redirect:
+      type: object
+      required: [redirect_to]
+      properties:
+        redirect_to:
+          type: string
+    Me:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
     Task:
       type: object
       required:

@@ -83,8 +83,12 @@ func TestAC_011_09_Contract(t *testing.T) {
 		pool, err := pgxpool.New(context.Background(), url)
 		require.NoError(t, err)
 		t.Cleanup(pool.Close)
+		// A Hydra that knows no challenge, so that the /auth routes answer as with a made-up one (041).
+		hydra := httptest.NewServer(http.NotFoundHandler())
+		t.Cleanup(hydra.Close)
 		base, _ := startAPI(t, settings(map[string]string{
-			"AION_DATABASE_URL": url, "AION_REDIS_URL": emptyRedis(t), "AION_RATE_LIMIT_CLIENT": "100000:100000",
+			"AION_HYDRA_ADMIN_URL": hydra.URL,
+			"AION_DATABASE_URL":    url, "AION_REDIS_URL": emptyRedis(t), "AION_RATE_LIMIT_CLIENT": "100000:100000",
 		}))
 		status, body := submit(t, base, chaosTask, "")
 		require.Equal(t, 202, status, body)

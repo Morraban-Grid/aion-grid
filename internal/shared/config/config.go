@@ -37,6 +37,7 @@ type Config struct {
 	MaxResult          int64 // bytes
 	RetentionDays      int
 	RateLimitClient    RateLimit
+	RateLimitUser      RateLimit
 	LogLevel           slog.Level
 }
 
@@ -77,6 +78,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		MaxResult:          read(l, "AION_MAX_RESULT", "64KiB", parseSize),
 		RetentionDays:      read(l, "AION_RETENTION_DAYS", "30", parseCount),
 		RateLimitClient:    read(l, "AION_RATE_LIMIT_CLIENT", "50:100", parseRateLimit),
+		RateLimitUser:      read(l, "AION_RATE_LIMIT_USER", "20:40", parseRateLimit),
 		LogLevel:           read(l, "AION_LOG_LEVEL", "info", parseLevel),
 	}
 	// A zero value means the variable was already reported as invalid.

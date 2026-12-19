@@ -55,6 +55,15 @@ func (m *memory) ByID(_ context.Context, id kernel.ID) (domain.User, error) {
 	return domain.User{}, kernel.NewError(kernel.KindNotFound, "The user does not exist.")
 }
 
+func (m *memory) ByEmail(_ context.Context, email string) (domain.User, error) {
+	for _, user := range m.users {
+		if strings.EqualFold(user.Email, email) {
+			return user, m.fail("get")
+		}
+	}
+	return domain.User{}, kernel.NewError(kernel.KindNotFound, "The user does not exist.")
+}
+
 func (m *memory) List(_ context.Context, after *kernel.ID, limit int) ([]domain.User, error) {
 	var page []domain.User
 	for _, user := range slices.Backward(m.users) {

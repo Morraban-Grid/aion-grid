@@ -8,6 +8,12 @@ urls:
     issuer: http://localhost:4444
   login: http://localhost:5173/auth/login
   consent: http://localhost:5173/auth/consent
+  logout: http://localhost:5173/auth/logout
 
 strategies:
   access_token: jwt
+
+# The role of a dashboard user goes at the top of the access token, where the API reads it (ADR-0138).
+oauth2:
+  allowed_top_level_claims:
+    - role

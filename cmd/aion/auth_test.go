@@ -178,18 +178,28 @@ func TestAC_014_10_ScopesMatchContract(t *testing.T) {
 	want := map[string]string{}
 	for path, operations := range document.Paths {
 		for method, operation := range operations {
-			require.Len(t, operation.Security, 1, "%s %s needs its security", method, path)
-			scopes := operation.Security[0]["bearerAuth"]
-			require.Len(t, scopes, 1, "%s %s", method, path)
+			require.NotNil(t, operation.Security, "%s %s needs its security", method, path)
+			scopes := []string{"public"} // an empty list: no token
+			if len(operation.Security) > 0 {
+				require.Len(t, operation.Security, 1, "%s %s", method, path)
+				scopes = operation.Security[0]["bearerAuth"]
+				require.Len(t, scopes, 1, "%s %s", method, path)
+			}
 			ginPath := "/api/v1" + strings.NewReplacer("{id}", ":id", "{name}", ":name").Replace(path)
 			want[strings.ToUpper(method)+" "+ginPath] = scopes[0]
 		}
 	}
 	got := map[string]string{}
-	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes()) {
+	for _, requirement := range slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes(), identity.SessionScopes()) {
 		need := requirement.Scope
 		if requirement.Role != "" {
 			need = "role:" + string(requirement.Role) // a role of a user, not a scope (ADR-0137)
+		}
+		switch {
+		case requirement.Public:
+			need = "public"
+		case requirement.AnyUser:
+			need = "role:any"
 		}
 		got[requirement.Method+" "+requirement.Path] = need
 	}

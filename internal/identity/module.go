@@ -49,6 +49,9 @@ func WithPrincipal(ctx context.Context, principal Principal) context.Context {
 // PrincipalFrom returns the principal of an authenticated request.
 func PrincipalFrom(ctx context.Context) (Principal, bool) { return domain.PrincipalFrom(ctx) }
 
+// AuthorizeUser checks that the principal is a user, of any role.
+func AuthorizeUser(principal Principal) error { return app.AuthorizeUser(principal) }
+
 // Settings tell which tokens are accepted.
 type Settings struct {
 	Issuer   string

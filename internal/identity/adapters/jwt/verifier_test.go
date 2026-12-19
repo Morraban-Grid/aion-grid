@@ -315,6 +315,7 @@ func TestAC_040_09_UserClaims(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "user-id", principal.Subject)
 	assert.Equal(t, domain.RoleAdmin, principal.Role)
+	assert.Equal(t, "user-id", principal.ClientID, "AC-041-12: the client of a user is the user")
 	principal, err = verifier.Verify(t.Context(), h.token(nil))
 	require.NoError(t, err)
 	assert.Empty(t, principal.Role)

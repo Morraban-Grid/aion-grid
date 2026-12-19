@@ -47,6 +47,9 @@ type Requirement struct {
 	Path   string
 	Scope  string
 	Role   Role // when set, the scope is not looked at
+	// AnyUser asks for a user token of any role, and Public for no token at all.
+	AnyUser bool
+	Public  bool
 }
 
 // Reason tells why a token was refused. It is for logs and never reaches a client.

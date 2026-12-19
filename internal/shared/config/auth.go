@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"strings"
 )
@@ -12,10 +13,16 @@ type Auth struct {
 	Issuer   string // exactly as Hydra writes it in the tokens
 	JWKSURL  string
 	Audience string
+	// HydraAdminURL is the admin API of Hydra, which is never public, and DashboardURL where
+	// the browser finds the dashboard (ADR-0138).
+	HydraAdminURL string
+	DashboardURL  string
+	// TrustedProxies are the networks whose X-Forwarded-For is believed.
+	TrustedProxies []string
 }
 
-// LoadAuth reads AION_AUTH_ISSUER, AION_AUTH_JWKS_URL and AION_AUTH_AUDIENCE. The defaults fit the
-// local Hydra of `make dev-deps`. The returned error names every invalid variable.
+// LoadAuth reads AION_AUTH_ISSUER, AION_AUTH_JWKS_URL, AION_AUTH_AUDIENCE, AION_HYDRA_ADMIN_URL,
+// AION_DASHBOARD_URL and AION_TRUSTED_PROXIES. The defaults fit the local Hydra of `make dev-deps`. The returned error names every invalid variable.
 func LoadAuth(lookup func(string) (string, bool)) (Auth, error) {
 	var errs []error
 	get := func(name, fallback string) string {
@@ -39,6 +46,20 @@ func LoadAuth(lookup func(string) (string, bool)) (Auth, error) {
 	checkURL("AION_AUTH_JWKS_URL", auth.JWKSURL)
 	if strings.ContainsAny(auth.Audience, " \t\r\n") {
 		errs = append(errs, errors.New("AION_AUTH_AUDIENCE: expected a value without spaces"))
+	}
+	auth.HydraAdminURL = get("AION_HYDRA_ADMIN_URL", "http://127.0.0.1:4445")
+	checkURL("AION_HYDRA_ADMIN_URL", auth.HydraAdminURL)
+	auth.DashboardURL = get("AION_DASHBOARD_URL", "http://localhost:5173")
+	checkURL("AION_DASHBOARD_URL", auth.DashboardURL)
+	for part := range strings.SplitSeq(get("AION_TRUSTED_PROXIES", ""), ",") {
+		if part = strings.TrimSpace(part); part == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(part); err != nil {
+			errs = append(errs, errors.New("AION_TRUSTED_PROXIES: expected a list of networks such as 10.0.0.0/8"))
+			break
+		}
+		auth.TrustedProxies = append(auth.TrustedProxies, part)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return Auth{}, fmt.Errorf("invalid configuration:\n%w", err)

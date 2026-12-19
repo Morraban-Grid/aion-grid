@@ -101,9 +101,15 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (domain.Principal, er
 			unique = append(unique, scope)
 		}
 	}
-	return domain.Principal{
+	principal := domain.Principal{
 		ClientID: content.ClientID, Scopes: unique, Subject: content.Subject, Role: domain.Role(content.Role),
-	}, nil
+	}
+	// A user is the client of its requests, not the dashboard: the audit log, the idempotency keys
+	// and the rate limit are of the person (ADR-0138).
+	if principal.Role.Valid() && principal.Subject != "" {
+		principal.ClientID = principal.Subject
+	}
+	return principal, nil
 }
 
 func refused(reason domain.Reason) error {
