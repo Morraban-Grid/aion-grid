@@ -5,7 +5,8 @@ serve:
 
 urls:
   self:
-    issuer: http://localhost:4444
+    # The address of the dashboard, which forwards to Hydra (ADR-0139).
+    issuer: http://localhost:5173
   login: http://localhost:5173/auth/login
   consent: http://localhost:5173/auth/consent
   logout: http://localhost:5173/auth/logout

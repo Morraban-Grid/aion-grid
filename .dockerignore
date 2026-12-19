@@ -9,4 +9,7 @@
 !workers/python/uv.lock
 !workers/python/README.md
 !workers/python/aion_worker
+!web
+web/node_modules
+web/dist
 **/__pycache__

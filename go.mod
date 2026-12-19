@@ -2,6 +2,9 @@ module github.com/Morraban-Grid/aion-grid
 
 go 1.27.4
 
+// The packages of the dashboard carry Go files of their own.
+ignore ./web/node_modules
+
 require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
