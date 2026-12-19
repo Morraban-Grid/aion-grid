@@ -9,4 +9,4 @@
 - [x] T7 Integration tests with a real Hydra (AC-041-13).
 - [x] T8 Documentation and its test (AC-041-15).
 - [x] T9 Run all checks locally; traceability.
-- [ ] T10 After approval to push: PR, green checks, spec Done, merge.
+- [x] T10 After approval to push: PR, green checks, spec Done, merge.

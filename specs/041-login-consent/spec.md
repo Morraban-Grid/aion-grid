@@ -1,5 +1,5 @@
 # 041 — Login, consent and logout with Hydra
-Status: In progress
+Status: Done
 Phase: 5 · Requirements: FR-036, FR-037, FR-044, FR-046, NFR-007 · ADRs: ADR-0137, ADR-0138
 
 ## Context and goal
