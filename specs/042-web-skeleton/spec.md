@@ -1,5 +1,5 @@
 # 042 — Web skeleton of the dashboard
-Status: Planned
+Status: In progress
 Phase: 5 · Requirements: FR-042, NFR-007 · ADRs: ADR-0139
 
 ## Context and goal

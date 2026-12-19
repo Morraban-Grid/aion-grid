@@ -53,7 +53,7 @@ The access log of nginx, without the query of the addresses (it carries challeng
 
 ## New dependencies (pinned versions and license)
 
-Runtime: `react` and `react-dom` 19.3.1, `@tanstack/react-router` 1.171.0, `@tanstack/react-query` 5.108.9,
+Runtime: `react` and `react-dom` 19.3.1, `@tanstack/react-router` 1.171.0, `@tanstack/react-query` 5.108.7,
 `openapi-fetch` 0.17.0, `@radix-ui/react-slot` 1.5.4, `clsx` 2.1.1, `tailwind-merge` 3.7.3 (MIT);
 `class-variance-authority` 0.7.1 (Apache-2.0); `lucide-react` 1.94.0 (ISC).
 
