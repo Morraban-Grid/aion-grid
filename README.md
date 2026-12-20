@@ -380,6 +380,19 @@ a path, to forward elsewhere. `make lint-web` and `make test-web` check the code
 `make test-web-image`. Behind it, set `AION_TRUSTED_PROXIES` on the API to the network of nginx, so that login attempts
 are counted by the address of the person. The client of the API is generated from the contract by `make generate`.
 
+### Logging in to the dashboard
+
+The dashboard asks for a login (spec 043). The token stays in memory and is renewed in a hidden frame (ADR-0141), so
+reloading asks Hydra again, without a password while the session of 8 hours lasts. To check it by hand:
+
+1. `make dev-deps`, then `make migrate`.
+2. `sh deploy/compose/run.sh admin create --email you@example.com` (after `make build`) and type a password twice.
+3. `make run ROLE=api` in one terminal and `make dev-web` in another.
+4. Open `http://localhost:5173/tasks` with a browser: the login appears. A wrong password is refused; the right one
+   opens Tasks, with your email and role.
+5. Reload the page: no password is asked. Wait 15 minutes: the page stays logged in.
+6. Press the logout button: the login appears, and reloading keeps asking for the password.
+
 ### Rate limit
 
 Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a

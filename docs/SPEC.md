@@ -439,5 +439,5 @@ Large inputs/outputs (images, CSV, PDF) are stored in SeaweedFS; payloads and re
 - **CORS:** only the dashboard origin.
 - **Secrets:** 12-factor env vars. Local: `.env` (git-ignored) + versioned `.env.example`. Kubernetes: **Sealed Secrets** committed encrypted. `gitleaks` runs in CI and as a pre-commit hook.
 - **Supply chain:** Trivy scans images; dependencies are updated by hand (ADR-0073); images run as non-root, read-only root filesystem, distroless/minimal bases.
-- **Headers:** security headers on nginx (CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors none).
+- **Headers:** security headers on nginx (CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors self, ADR-0141).
 - **Out of scope v1:** mTLS between services, MFA, password reset by email (documented in §23).

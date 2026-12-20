@@ -48,7 +48,7 @@ Out of scope:
 - AC-042-08 — Given `make images`, then `aion-grid/web:dev` serves the application as a user that is not root, forwards
   the same paths to the addresses given by its environment, and answers its health check.
 - AC-042-09 — Given an answer of the image, then it has a Content-Security-Policy that only allows its own origin and
-  no framing, `X-Content-Type-Options` and `Referrer-Policy`; files with a hash are cached and the page is not.
+  no framing by other origins (ADR-0141), `X-Content-Type-Options` and `Referrer-Policy`; files with a hash are cached and the page is not.
 - AC-042-10 — Given `make dev-deps`, then the issuer of Hydra is `http://localhost:5173`, the API accepts its tokens
   and reads its keys from Hydra, and the flow of spec 041 still works.
 - AC-042-11 — Given the README, `docs/ARCHITECTURE.md` and `.env.example`, then they describe how to run, build and
@@ -76,7 +76,7 @@ Out of scope:
 | AC-042-06 | FR-042 | `app.test.tsx`: AC-042-06 keyboard and narrow screens |
 | AC-042-07 | FR-042 | `proxy.test.ts`: AC-042-07 |
 | AC-042-08 | FR-042 | `test_ac_042_08_serves_the_application_without_root`, `test_ac_042_08_forwards_to_the_services`, `test_ac_042_08_needs_both_addresses` |
-| AC-042-09 | NFR-007 | `test_ac_042_09_headers_and_caching`, `test_ac_042_09_the_log_has_no_query` |
+| AC-042-09 | NFR-007 | `test_ac_042_09_ac_043_10_headers_and_caching`, `test_ac_042_09_the_log_has_no_query` |
 | AC-042-10 | NFR-007 | `TestLoadAuthDefaults`, `TestAC_041_13_TheWholeFlow`, `test_ac_005_04_hydra_jwt` |
 | AC-042-11 | FR-042 | `test_ac_042_11_the_documents_describe_the_dashboard` |
 
