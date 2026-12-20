@@ -16,6 +16,23 @@ x-healthcheck: &healthcheck
   retries: 30
   start_period: 10s
 
+# The services of Aion, started by `make up` and left out of `make dev-deps` (ADR-0143). The images
+# are built by `make images`. Inside this network the services find each other by name; the browser
+# only sees the dashboard.
+x-aion: &aion
+  image: aion-grid/aion:dev
+  profiles: ["app"]
+  restart: on-failure
+
+x-aion-environment: &aion-environment
+  AION_DATABASE_URL: postgres://aion:${AION_DEV_POSTGRES_PASSWORD:?run make up}@postgres:5432/aion?sslmode=disable
+  AION_REDIS_URL: redis://redis:6379/0
+
+x-s3-environment: &s3-environment
+  AION_S3_ENDPOINT: http://seaweedfs:8333
+  AION_S3_ACCESS_KEY: ${AION_DEV_S3_ACCESS_KEY:?run make up}
+  AION_S3_SECRET_KEY: ${AION_DEV_S3_SECRET_KEY:?run make up}
+
 services:
   postgres:
     image: postgres:18.7-alpine
@@ -84,6 +101,119 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
+
+  migrate:
+    <<: *aion
+    restart: "no"
+    command: ["migrate", "up"]
+    environment: *aion-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dashboard-client:
+    <<: *aion
+    restart: "no"
+    command: ["admin", "dashboard-client"]
+    environment:
+      AION_HYDRA_ADMIN_URL: http://hydra:4445
+      AION_DASHBOARD_URL: http://localhost:5173
+    depends_on:
+      hydra:
+        condition: service_healthy
+
+  # Run by `make up` after the rest, once the tables exist, with the password on its standard input.
+  admin:
+    <<: *aion
+    profiles: ["admin"]
+    restart: "no"
+    command: ["admin", "create", "--email", "admin@aion.localhost", "--if-missing"]
+    environment: *aion-environment
+
+  api:
+    <<: *aion
+    command: ["api"]
+    environment:
+      <<: *aion-environment
+      AION_HTTP_ADDR: 0.0.0.0:8080
+      # The issuer is the address of the browser; the keys are read inside the network.
+      AION_AUTH_JWKS_URL: http://hydra:4444/.well-known/jwks.json
+      AION_HYDRA_ADMIN_URL: http://hydra:4445
+      AION_DASHBOARD_URL: http://localhost:5173
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      hydra:
+        condition: service_healthy
+
+  scheduler:
+    <<: *aion
+    command: ["scheduler"]
+    environment: *aion-environment
+    depends_on: &after-migrate
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *aion
+    command: ["worker"]
+    environment:
+      <<: [*aion-environment, *s3-environment]
+      AION_SMTP_ADDR: mailpit:1025
+    depends_on:
+      <<: *after-migrate
+      seaweedfs:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  gateway:
+    <<: *aion
+    command: ["gateway"]
+    environment:
+      <<: *aion-environment
+      AION_GATEWAY_GRPC_ADDR: 0.0.0.0:50051
+      AION_GATEWAY_TOKEN: ${AION_GATEWAY_TOKEN:?run make up}
+    depends_on: *after-migrate
+
+  python-worker:
+    image: aion-grid/python-worker:dev
+    profiles: ["app"]
+    restart: on-failure
+    environment:
+      <<: *s3-environment
+      AION_GATEWAY_ADDR: gateway:50051
+      AION_GATEWAY_TOKEN: ${AION_GATEWAY_TOKEN:?run make up}
+    depends_on:
+      gateway:
+        condition: service_started
+      seaweedfs:
+        condition: service_healthy
+
+  web:
+    image: aion-grid/web:dev
+    profiles: ["app"]
+    restart: on-failure
+    environment:
+      AION_WEB_API_URL: http://api:8080
+      AION_WEB_HYDRA_URL: http://hydra:4444
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      api:
+        condition: service_started
+      hydra:
+        condition: service_healthy
+      dashboard-client:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      # The image of aion has no shell, so the readiness of the API is asked from here.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://api:8080/readyz"]
 
 volumes:
   postgres-data:

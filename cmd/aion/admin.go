@@ -26,15 +26,16 @@ func isAdminCreate(args []string) bool {
 	return len(args) >= 2 && args[0] == "admin" && args[1] == "create"
 }
 
-// adminEmail reads the only option of `admin create`. A password is never an option.
-func adminEmail(args []string) (string, bool) {
+// adminOptions reads the options of `admin create`. A password is never an option.
+func adminOptions(args []string) (email string, ifMissing, ok bool) {
 	flags := flag.NewFlagSet("admin create", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	email := flags.String("email", "", "")
-	if flags.Parse(args) != nil || flags.NArg() != 0 || *email == "" {
-		return "", false
+	address := flags.String("email", "", "")
+	missing := flags.Bool("if-missing", false, "")
+	if flags.Parse(args) != nil || flags.NArg() != 0 || *address == "" {
+		return "", false, false
 	}
-	return *email, true
+	return *address, *missing, true
 }
 
 // console is where the password comes from.
@@ -134,7 +135,7 @@ func newUsers(pool *pgxpool.Pool) *identity.Users {
 }
 
 // createAdmin is `aion admin create` (FR-041).
-func createAdmin(ctx context.Context, email string, lookup func(string) (string, bool), stdout io.Writer) error {
+func createAdmin(ctx context.Context, email string, ifMissing bool, lookup func(string) (string, bool), stdout io.Writer) error {
 	url, _ := lookup("AION_DATABASE_URL")
 	if url == "" {
 		return errors.New("AION_DATABASE_URL: expected a value")
@@ -149,6 +150,12 @@ func createAdmin(ctx context.Context, email string, lookup func(string) (string,
 	}
 	defer pool.Close()
 	id, err := newUsers(pool).CreateAdmin(ctx, email, password)
+	// The only conflict of a new user is its email (AC-063-04).
+	var refused *kernel.Error
+	if ifMissing && errors.As(err, &refused) && refused.Kind == kernel.KindConflict {
+		_, _ = fmt.Fprintln(stdout, "admin user already exists")
+		return nil
+	}
 	if err != nil {
 		return describe(err)
 	}

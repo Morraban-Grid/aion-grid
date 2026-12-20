@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration python-tools python-env lint-python test-python migrate generate check-generate web-env dev-web lint-web test-web test-web-image
+.PHONY: up down test-stack help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration python-tools python-env lint-python test-python migrate generate check-generate web-env dev-web lint-web test-web test-web-image
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
@@ -77,15 +77,28 @@ test-proto: proto-tools ## Run the Python tests of the worker contract
 env:
 	@sh deploy/compose/generate-env.sh .env
 
+up: env images ## Start the whole system on http://localhost:5173 (needs Docker)
+	@$(COMPOSE) --profile app up -d --wait --wait-timeout 300 || \
+		{ echo "make up failed; see: $(COMPOSE) --profile app logs"; exit 1; }
+	@set -a && . ./.env && set +a && printf '%s\n' "$$AION_ADMIN_PASSWORD" | \
+		$(COMPOSE) --profile admin run --rm -T admin
+	@set -a && . ./.env && set +a && printf '\nAion-Grid is up: http://localhost:5173\nEmail:    admin@aion.localhost\nPassword: %s (AION_ADMIN_PASSWORD in .env)\n' "$$AION_ADMIN_PASSWORD"
+
+down: env ## Stop the whole system, keeping data
+	$(COMPOSE) --profile app --profile admin down
+
+test-stack: ## Check the running system (after make up)
+	python3 -B -m unittest discover -v -s tests/stack
+
 dev-deps: env ## Start the local dependencies and wait until healthy
 	$(COMPOSE) up -d --wait --wait-timeout 300
 	@set -a && . ./.env && set +a && go run ./cmd/aion admin dashboard-client
 
 dev-deps-down: env ## Stop the local dependencies, keeping data
-	$(COMPOSE) down
+	$(COMPOSE) --profile app --profile admin down
 
 dev-deps-reset: env ## Stop the local dependencies and DELETE their data
-	$(COMPOSE) down --volumes
+	$(COMPOSE) --profile app --profile admin down --volumes
 
 test-deps: dev-deps ## Check the running dependencies
 	python3 -B -m unittest discover -v -s tests/deps

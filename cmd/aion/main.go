@@ -50,7 +50,7 @@ var defaultAddresses = map[string]string{
 
 const usage = `usage: aion <role>
        aion migrate up|down|status
-       aion admin create --email <email>
+       aion admin create --email <email> [--if-missing]
        aion admin dashboard-client
 
 roles:
@@ -76,12 +76,12 @@ func run(ctx context.Context, args []string, lookup func(string) (string, bool),
 	case len(args) == 2 && args[0] == "admin" && args[1] == "dashboard-client":
 		err = registerDashboard(ctx, lookup, stdout)
 	case isAdminCreate(args):
-		email, ok := adminEmail(args[2:])
+		email, ifMissing, ok := adminOptions(args[2:])
 		if !ok {
 			_, _ = fmt.Fprint(stderr, usage)
 			return 2
 		}
-		err = createAdmin(ctx, email, lookup, stdout)
+		err = createAdmin(ctx, email, ifMissing, lookup, stdout)
 	case len(args) == 1 && defaultAddresses[args[0]] != "":
 		err = serve(ctx, args[0], lookup, stdout)
 	default:
