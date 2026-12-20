@@ -6,4 +6,4 @@
 - [x] T4 Prometheus, Grafana and the dashboard in `make up` (AC-051-07, 08).
 - [x] T5 Documentation.
 - [x] T6 Run all checks locally; traceability.
-- [ ] T7 After approval to push: PR, green checks, spec Done, merge.
+- [x] T7 After approval to push: PR, green checks, spec Done, merge.

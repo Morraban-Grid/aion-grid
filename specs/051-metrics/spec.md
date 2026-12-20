@@ -1,5 +1,5 @@
 # 051 — Prometheus metrics and one Grafana dashboard
-Status: In progress
+Status: Done
 Phase: 6 · Requirements: NFR-007, NFR-014 · ADRs: ADR-0140, ADR-0143, ADR-0144
 
 ## Context and goal
