@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { useTheme } from '@/lib/theme';
 
 import { Account } from './account';
+import { useLiveUpdates } from './live';
 import { screens } from './screens';
 
 export function Layout() {
   const { dark, toggle } = useTheme();
   const [open, setOpen] = useState(false);
+  useLiveUpdates();
 
   return (
     <div className="min-h-screen md:flex">
@@ -59,7 +61,7 @@ export function Layout() {
           ))}
         </ul>
       </nav>
-      <main className="flex-1 p-6">
+      <main className="min-w-0 flex-1 p-6">
         <Outlet />
       </main>
     </div>
