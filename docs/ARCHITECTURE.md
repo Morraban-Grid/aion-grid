@@ -166,7 +166,7 @@ Login, consent and logout (spec 041, ADR-0138): `identity` answers the challenge
 
 The dashboard (spec 042, ADR-0139) is served from one origin: nginx in the image `aion-grid/web`, and Vite in development, forward `/api` to the API and `/oauth2`, `/.well-known` and `/userinfo` to Hydra, whose issuer is the address of the dashboard. The API reads the keys from Hydra itself.
 
-In the browser (spec 043, ADR-0141) the dashboard runs Authorization Code with PKCE, keeps the tokens in memory and renews them one minute before they expire by running the flow in a hidden frame of its own origin.
+In the browser (spec 043, ADR-0141) the dashboard runs Authorization Code with PKCE, keeps the tokens in memory and renews them one minute before they expire by running the flow in a hidden frame of its own origin. Its screens follow `GET /events` with `fetch` and read again through the REST routes what an event makes old, at most once a second (spec 045, ADR-0142).
 
 ### 8.9 Cron ticks
 

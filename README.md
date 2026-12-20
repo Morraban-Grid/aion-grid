@@ -393,6 +393,21 @@ reloading asks Hydra again, without a password while the session of 8 hours last
 5. Reload the page: no password is asked. Wait 15 minutes: the page stays logged in.
 6. Press the logout button: the login appears, and reloading keeps asking for the password.
 
+### Tasks and queues in the dashboard
+
+`/tasks` lists and filters the tasks and `/queues` shows the eight queues; both change on their own (ADR-0142). An
+administrator can also submit and cancel tasks and pause and resume queues. "Processed" and "failed" today are the
+counters of the broker: a task that fails for good counts as processed there and shows `failed` in its detail.
+
+To check it by hand with the whole system, do the steps of "Logging in to the dashboard" and also:
+
+1. In two more terminals, `make run ROLE=scheduler` and `make run ROLE=worker`.
+2. On `/tasks`, press **New task**, choose `chaos.run`, press **Use an example** and **Submit**: the status goes to
+   `succeeded` without reloading, with one attempt.
+3. Submit `{"sleep_ms": 40000}` and press **Cancel task**: it ends as `cancelled`.
+4. Submit `{"fail_permanently": true}`: it ends as `failed` with its error.
+5. On `/queues`, pause and resume a queue.
+
 ### Rate limit
 
 Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a

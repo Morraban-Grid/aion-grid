@@ -1,5 +1,5 @@
 # 045 — Tasks with their attempts in real time, and the queues
-Status: Planned
+Status: In progress
 Phase: 5 · Requirements: FR-042, FR-043 · ADRs: ADR-0140, ADR-0141, ADR-0142
 
 ## Context and goal
@@ -40,7 +40,7 @@ Out of scope:
 - AC-045-04 — Given an open list or detail, when a task changes, then the screen shows it within a few seconds
   without reloading, reading at most once a second.
 - AC-045-05 — Given an administrator, then a form submits a task with type, priority and a payload in JSON, showing
-  an example of the schema of the type; a payload that is not JSON or that the API refuses says why and keeps what
+  its schema and offering an example to start from; a payload that is not JSON or that the API refuses says why and keeps what
   was written; an accepted one opens the detail of the task.
 - AC-045-06 — Given an administrator and a task that can still be cancelled, then a button cancels it after a
   confirmation, and the answer of the API is shown if it refuses.
@@ -66,19 +66,19 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-045-01 | FR-042 | TBD |
-| AC-045-02 | FR-042 | TBD |
-| AC-045-03 | FR-042 | TBD |
-| AC-045-04 | FR-043 | TBD |
-| AC-045-05 | FR-042 | TBD |
-| AC-045-06 | FR-042 | TBD |
-| AC-045-07 | FR-042, FR-043 | TBD |
-| AC-045-08 | FR-042 | TBD |
-| AC-045-09 | FR-042 | TBD |
-| AC-045-10 | FR-043 | TBD |
-| AC-045-11 | FR-042 | TBD |
-| AC-045-12 | FR-042 | TBD |
-| AC-045-13 | FR-043 | TBD |
+| AC-045-01 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-01 the list of tasks" |
+| AC-045-02 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-02 filters and pages" |
+| AC-045-03 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-03 the detail of a task" |
+| AC-045-04 | FR-043 | `web/src/lib/events/follow.test.ts` "AC-045-04 what an event makes old" |
+| AC-045-05 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-05 submitting a task" |
+| AC-045-06 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-06 cancelling" |
+| AC-045-07 | FR-042, FR-043 | `web/src/routes/screens.test.tsx` "AC-045-07 the queues" |
+| AC-045-08 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-08 pause and resume" |
+| AC-045-09 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-09 a viewer" |
+| AC-045-10 | FR-043 | `web/src/lib/events/follow.test.ts` "AC-045-10 a lost stream" |
+| AC-045-11 | FR-042 | `web/src/routes/screens.test.tsx` "AC-045-11 failures"; browser check (narrow screen) |
+| AC-045-12 | FR-042 | `web/src/app/app.test.tsx` "offers only the screens that exist", "shows the tasks at the first address" |
+| AC-045-13 | FR-043 | manual: README "Tasks and queues in the dashboard" (run in a headless Chromium on 2026-12-20) |
 
 ## Open questions
 - None.
