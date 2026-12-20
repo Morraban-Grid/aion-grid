@@ -426,10 +426,12 @@ func TestAC_027_08_InvalidSelectionsChangeNothing(t *testing.T) {
 		selection app.Selection
 		fields    []string
 	}{
-		"both":          {app.Selection{IDs: ids(id), Filter: &app.DLQFilter{}}, []string{"ids", "filter"}},
-		"neither":       {app.Selection{}, []string{"ids", "filter"}},
-		"no ids":        {app.Selection{IDs: &[]string{}}, []string{"ids"}},
-		"too many ids":  {app.Selection{IDs: &tooMany}, []string{"ids"}},
+		"both":         {app.Selection{IDs: ids(id), Filter: &app.DLQFilter{}}, []string{"ids", "filter"}},
+		"neither":      {app.Selection{}, []string{"ids", "filter"}},
+		"no ids":       {app.Selection{IDs: &[]string{}}, []string{"ids"}},
+		"too many ids": {app.Selection{IDs: &tooMany}, []string{"ids"}},
+		// A null in the JSON array arrives as an empty identifier.
+		"empty id":      {app.Selection{IDs: &[]string{id.String(), ""}}, []string{"ids"}},
 		"wrong status":  {byFilter(app.DLQFilter{Status: &succeeded}), []string{"filter.status"}},
 		"wrong times":   {byFilter(app.DLQFilter{CreatedFrom: &bad, CreatedTo: &bad}), []string{"filter.created_from", "filter.created_to"}},
 		"empty type":    {byFilter(app.DLQFilter{Type: ptr("")}), []string{"filter.type"}},
