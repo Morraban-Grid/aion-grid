@@ -57,6 +57,14 @@ func TestAC_040_Users(t *testing.T) {
 	code, out := command("Root@Example.com")
 	require.Equal(t, 0, code, out)
 	assert.Contains(t, out, "admin user created: ")
+
+	// AC-063-04: with --if-missing an email that exists is left as it is.
+	var again bytes.Buffer
+	assert.Equal(t, 0, run(t.Context(), []string{"admin", "create", "--email", "root@example.com", "--if-missing"},
+		lookup(values), &again, &again), again.String())
+	assert.Contains(t, again.String(), "admin user already exists")
+	code, out = command("root@example.com")
+	assert.Equal(t, 1, code, out)
 	assert.NotContains(t, out, password)
 	code, out = command("root@example.com")
 	assert.Equal(t, 1, code)

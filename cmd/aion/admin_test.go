@@ -87,7 +87,10 @@ func TestAC_040_04_TheCommandFailsWithoutThePassword(t *testing.T) {
 		"password option": {[]string{"admin", "create", "--email", "a@b.co", "--password", secret}, nil, 2, "usage"},
 		"extra argument":  {[]string{"admin", "create", "--email", "a@b.co", secret}, nil, 2, "usage"},
 		"other action":    {[]string{"admin", "delete"}, nil, 2, "usage"},
-		"no database":     {[]string{"admin", "create", "--email", "a@b.co"}, nil, 1, "AION_DATABASE_URL"},
+		// AC-063-04: the option does not hide other errors.
+		"if missing, database down": {[]string{"admin", "create", "--email", "a@b.co", "--if-missing"},
+			map[string]string{"AION_DATABASE_URL": "postgres://u:p@127.0.0.1:1/aion?connect_timeout=1"}, 1, "aion admin"},
+		"no database": {[]string{"admin", "create", "--email", "a@b.co"}, nil, 1, "AION_DATABASE_URL"},
 		"database down": {[]string{"admin", "create", "--email", "a@b.co"},
 			map[string]string{"AION_DATABASE_URL": "postgres://u:p@127.0.0.1:1/aion?connect_timeout=1"}, 1, "aion admin"},
 	} {
