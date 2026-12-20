@@ -59,17 +59,17 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-043-01 | FR-037 | TBD |
-| AC-043-02 | FR-042 | TBD |
-| AC-043-03 | FR-042 | TBD |
-| AC-043-04 | FR-037 | TBD |
-| AC-043-05 | NFR-007 | TBD |
-| AC-043-06 | FR-044 | TBD |
-| AC-043-07 | FR-037 | TBD |
-| AC-043-08 | FR-037 | TBD |
-| AC-043-09 | FR-042 | TBD |
-| AC-043-10 | NFR-007 | TBD |
-| AC-043-11 | FR-037 | TBD |
+| AC-043-01 | FR-037 | `web/src/lib/auth/session.test.ts` "AC-043-01 the way to Hydra"; `web/src/routes/auth/pages.test.tsx` "AC-043-06 a logged in person" |
+| AC-043-02 | FR-042 | `web/src/routes/auth/pages.test.tsx` "AC-043-02 the login form" |
+| AC-043-03 | FR-042 | `web/src/routes/auth/pages.test.tsx` "AC-043-03 failures of the login" |
+| AC-043-04 | FR-037 | `web/src/routes/auth/pages.test.tsx` "AC-043-04 nothing to ask" |
+| AC-043-05 | NFR-007 | `web/src/lib/auth/session.test.ts` and `web/src/routes/auth/pages.test.tsx` "AC-043-05 the callback" |
+| AC-043-06 | FR-044 | `web/src/routes/auth/pages.test.tsx` "AC-043-06 a logged in person" |
+| AC-043-07 | FR-037 | `web/src/lib/auth/session.test.ts` "AC-043-07 renewal"; `web/src/routes/auth/pages.test.tsx` "asks the whole page for the password" |
+| AC-043-08 | FR-037 | `web/src/lib/auth/session.test.ts` "AC-043-08 logout"; `web/src/routes/auth/pages.test.tsx` "AC-043-08 the logout page" |
+| AC-043-09 | FR-042 | `web/src/routes/auth/pages.test.tsx` "AC-043-09 keyboard and screen readers" |
+| AC-043-10 | NFR-007 | `test_ac_042_09_ac_043_10_headers_and_caching` in `tests/web/test_image.py` |
+| AC-043-11 | FR-037 | manual: README "Logging in to the dashboard" (run in a headless Chromium on 2026-12-19) |
 
 ## Open questions
 - None.
