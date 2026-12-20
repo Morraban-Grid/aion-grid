@@ -82,7 +82,7 @@ up: env images ## Start the whole system on http://localhost:5173 (needs Docker)
 		{ echo "make up failed; see: $(COMPOSE) --profile app logs"; exit 1; }
 	@set -a && . ./.env && set +a && printf '%s\n' "$$AION_ADMIN_PASSWORD" | \
 		$(COMPOSE) --profile admin run --rm -T admin
-	@set -a && . ./.env && set +a && printf '\nAion-Grid is up: http://localhost:5173\nEmail:    admin@aion.localhost\nPassword: %s (AION_ADMIN_PASSWORD in .env)\n' "$$AION_ADMIN_PASSWORD"
+	@set -a && . ./.env && set +a && printf '\nAion-Grid is up: http://localhost:5173\nEmail:    admin@aion.localhost\nPassword: %s (AION_ADMIN_PASSWORD in .env)\nMetrics:  http://localhost:%s\n' "$$AION_ADMIN_PASSWORD" "$${AION_GRAFANA_PORT:-3000}"
 
 down: env ## Stop the whole system, keeping data
 	$(COMPOSE) --profile app --profile admin down

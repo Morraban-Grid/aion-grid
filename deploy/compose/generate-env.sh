@@ -21,3 +21,5 @@ add AION_DEV_S3_SECRET_KEY 24
 add AION_GATEWAY_TOKEN 24
 # The first administrator of `make up` (ADR-0143).
 add AION_ADMIN_PASSWORD 16
+# The user admin of Grafana (ADR-0144).
+add AION_GRAFANA_PASSWORD 16
