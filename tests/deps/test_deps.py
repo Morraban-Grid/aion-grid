@@ -94,7 +94,7 @@ class DependenciesTest(unittest.TestCase):
         parts = token.split(".")
         self.assertEqual(len(parts), 3, "access token is not a JWT")
         claims = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
-        self.assertEqual(claims["iss"], "http://localhost:4444")
+        self.assertEqual(claims["iss"], "http://localhost:5173")
 
     def test_ac_005_05_s3(self):
         url = f"http://127.0.0.1:8333/aion-files/test-{uuid.uuid4()}"

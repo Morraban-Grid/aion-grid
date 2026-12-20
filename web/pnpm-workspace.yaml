@@ -1,0 +1,7 @@
+# openapi-typescript declares TypeScript 5 and works with 6 (plan of spec 042).
+overrides:
+  'openapi-typescript>typescript': '6.0.3'
+
+# Install scripts run only for the packages listed here.
+allowBuilds:
+  '@tanstack/react-router': false

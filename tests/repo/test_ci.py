@@ -32,7 +32,7 @@ class CiTest(unittest.TestCase):
         for relative, imported in VIOLATIONS.items():
             with self.subTest(file=relative), tempfile.TemporaryDirectory() as directory:
                 copy = Path(directory) / "repo"
-                shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+                shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin", "node_modules", "dist"))
                 package = Path(relative).parent.name
                 (copy / relative).write_text(
                     f'package {package}\n\nimport _ "{imported}"\n', encoding="utf-8"
@@ -66,7 +66,7 @@ class CoverageGateTest(unittest.TestCase):
     def test_ac_007_08_coverage_gate(self):
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / "repo"
-            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin", "node_modules", "dist"))
             # Enough untested statements to take the gate below 80% however much code the modules have.
             body = "".join(f"\tx += {n}\n" for n in range(3000))
             (copy / "internal/audit/domain/bad.go").write_text(
@@ -84,7 +84,7 @@ class GeneratedCodeTest(unittest.TestCase):
         self.assertIn("make check-generate", workflow)
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / "repo"
-            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin", "node_modules", "dist"))
             current = make("check-generate", copy)
             self.assertEqual(current.returncode, 0, current.stdout + current.stderr)
             queries = copy / "db/queries/tasks.sql"
@@ -101,7 +101,7 @@ class ContractCodeTest(unittest.TestCase):
     def test_ac_009_01_stale_contract_code(self):
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / "repo"
-            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin"))
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "bin", "node_modules", "dist"))
             contract = copy / "api/openapi.yaml"
             text = contract.read_text(encoding="utf-8")
             anchor = "  schemas:\n"

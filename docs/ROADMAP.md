@@ -2,6 +2,19 @@
 
 Each phase ends with its exit criteria green in CI. Testing is part of every spec, never a separate phase.
 
+### The road to 1.0 (ADR-0140)
+
+| Step | Spec | Title |
+|---|---|---|
+| 1 | 042 | Web skeleton and nginx image |
+| 2 | 043 | Login and consent screens |
+| 3 | 045 | Tasks with their attempts in real time, and the queues |
+| 4 | 063 | The whole system with one command (Docker Compose) |
+| 5 | 051 | Prometheus metrics and one Grafana dashboard |
+| 6 | 062 | v1.0.0 release, README with architecture and demo |
+
+After 1.0: 044, 046, 047, 048, 049, 050, 052, 053, 054 and 055 to 061.
+
 ### Phase 0 — Foundations
 | Spec | Title | Exit criteria |
 |---|---|---|

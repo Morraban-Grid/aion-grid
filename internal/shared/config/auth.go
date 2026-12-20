@@ -8,6 +8,12 @@ import (
 	"strings"
 )
 
+// The addresses of `make dev-deps`: the tokens say the dashboard, which forwards to Hydra (ADR-0139).
+const (
+	localIssuer = "http://localhost:5173"
+	localHydra  = "http://localhost:4444"
+)
+
 // Auth holds the settings to verify access tokens (ADR-0095).
 type Auth struct {
 	Issuer   string // exactly as Hydra writes it in the tokens
@@ -38,11 +44,16 @@ func LoadAuth(lookup func(string) (string, bool)) (Auth, error) {
 		}
 	}
 	auth := Auth{
-		Issuer:   get("AION_AUTH_ISSUER", "http://localhost:4444"),
+		Issuer:   get("AION_AUTH_ISSUER", localIssuer),
 		Audience: get("AION_AUTH_AUDIENCE", "aion-api"),
 	}
 	checkURL("AION_AUTH_ISSUER", auth.Issuer)
-	auth.JWKSURL = get("AION_AUTH_JWKS_URL", strings.TrimRight(auth.Issuer, "/")+"/.well-known/jwks.json")
+	// The local issuer is the dashboard, which need not run for the API: the keys come from Hydra itself.
+	keys := strings.TrimRight(auth.Issuer, "/")
+	if auth.Issuer == localIssuer {
+		keys = localHydra
+	}
+	auth.JWKSURL = get("AION_AUTH_JWKS_URL", keys+"/.well-known/jwks.json")
 	checkURL("AION_AUTH_JWKS_URL", auth.JWKSURL)
 	if strings.ContainsAny(auth.Audience, " \t\r\n") {
 		errs = append(errs, errors.New("AION_AUTH_AUDIENCE: expected a value without spaces"))

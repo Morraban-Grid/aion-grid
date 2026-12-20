@@ -1,0 +1,5 @@
+# Only the sources of the dashboard are sent to build its image.
+*
+!web
+web/node_modules
+web/dist

@@ -362,6 +362,24 @@ come with specs 042 and 043. `make dev-deps` registers the dashboard in Hydra as
 - In the audit log, the idempotency keys and the rate limit (`AION_RATE_LIMIT_USER`, 20 requests per second) the
   client is the user. `GET /api/v1/auth/me` answers who it is.
 
+### The dashboard
+
+The web application is in `web/` (spec 042): React and TypeScript, built with Vite and pnpm. Its screens arrive with
+specs 043 to 050. It needs Node.js 22.22 or newer; pnpm and the packages are installed inside the project.
+
+```sh
+make dev-deps           # Hydra and the rest
+make run ROLE=api       # in one terminal
+make dev-web            # in another: http://localhost:5173
+```
+
+The browser sees one address (ADR-0139): `/api` goes to the API and `/oauth2`, `/.well-known` and `/userinfo` to Hydra,
+so that the issuer of the tokens is `http://localhost:5173`. Set `AION_WEB_API_URL` and `AION_WEB_HYDRA_URL`, without
+a path, to forward elsewhere. `make lint-web` and `make test-web` check the code; `make images` builds
+`aion-grid/web:dev`, nginx without root on port 8080 with `GET /healthz`, which needs both variables and is tested with
+`make test-web-image`. Behind it, set `AION_TRUSTED_PROXIES` on the API to the network of nginx, so that login attempts
+are counted by the address of the person. The client of the API is generated from the contract by `make generate`.
+
 ### Rate limit
 
 Each client (`client_id` of the token) can send `AION_RATE_LIMIT_CLIENT` requests per second, with a

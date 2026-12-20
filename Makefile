@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration python-tools python-env lint-python test-python migrate generate check-generate
+.PHONY: help setup build images test lint lint-go lint-arch lint-proto breaking-proto proto-tools test-proto images dev-deps dev-deps-down dev-deps-reset test-deps env run coverage test-integration python-tools python-env lint-python test-python migrate generate check-generate web-env dev-web lint-web test-web test-web-image
 
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GO_ARCH_LINT := go run github.com/fe3dback/go-arch-lint@v1.19.3
@@ -15,6 +15,9 @@ UVENV := bin/uvenv
 # The project environment of the Python worker (ADR-0132). uv keeps the Python 3.14 that it downloads in its own cache.
 UV := UV_PROJECT_ENVIRONMENT=$(CURDIR)/bin/pyworker $(CURDIR)/$(UVENV)/bin/uv
 PYWORKER := bin/pyworker
+# The package manager of the dashboard, inside the project (spec 042).
+PNPM_VERSION := 12.30.1
+PNPM := $(CURDIR)/bin/pnpm-$(PNPM_VERSION)/node_modules/.bin/pnpm
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml
 
 help: ## List the available commands
@@ -28,10 +31,11 @@ build: ## Compile every package and create bin/aion
 	go build ./...
 	go build -o bin/aion ./cmd/aion
 
-images: ## Build the container images aion-grid/aion:dev and aion-grid/python-worker:dev (needs Docker)
+images: ## Build the container images aion-grid/aion, python-worker and web (needs Docker)
 	@command -v docker >/dev/null || { echo "Docker is needed to build the images"; exit 1; }
 	docker build -f deploy/docker/aion.Dockerfile -t aion-grid/aion:dev .
 	docker build -f deploy/docker/python-worker.Dockerfile -t aion-grid/python-worker:dev .
+	docker build -f deploy/docker/web.Dockerfile -t aion-grid/web:dev .
 
 test: ## Run the Go tests and the repository checks
 	go test ./...
@@ -39,9 +43,10 @@ test: ## Run the Go tests and the repository checks
 	python3 -B -m unittest discover -s tests/repo
 	@$(MAKE) --no-print-directory test-proto
 	@$(MAKE) --no-print-directory test-python
+	@$(MAKE) --no-print-directory test-web
 	@$(MAKE) --no-print-directory coverage
 
-lint: lint-go lint-arch lint-proto lint-python ## Run all linters
+lint: lint-go lint-arch lint-proto lint-python lint-web ## Run all linters
 
 lint-go: ## Lint and check the format of the Go code
 	$(GOLANGCI_LINT) run ./...
@@ -111,20 +116,38 @@ lint-python: python-env ## Lint, check the format and the types of the Python wo
 test-python: python-env ## Run the tests of the Python worker with a coverage gate of 80%
 	cd workers/python && $(UV) run --frozen pytest
 
+web-env: ## Install pnpm in bin and the dependencies of the dashboard (needs node, and internet the first time)
+	@command -v npm >/dev/null || { echo "Node.js 22 or newer is needed for the dashboard"; exit 1; }
+	@[ -x $(PNPM) ] || npm install --silent --prefix bin/pnpm-$(PNPM_VERSION) pnpm@$(PNPM_VERSION)
+	cd web && CI=true $(PNPM) install --frozen-lockfile
+
+dev-web: web-env ## Serve the dashboard on http://localhost:5173, forwarding to the local API and Hydra
+	cd web && $(PNPM) run dev
+
+lint-web: web-env ## Lint, check the format and the types of the dashboard
+	cd web && $(PNPM) run lint
+
+test-web: web-env ## Run the tests of the dashboard
+	cd web && $(PNPM) run test
+
+test-web-image: ## Build the image of the dashboard and test it (needs Docker)
+	python3 -B -m unittest discover -s tests/web
+
 test-integration: python-env ## Run the integration tests (needs Docker)
 	go test -tags=integration -timeout 20m ./...
 
 migrate: build ## Apply the migrations to the local database
 	@sh deploy/compose/run.sh migrate up
 
-generate: proto-tools ## Generate the code from db/, api/ and proto/
+generate: proto-tools web-env ## Generate the code from db/, api/ and proto/
 	$(SQLC) generate
 	$(OAPI) -o internal/shared/api/openapi.gen.go api/openapi.yaml
 	rm -rf internal/execution/adapters/grpc/gen
 	$(BUF) generate
 	sh proto/generate-python.sh
+	cd web && $(PNPM) run generate
 
-check-generate: proto-tools ## Fail if the generated code is out of date
+check-generate: proto-tools web-env ## Fail if the generated code is out of date
 	$(SQLC) diff
 	@mkdir -p bin
 	$(OAPI) -o bin/openapi.gen.tmp api/openapi.yaml
@@ -134,3 +157,5 @@ check-generate: proto-tools ## Fail if the generated code is out of date
 		sh proto/generate-python.sh "$$tmp/python" && \
 		diff -r "$$tmp/internal/execution/adapters/grpc/gen" internal/execution/adapters/grpc/gen && \
 		diff -r -x __pycache__ "$$tmp/python" workers/python/aion_worker/gen
+	cd web && $(PNPM) exec openapi-typescript ../api/openapi.yaml -o $(CURDIR)/bin/schema.tmp.d.ts
+	diff -u web/src/lib/api/schema.d.ts bin/schema.tmp.d.ts

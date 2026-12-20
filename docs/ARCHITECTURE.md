@@ -164,6 +164,8 @@ The dashboard users are kept by `identity` (spec 040, ADR-0137): argon2id hashes
 
 Login, consent and logout (spec 041, ADR-0138): `identity` answers the challenges through the admin API of Hydra. Hydra remembers a login for 8 hours and the tokens of the dashboard last 15 minutes. The scopes follow the role at consent (a viewer only reads), `role` is a top-level claim, and for a user token the client of the request is the user. `aion admin dashboard-client` registers the public PKCE client. The `/auth` routes need no token, take only JSON and allow no other origin.
 
+The dashboard (spec 042, ADR-0139) is served from one origin: nginx in the image `aion-grid/web`, and Vite in development, forward `/api` to the API and `/oauth2`, `/.well-known` and `/userinfo` to Hydra, whose issuer is the address of the dashboard. The API reads the keys from Hydra itself.
+
 ### 8.9 Cron ticks
 
 Every scheduler runs the `cron` loop, but only the one that holds the PostgreSQL advisory lock (a session lock on a connection of its own, so it is freed when the connection or the process ends) does anything. Each poll (`AION_CRON_POLL`) the leader takes one due schedule at a time with `for update skip locked`; in one transaction it creates the task through the submission of `tasks` (same checks, outbox and audit; client `cron:<name>`, idempotency key `cron:<schedule id>:<tick>`) and moves `next_fire_at` to the next tick after now. A tick more than a minute late is skipped without making up for it (ADR-0116).
