@@ -1,5 +1,5 @@
 # ADR-0140 — A smaller first version
-Status: Proposed
+Status: Accepted
 Date: 2026-12-19
 ## Context
 With 41 specs done the engine works: API, queues, reliability, Go and Python workers, users and login. The rest of the
