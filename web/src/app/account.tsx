@@ -1,19 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/context';
+import { useMe } from '@/lib/me';
 
 // Who is logged in, and the way out.
 export function Account() {
-  const { api, session } = useAuth();
-  const me = useQuery({
-    queryKey: ['me'],
-    queryFn: async () => {
-      const { data, response } = await api.GET('/auth/me');
-      return { user: data, status: response.status };
-    },
-  });
+  const { session } = useAuth();
+  const me = useMe();
   return (
     <div className="text-sm">
       {me.data?.user && (

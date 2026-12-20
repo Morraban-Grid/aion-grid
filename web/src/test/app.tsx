@@ -29,7 +29,7 @@ export function openApp(
     const call = {
       method: request.method,
       path: url.pathname.replace('/api/v1', ''),
-      body: request.method === 'POST' ? await request.json() : url.search,
+      body: request.method === 'POST' ? JSON.parse((await request.text()) || 'null') : url.search,
       token: request.headers.get('authorization'),
     };
     calls.push(call);
@@ -39,6 +39,7 @@ export function openApp(
   });
   const session = {
     token: () => token,
+    subscribe: () => () => {},
     start: vi.fn(async () => {}),
     complete: vi.fn<Session['complete']>(async () => '/queues'),
     logout: vi.fn(),

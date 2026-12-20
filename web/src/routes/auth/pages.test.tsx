@@ -157,7 +157,7 @@ describe('AC-043-06 a logged in person', () => {
     const app = openApp('/', { answers: { 'GET /auth/me': me } });
     expect(await screen.findByText('ana@example.com')).toBeInTheDocument();
     expect(screen.getByText('viewer')).toBeInTheDocument();
-    expect(app.calls[0]?.token).toBe('Bearer the-token');
+    expect(app.calls.find((c) => c.path === '/auth/me')?.token).toBe('Bearer the-token');
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     expect(app.session.logout).toHaveBeenCalled();
   });
@@ -169,7 +169,7 @@ describe('AC-043-06 a logged in person', () => {
 
   it('can leave when the account is not active', async () => {
     const app = openApp('/', { answers: { 'GET /auth/me': problem(403) } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your account is not active.');
+    expect(await screen.findByText('Your account is not active.')).toHaveAttribute('role', 'alert');
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     expect(app.session.logout).toHaveBeenCalled();
   });

@@ -25,17 +25,13 @@ beforeEach(() => {
 });
 
 describe('AC-042-04 navigation', () => {
-  it('names the screens of FR-042', () => {
-    expect(screens.map((s) => s.title)).toEqual([
-      'Overview',
-      'Tasks',
-      'Queues',
-      'Workers',
-      'DLQ',
-      'Cron schedules',
-      'Users',
-      'OAuth2 clients',
-    ]);
+  it('offers only the screens that exist (AC-045-12)', () => {
+    expect(screens.map((s) => s.title)).toEqual(['Tasks', 'Queues']);
+  });
+
+  it('shows the tasks at the first address (AC-045-12)', async () => {
+    const router = await open('/');
+    expect(router.state.location.pathname).toBe('/tasks');
   });
 
   it.each(screens)('shows $title when $path is opened directly', async ({ path, title }) => {
@@ -105,8 +101,8 @@ describe('AC-042-06 keyboard and narrow screens', () => {
     expect(menu.getAttribute('aria-controls')).toBe(screen.getByRole('navigation').id);
     fireEvent.click(menu);
     expect(menu).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByRole('link', { name: 'Users' }));
-    await screen.findByRole('heading', { level: 1, name: 'Users' });
+    fireEvent.click(screen.getByRole('link', { name: 'Queues' }));
+    await screen.findByRole('heading', { level: 1, name: 'Queues' });
     expect(menu).toHaveAttribute('aria-expanded', 'false');
   });
 

@@ -32,6 +32,9 @@ export function createSession(deps: SessionDeps) {
   let tokens: { access: string; id: string } | null = null;
   let leaving = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Told when the token changes, and when it is forgotten.
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
 
   async function authorizationUrl(returnTo: string) {
     const state = randomString();
@@ -61,6 +64,7 @@ export function createSession(deps: SessionDeps) {
   function forget() {
     clearTimeout(timer);
     tokens = null;
+    changed();
   }
 
   async function start(returnTo: string) {
@@ -95,6 +99,7 @@ export function createSession(deps: SessionDeps) {
     leaving = false;
     clearTimeout(timer);
     timer = setTimeout(renew, Math.max(answer.expires_in * 1000 - renewBeforeMs, 0));
+    changed();
     return returnTo;
   }
 
@@ -135,7 +140,12 @@ export function createSession(deps: SessionDeps) {
     deps.navigate(`${deps.origin}/oauth2/sessions/logout?${query}`);
   }
 
-  return { token: () => tokens?.access ?? null, start, complete, logout };
+  function subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  }
+
+  return { token: () => tokens?.access ?? null, subscribe, start, complete, logout };
 }
 
 // The session of a real browser.
