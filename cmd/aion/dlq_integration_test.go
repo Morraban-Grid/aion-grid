@@ -265,6 +265,8 @@ func TestAC_027_08_InvalidSelectionsAnswer422(t *testing.T) {
 		"both":         `{"ids":["` + dead.String() + `"],"filter":{}}`,
 		"neither":      `{}`,
 		"no ids":       `{"ids":[]}`,
+		"null id":      `{"ids":[null]}`,
+		"empty id":     `{"ids":["` + dead.String() + `",""]}`,
 		"too many ids": `{"ids":[` + strings.Join(many, ",") + `]}`,
 		"wrong status": `{"filter":{"status":"succeeded"}}`,
 		"wrong time":   `{"filter":{"created_from":"yesterday"}}`,
