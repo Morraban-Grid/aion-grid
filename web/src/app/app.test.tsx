@@ -1,20 +1,18 @@
-import { createMemoryHistory } from '@tanstack/react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { openApp } from '@/test/app';
 import { systemPrefers } from '@/test/system';
 
-import { App } from './app';
-import { createAppRouter, screens } from './router';
+import { screens } from './router';
 
 const themeScript = readFileSync('public/theme.js', 'utf8');
 const applyStored = () => new Function(themeScript)();
 const isDark = () => document.documentElement.classList.contains('dark');
 
 async function open(path: string) {
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
-  render(<App router={router} />);
+  const { router } = openApp(path);
   await screen.findByRole('navigation');
   return router;
 }
