@@ -8,4 +8,4 @@
 - [x] T6 Issuer of Hydra and its tests (AC-042-10).
 - [x] T7 CI jobs, documentation and repository tests (AC-042-03, 11).
 - [x] T8 Run all checks locally; traceability.
-- [ ] T9 After approval to push: PR, green checks, spec Done, merge.
+- [x] T9 After approval to push: PR, green checks, spec Done, merge.
