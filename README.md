@@ -3,8 +3,23 @@
 Aion-Grid is a distributed asynchronous task orchestration and processing engine, built as a
 portfolio and learning project.
 
-> **Work in progress.** The repository contains the design documentation, the local
-> dependencies and the shared building blocks of the code. No feature is usable yet.
+> **Work in progress** towards version 1.0 (see `docs/ROADMAP.md`).
+
+## Try it
+
+You need Docker with Compose v2.20 or newer and GNU Make.
+
+```sh
+make up     # builds and starts everything; the first time takes several minutes
+make down   # stops it and keeps the data
+```
+
+`make up` ends by showing the address, `http://localhost:5173`, and the email and password of the administrator.
+The password is generated once and kept in `.env` as `AION_ADMIN_PASSWORD`. To read what the services do:
+`docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile app logs`. It is meant for one
+machine: ports only on `127.0.0.1` and no TLS (ADR-0143). `make dev-deps-reset` deletes all the data.
+
+The rest of this file is for working on the code.
 
 ## Requirements
 

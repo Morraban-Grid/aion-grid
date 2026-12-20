@@ -246,6 +246,7 @@ aion-grid/
 
 ## 17. Local development
 
+- `make up` → the whole system in Docker Compose, with the services of Aion behind the profile `app` (spec 063, ADR-0143).
 - `make dev` → `docker compose up` for dependencies + `air` for `aion api|scheduler|worker|gateway` + `pnpm dev` for the dashboard + `uv run` for a Python worker.
 - `make dev-obs` → also starts Prometheus, Grafana, Loki, Alloy, Jaeger (compose profile `observability`).
 - Other targets: `make generate` (sqlc, oapi-codegen, buf, TS client), `make migrate`, `make lint`, `make test`, `make test-integration`, `make e2e`, `make load`, `make chaos`, `make images`, `make k8s-up`, `make k8s-deploy`, `make seed`.

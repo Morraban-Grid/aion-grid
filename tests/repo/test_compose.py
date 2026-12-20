@@ -25,7 +25,12 @@ def values(path):
 class ComposeTest(unittest.TestCase):
     def test_ac_005_08_pinned_and_local(self):
         text = COMPOSE.read_text(encoding="utf-8")
-        images = re.findall(r"(?m)^\s+image:\s*(\S+)$", text)
+        # The images of Aion are built here (ADR-0143) and checked by AC-063-07.
+        images = [
+            image
+            for image in re.findall(r"(?m)^\s+image:\s*(\S+)$", text)
+            if not image.startswith("aion-grid/")
+        ]
         # Both Hydra services share one image line, so there are five.
         self.assertEqual(
             sorted(image.split(":")[0] for image in images),
@@ -37,7 +42,8 @@ class ComposeTest(unittest.TestCase):
         resolved = re.sub(r"\$\{AION_DEV_\w+_PORT:-(\d+)\}", r"\1", text)
         ports = re.findall(r'(?m)^\s+- "([\d.]*:?\d+:\d+)"$', resolved)
         self.assertEqual(
-            sorted(int(port.split(":")[-2]) for port in ports),
+            # 5173 is the dashboard of `make up`.
+            sorted(int(port.split(":")[-2]) for port in ports if ":5173:" not in port),
             [1025, 4444, 4445, 5432, 6379, 8025, 8333],
         )
         for port in ports:
@@ -67,6 +73,31 @@ class ComposeTest(unittest.TestCase):
                 if name != "AION_DEV_S3_ACCESS_KEY":
                     self.assertRegex(first[name], r"^[0-9a-f]{20,}$")
             self.assertEqual(stat.S_IMODE(env.stat().st_mode), 0o600)
+
+
+class WholeSystemTest(unittest.TestCase):
+    def test_ac_063_07_local_ports_and_no_secrets(self):
+        text = COMPOSE.read_text(encoding="utf-8")
+        self.assertIn('- "127.0.0.1:5173:8080"', text)
+        for name in ("AION_GATEWAY_TOKEN", "AION_DEV_S3_SECRET_KEY"):
+            self.assertIn(f"${{{name}:?", text)
+        # The password goes on the standard input, not into the Compose file.
+        self.assertNotIn("AION_ADMIN_PASSWORD", text)
+
+    def test_ac_063_02_password_of_the_administrator(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = Path(directory) / ".env"
+            subprocess.run(["sh", str(GENERATOR), str(env)], check=True)
+            found = re.search(r"(?m)^AION_ADMIN_PASSWORD=([0-9a-f]{32})$", env.read_text("utf-8"))
+            self.assertIsNotNone(found)
+            self.assertEqual(stat.S_IMODE(env.stat().st_mode), 0o600)
+
+    def test_ac_063_08_dev_deps_leaves_the_services_of_aion_out(self):
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        started = re.search(r"(?m)^dev-deps:.*\n\t(.*)$", makefile).group(1)
+        self.assertNotIn("--profile", started)
+        down = re.search(r"(?m)^down:.*\n\t(.*)$", makefile).group(1)
+        self.assertNotIn("--volumes", down)
 
 
 if __name__ == "__main__":

@@ -117,6 +117,15 @@ jobs:
           cache: false
       - run: make test-integration
 
+  test-stack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make up
+      - run: make test-stack
+      - if: failure()
+        run: docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile app logs --tail 100
+
   image:
     runs-on: ubuntu-24.04
     steps:
