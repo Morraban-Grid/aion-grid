@@ -6,4 +6,4 @@
 - [x] T4 Header of the image (AC-043-10).
 - [x] T5 Documentation with the steps of the manual check (AC-043-11).
 - [x] T6 Run all checks locally; traceability.
-- [ ] T7 After approval to push: PR, green checks, spec Done, merge.
+- [x] T7 After approval to push: PR, green checks, spec Done, merge.

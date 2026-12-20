@@ -1,5 +1,5 @@
 # 043 — Login and consent screens
-Status: In progress
+Status: Done
 Phase: 5 · Requirements: FR-037, FR-042, FR-044, NFR-007 · ADRs: ADR-0138, ADR-0139, ADR-0141
 
 ## Context and goal
