@@ -1,5 +1,5 @@
 # 045 — Tasks with their attempts in real time, and the queues
-Status: In progress
+Status: Done
 Phase: 5 · Requirements: FR-042, FR-043 · ADRs: ADR-0140, ADR-0141, ADR-0142
 
 ## Context and goal

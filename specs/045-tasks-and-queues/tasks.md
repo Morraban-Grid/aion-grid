@@ -7,4 +7,4 @@
 - [x] T5 Navigation with two screens (AC-045-12).
 - [x] T6 Documentation and the check with the whole system (AC-045-13).
 - [x] T7 Run all checks locally; traceability.
-- [ ] T8 After approval to push: PR, green checks, spec Done, merge.
+- [x] T8 After approval to push: PR, green checks, spec Done, merge.
