@@ -187,7 +187,8 @@ services:
   python-worker:
     image: aion-grid/python-worker:dev
     profiles: ["app"]
-    restart: on-failure
+    # A gateway that stops tells its workers to stop, and this one ends with code 0: it has to start again.
+    restart: unless-stopped
     environment:
       <<: *s3-environment
       AION_GATEWAY_ADDR: gateway:50051
@@ -195,6 +196,7 @@ services:
     depends_on:
       gateway:
         condition: service_started
+        restart: true # also when `make up` replaces the gateway
       seaweedfs:
         condition: service_healthy
 

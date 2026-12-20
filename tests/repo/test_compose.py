@@ -93,6 +93,12 @@ class WholeSystemTest(unittest.TestCase):
         # The password goes on the standard input, not into the Compose file.
         self.assertNotIn("AION_ADMIN_PASSWORD", text)
 
+    def test_ac_063_03_the_python_worker_comes_back(self):
+        text = COMPOSE.read_text(encoding="utf-8")
+        service = re.search(r"(?ms)^  python-worker:\n(.*?)^  web:", text).group(1)
+        self.assertIn("restart: unless-stopped", service)
+        self.assertIn("restart: true", service)
+
     def test_ac_051_07_one_dashboard_from_files(self):
         folder = ROOT / "deploy" / "observability"
         board = json.loads((folder / "grafana/dashboards/aion-grid.json").read_text("utf-8"))
