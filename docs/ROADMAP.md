@@ -8,7 +8,7 @@ Each phase ends with its exit criteria green in CI. Testing is part of every spe
 |---|---|---|
 | 1 | 042 | Web skeleton and nginx image |
 | 2 | 043 | Login and consent screens |
-| 3 | 045 | Tasks with their attempts in real time, and the queues |
+| 3 | 045 | Tasks with their attempts in real time, and the queues (the queues come from 046) |
 | 4 | 063 | The whole system with one command (Docker Compose) |
 | 5 | 051 | Prometheus metrics and one Grafana dashboard |
 | 6 | 062 | v1.0.0 release, README with architecture and demo |
