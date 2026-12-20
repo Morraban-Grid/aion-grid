@@ -1,5 +1,5 @@
 # 063 — The whole system with one command
-Status: In progress
+Status: Done
 Phase: 6 · Requirements: NFR-007, NFR-010 · ADRs: ADR-0140, ADR-0143
 
 ## Context and goal
