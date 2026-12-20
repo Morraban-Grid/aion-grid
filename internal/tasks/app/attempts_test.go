@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"slices"
@@ -24,6 +25,7 @@ import (
 
 // world is an in-memory task store, execution table, audit log and transactor.
 type world struct {
+	measures   []string
 	tasks      map[kernel.ID]domain.Snapshot
 	executions []execution.Execution
 	entries    []audit.Entry
@@ -112,7 +114,8 @@ type work struct {
 func newWork() work {
 	w := &world{tasks: map[kernel.ID]domain.Snapshot{}}
 	return work{world: w, worker: kernel.UUIDv7Generator{}.NewID(), attempts: app.NewAttempts(app.AttemptsConfig{
-		Tasks: w, Executions: w, Transactor: w, Audit: w, Clock: kerneltest.NewClock(now),
+		Metrics: w,
+		Tasks:   w, Executions: w, Transactor: w, Audit: w, Clock: kerneltest.NewClock(now),
 		IDs: kernel.UUIDv7Generator{}, Logger: slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)),
 	})}
 }
@@ -458,4 +461,31 @@ func TestAC_028_03_ACancelledTaskDoesNotRun(t *testing.T) {
 	assert.Equal(t, execution.ActionDrop, w.begin(t, id).Action)
 	assert.Empty(t, w.executions)
 	assert.Empty(t, w.entries)
+}
+
+// Submitted and Ended make the world the measures of the use cases too.
+func (w *world) Submitted(taskType, priority string) {
+	w.measures = append(w.measures, "submitted "+taskType+" "+priority)
+}
+
+func (w *world) Ended(taskType, outcome string, took time.Duration) {
+	w.measures = append(w.measures, fmt.Sprintf("ended %s %s %t", taskType, outcome, took >= 0))
+}
+
+func TestAC_051_03_AnEndedAttemptIsCountedOnce(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, nil)
+	start := w.begin(t, id)
+	assert.Empty(t, w.measures)
+	w.finish(t, start, execution.Ending{Kind: execution.EndSucceeded})
+	w.finish(t, start, execution.Ending{Kind: execution.EndSucceeded})
+	assert.Equal(t, []string{"ended " + start.Input.Type + " " + execution.OutcomeSucceeded + " true"}, w.measures)
+}
+
+func TestAC_051_03_ALostAttemptIsCounted(t *testing.T) {
+	w := newWork()
+	id := w.add(domain.StatusQueued, nil)
+	first := w.begin(t, id)
+	w.begin(t, id) // the job comes again while the task says it runs
+	assert.Equal(t, []string{"ended " + first.Input.Type + " " + execution.OutcomeLost + " true"}, w.measures)
 }

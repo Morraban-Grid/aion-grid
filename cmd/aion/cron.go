@@ -21,14 +21,15 @@ import (
 type cronSubmitter struct{ submitter *tasks.Submitter }
 
 func newCronSubmitter(settings config.Config, repository *taskspg.Repository, clock kernel.Clock,
-	ids kernel.IDGenerator, logger *slog.Logger, pool *pgxpool.Pool, events *platform.Events) (cronSubmitter, error) {
+	ids kernel.IDGenerator, logger *slog.Logger, pool *pgxpool.Pool, events *platform.Events,
+	metrics *platform.Metrics) (cronSubmitter, error) {
 	submitter, err := tasks.NewSubmitter(tasks.Settings{
 		DefaultTimeout:    settings.DefaultTimeout,
 		DefaultMaxRetries: settings.DefaultMaxRetries,
 		MaxPayload:        settings.MaxPayload,
 		IdempotencyTTL:    settings.IdempotencyTTL,
 	}, tasks.SubmitterDependencies{
-		Tasks: repository, Outbox: repository, Transactor: repository,
+		Metrics: metrics, Tasks: repository, Outbox: repository, Transactor: repository,
 		Audit: audit.New(newEventAudit(auditpg.NewRepository(pool), events), clock, ids), Clock: clock, IDs: ids, Logger: logger,
 	})
 	return cronSubmitter{submitter: submitter}, err

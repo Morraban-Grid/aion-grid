@@ -670,6 +670,26 @@ func (q *Queries) MarkEventPublished(ctx context.Context, arg MarkEventPublished
 	return err
 }
 
+const outboxBacklog = `-- name: OutboxBacklog :one
+select count(*) as pending,
+    coalesce(extract(epoch from now() - min(created_at)), 0)::double precision as age_seconds
+from outbox_events
+where published_at is null
+`
+
+type OutboxBacklogRow struct {
+	Pending    int64
+	AgeSeconds float64
+}
+
+// The messages not published and the age of the oldest (spec 051).
+func (q *Queries) OutboxBacklog(ctx context.Context) (OutboxBacklogRow, error) {
+	row := q.db.QueryRow(ctx, outboxBacklog)
+	var i OutboxBacklogRow
+	err := row.Scan(&i.Pending, &i.AgeSeconds)
+	return i, err
+}
+
 const taskExists = `-- name: TaskExists :one
 select exists (select 1 from tasks where id = $1)
 `

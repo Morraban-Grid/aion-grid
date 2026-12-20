@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/Morraban-Grid/aion-grid/internal/audit"
 	"github.com/Morraban-Grid/aion-grid/internal/execution"
@@ -17,6 +18,7 @@ const workerActor = "worker"
 
 // AttemptsConfig is what Attempts works with.
 type AttemptsConfig struct {
+	Metrics    ports.Metrics // optional
 	Tasks      ports.AttemptRepository
 	Executions execution.ExecutionWriter
 	Transactor ports.Transactor
@@ -30,24 +32,41 @@ type AttemptsConfig struct {
 type Attempts struct{ config AttemptsConfig }
 
 // NewAttempts returns the use cases of a worker.
-func NewAttempts(config AttemptsConfig) *Attempts { return &Attempts{config: config} }
+func NewAttempts(config AttemptsConfig) *Attempts {
+	config.Metrics = measured(config.Metrics)
+	return &Attempts{config: config}
+}
+
+// endedAttempt is counted once the change that ended it is committed.
+type endedAttempt struct {
+	taskType, outcome string
+	took              time.Duration
+}
+
+func (a *Attempts) count(ended endedAttempt) {
+	if ended.outcome != "" {
+		a.config.Metrics.Ended(ended.taskType, ended.outcome, ended.took)
+	}
+}
 
 // Begin starts an attempt of a queued task. A task left running belongs to a worker that did not
 // answer: its attempt is closed as lost and no retry is spent.
 func (a *Attempts) Begin(ctx context.Context, request execution.BeginRequest) (execution.Start, error) {
 	var start execution.Start
+	var lost endedAttempt
 	err := a.config.Transactor.WithinTransaction(ctx, func(ctx context.Context) error {
 		var err error
-		start, err = a.begin(ctx, request)
+		start, err = a.begin(ctx, request, &lost)
 		return err
 	})
 	if err != nil {
 		return execution.Start{}, err
 	}
+	a.count(lost)
 	return start, nil
 }
 
-func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (execution.Start, error) {
+func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest, ended *endedAttempt) (execution.Start, error) {
 	c := a.config
 	stored, found, err := c.Tasks.GetForUpdate(ctx, request.TaskID)
 	switch {
@@ -68,7 +87,7 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 		}
 	}
 	if stored.CancelRequestedAt != nil && (stored.Status == domain.StatusQueued || stored.Status == domain.StatusRunning) {
-		return a.cancelBeforeRunning(ctx, stored)
+		return a.cancelBeforeRunning(ctx, stored, ended)
 	}
 	if !request.Runnable {
 		return execution.Start{Action: execution.ActionWait}, nil
@@ -93,6 +112,7 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 			if err := c.Executions.Close(ctx, lost.ID, execution.OutcomeLost, "", now); err != nil {
 				return execution.Start{}, err
 			}
+			*ended = endedAttempt{stored.Type, execution.OutcomeLost, now.Sub(lost.StartedAt)}
 		}
 		if err := a.apply(ctx, stored.ID, "requeue", "the worker did not answer",
 			func() (domain.Transition, error) { return task.Requeue(now) }); err != nil {
@@ -124,7 +144,7 @@ func (a *Attempts) begin(ctx context.Context, request execution.BeginRequest) (e
 
 // cancelBeforeRunning ends a task whose cancellation was requested and that is delivered again before it
 // ran: its worker stopped or the job went back to the queue (ADR-0112). Nothing runs.
-func (a *Attempts) cancelBeforeRunning(ctx context.Context, stored domain.Snapshot) (execution.Start, error) {
+func (a *Attempts) cancelBeforeRunning(ctx context.Context, stored domain.Snapshot, ended *endedAttempt) (execution.Start, error) {
 	c := a.config
 	task, now := domain.Restore(stored), c.Clock.Now().UTC()
 	transition := func() (domain.Transition, error) { return task.Cancel(now) }
@@ -137,6 +157,7 @@ func (a *Attempts) cancelBeforeRunning(ctx context.Context, stored domain.Snapsh
 			if err := c.Executions.Close(ctx, lost.ID, execution.OutcomeLost, "", now); err != nil {
 				return execution.Start{}, err
 			}
+			*ended = endedAttempt{stored.Type, execution.OutcomeLost, now.Sub(lost.StartedAt)}
 		}
 		transition = func() (domain.Transition, error) { return task.ConfirmCancellation(now) }
 	}
@@ -175,6 +196,7 @@ func (a *Attempts) Finish(ctx context.Context, start execution.Start, ending exe
 func (a *Attempts) finish(ctx context.Context, start execution.Start, ending execution.Ending, invalid string) (execution.Next, error) {
 	c := a.config
 	next := execution.NextDone
+	var ended endedAttempt
 	err := c.Transactor.WithinTransaction(ctx, func(ctx context.Context) error {
 		id := start.Input.TaskID
 		stored, found, err := c.Tasks.GetForUpdate(ctx, id)
@@ -229,10 +251,12 @@ func (a *Attempts) finish(ctx context.Context, start execution.Start, ending exe
 		if err := c.Executions.Close(ctx, open.ID, outcome, message, now); err != nil {
 			return err
 		}
+		ended = endedAttempt{stored.Type, outcome, now.Sub(open.StartedAt)}
 		return c.Tasks.UpdateExecution(ctx, task.Snapshot())
 	})
 	if err != nil {
 		return execution.NextDone, err
 	}
+	a.count(ended)
 	return next, nil
 }

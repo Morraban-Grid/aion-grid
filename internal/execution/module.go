@@ -3,6 +3,7 @@
 package execution
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
@@ -227,6 +228,16 @@ type (
 func NewQueueWatcher(control QueueControl, weights Weights, notifier QueueNotifier) Dispatcher {
 	queues := app.NewQueues(app.QueuesConfig{Control: control, Weights: weights})
 	return app.NewQueueWatcher(queues, notifier)
+}
+
+// NewQueueList returns what reads the numbers of the eight queues.
+func NewQueueList(control QueueControl, weights Weights) QueueList {
+	return app.NewQueues(app.QueuesConfig{Control: control, Weights: weights})
+}
+
+// QueueList lists the queues with their numbers.
+type QueueList interface {
+	List(ctx context.Context) ([]domain.QueueStats, error)
 }
 
 // The gateway of the Python workers (spec 036).

@@ -44,6 +44,36 @@ func (q *Queries) BeatWorker(ctx context.Context, arg BeatWorkerParams) (string,
 	return previous, err
 }
 
+const countWorkers = `-- name: CountWorkers :many
+select runtime, status, count(*) as workers from workers group by runtime, status
+`
+
+type CountWorkersRow struct {
+	Runtime string
+	Status  string
+	Workers int64
+}
+
+func (q *Queries) CountWorkers(ctx context.Context) ([]CountWorkersRow, error) {
+	rows, err := q.db.Query(ctx, countWorkers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountWorkersRow
+	for rows.Next() {
+		var i CountWorkersRow
+		if err := rows.Scan(&i.Runtime, &i.Status, &i.Workers); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteOldWorkers = `-- name: DeleteOldWorkers :execrows
 delete from workers where status in ('lost', 'stopped') and last_heartbeat_at < $1
 `

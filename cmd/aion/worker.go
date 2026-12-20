@@ -46,7 +46,8 @@ func drainTimeout(grace time.Duration) time.Duration { return grace - min(reserv
 
 // newWorker joins the queues, the runner of execution and the changes of tasks (spec 019).
 func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.UniversalClient,
-	lookup func(string) (string, bool), logger *slog.Logger, events *platform.Events) (*workerRole, error) {
+	lookup func(string) (string, bool), logger *slog.Logger, events *platform.Events,
+	metrics *platform.Metrics) (*workerRole, error) {
 	mail, err := config.LoadMail(lookup)
 	if err != nil {
 		return nil, err
@@ -79,6 +80,7 @@ func newWorker(settings config.Config, pool *pgxpool.Pool, redis goredis.Univers
 	clock, ids := kernel.SystemClock{}, kernel.UUIDv7Generator{}
 	repository := taskspg.NewRepository(pool)
 	attempts := tasks.NewAttempts(tasks.AttemptsDependencies{
+		Metrics:    metrics,
 		Tasks:      repository,
 		Executions: executionpg.NewRepository(pool),
 		Transactor: repository,

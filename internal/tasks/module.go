@@ -42,6 +42,7 @@ type (
 	ScheduleReader    = ports.ScheduleReader
 	AttemptRepository = ports.AttemptRepository
 	Attempts          = app.Attempts
+	Metrics           = ports.Metrics
 )
 
 // Settings are the configured values of the module.
@@ -54,6 +55,7 @@ type Settings struct {
 
 // Dependencies are what the module needs from outside.
 type Dependencies struct {
+	Metrics    Metrics // optional
 	Tasks      TaskRepository
 	Reader     TaskReader
 	DLQ        DLQRepository
@@ -81,6 +83,7 @@ func New(settings Settings, dependencies Dependencies) (*Module, error) {
 		return nil, err
 	}
 	submitter := app.NewSubmitter(app.SubmitterConfig{
+		Metrics:    dependencies.Metrics,
 		Registry:   registry,
 		Tasks:      dependencies.Tasks,
 		Outbox:     dependencies.Outbox,
@@ -170,6 +173,7 @@ func NewReleaser(deps ReleaserDependencies) execution.Dispatcher {
 
 // AttemptsDependencies are what the changes of a worker need from outside.
 type AttemptsDependencies struct {
+	Metrics    Metrics // optional
 	Tasks      AttemptRepository
 	Executions execution.ExecutionWriter
 	Transactor Transactor
@@ -182,7 +186,8 @@ type AttemptsDependencies struct {
 // NewAttempts returns what changes a task as its attempts start and end (spec 019).
 func NewAttempts(deps AttemptsDependencies) *Attempts {
 	return app.NewAttempts(app.AttemptsConfig{
-		Tasks: deps.Tasks, Executions: deps.Executions, Transactor: deps.Transactor, Audit: deps.Audit,
+		Metrics: deps.Metrics,
+		Tasks:   deps.Tasks, Executions: deps.Executions, Transactor: deps.Transactor, Audit: deps.Audit,
 		Clock: deps.Clock, IDs: deps.IDs, Logger: deps.Logger,
 	})
 }
@@ -204,6 +209,7 @@ type SubmitCommand = app.SubmitCommand
 
 // SubmitterDependencies are what a submission needs from outside.
 type SubmitterDependencies struct {
+	Metrics    Metrics // optional
 	Tasks      TaskRepository
 	Outbox     OutboxWriter
 	Transactor Transactor
@@ -220,6 +226,7 @@ func NewSubmitter(settings Settings, deps SubmitterDependencies) (*Submitter, er
 		return nil, err
 	}
 	return app.NewSubmitter(app.SubmitterConfig{
+		Metrics:  deps.Metrics,
 		Registry: registry, Tasks: deps.Tasks, Outbox: deps.Outbox, Transactor: deps.Transactor, Audit: deps.Audit,
 		Clock: deps.Clock, IDs: deps.IDs, KeyTTL: settings.IdempotencyTTL, Logger: deps.Logger,
 	}), nil

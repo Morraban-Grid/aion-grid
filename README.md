@@ -19,6 +19,11 @@ The password is generated once and kept in `.env` as `AION_ADMIN_PASSWORD`. To r
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile app logs`. It is meant for one
 machine: ports only on `127.0.0.1` and no TLS (ADR-0143). `make dev-deps-reset` deletes all the data.
 
+The metrics are on `http://localhost:3000`: the dashboard "Aion-Grid" of Grafana, open to read without a password
+(to edit, the user `admin` and `AION_GRAFANA_PASSWORD` of `.env`). If another program uses port 3000, add
+`AION_GRAFANA_PORT=3001` to `.env`. Each role publishes `/metrics` for Prometheus inside Compose (spec 051,
+ADR-0144).
+
 The rest of this file is for working on the code.
 
 ## Requirements

@@ -151,7 +151,9 @@ services:
   scheduler:
     <<: *aion
     command: ["scheduler"]
-    environment: *aion-environment
+    environment:
+      <<: *aion-environment
+      AION_HTTP_ADDR: 0.0.0.0:8081 # read by Prometheus
     depends_on: &after-migrate
       migrate:
         condition: service_completed_successfully
@@ -163,6 +165,7 @@ services:
     command: ["worker"]
     environment:
       <<: [*aion-environment, *s3-environment]
+      AION_HTTP_ADDR: 0.0.0.0:8082
       AION_SMTP_ADDR: mailpit:1025
     depends_on:
       <<: *after-migrate
@@ -176,6 +179,7 @@ services:
     command: ["gateway"]
     environment:
       <<: *aion-environment
+      AION_HTTP_ADDR: 0.0.0.0:8083
       AION_GATEWAY_GRPC_ADDR: 0.0.0.0:50051
       AION_GATEWAY_TOKEN: ${AION_GATEWAY_TOKEN:?run make up}
     depends_on: *after-migrate
@@ -183,7 +187,8 @@ services:
   python-worker:
     image: aion-grid/python-worker:dev
     profiles: ["app"]
-    restart: on-failure
+    # A gateway that stops tells its workers to stop, and this one ends with code 0: it has to start again.
+    restart: unless-stopped
     environment:
       <<: *s3-environment
       AION_GATEWAY_ADDR: gateway:50051
@@ -191,6 +196,7 @@ services:
     depends_on:
       gateway:
         condition: service_started
+        restart: true # also when `make up` replaces the gateway
       seaweedfs:
         condition: service_healthy
 
@@ -215,7 +221,42 @@ services:
       # The image of aion has no shell, so the readiness of the API is asked from here.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://api:8080/readyz"]
 
+  # Metrics and their dashboard (spec 051, ADR-0144). Only Grafana is published.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: ["app"]
+    restart: on-failure
+    volumes:
+      - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    profiles: ["app"]
+    restart: on-failure
+    environment:
+      # Anyone on this machine may look; editing asks for the password.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${AION_GRAFANA_PASSWORD:?run make up}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/aion-grid.json
+      # Nothing is sent out or downloaded.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${AION_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+
 volumes:
+  prometheus-data:
   postgres-data:
   redis-data:
   seaweedfs-data:

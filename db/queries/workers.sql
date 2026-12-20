@@ -37,3 +37,6 @@ where (sqlc.narg(status)::text is null or status = sqlc.narg(status))
   and ((not sqlc.arg(has_after)::boolean) or (started_at, id) < (sqlc.arg(after_at)::timestamptz, sqlc.arg(after_id)::uuid))
 order by started_at desc, id desc
 limit sqlc.arg(page_size);
+
+-- name: CountWorkers :many
+select runtime, status, count(*) as workers from workers group by runtime, status;

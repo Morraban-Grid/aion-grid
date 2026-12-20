@@ -48,7 +48,8 @@ type gatewayRole struct {
 // newGateway joins the queues of the python runtime, the runner of execution and the workers that connect
 // (spec 036). The settings of the gateway are read before, so that a missing token stops the start.
 func newGateway(settings config.Config, gateway config.Gateway, pool *pgxpool.Pool, redis goredis.UniversalClient,
-	logger *slog.Logger, events *platform.Events) (*gatewayRole, error) {
+	logger *slog.Logger, events *platform.Events,
+	metrics *platform.Metrics) (*gatewayRole, error) {
 	queues, err := execution.Queues("python", execution.Weights(settings.QueueWeights))
 	if err != nil {
 		return nil, err
@@ -56,6 +57,7 @@ func newGateway(settings config.Config, gateway config.Gateway, pool *pgxpool.Po
 	clock, ids := kernel.SystemClock{}, kernel.UUIDv7Generator{}
 	repository := taskspg.NewRepository(pool)
 	attempts := tasks.NewAttempts(tasks.AttemptsDependencies{
+		Metrics:    metrics,
 		Tasks:      repository,
 		Executions: executionpg.NewRepository(pool),
 		Transactor: repository,
