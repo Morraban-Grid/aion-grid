@@ -1,0 +1,26 @@
+import { A as SerovalUnsupportedTypeError, B as getCatalogEntry, C as SerovalSerializationError, D as SerovalUnknownBinaryTypeError, E as SerovalUnexpectedBinaryTypeError, F as ErrorCode, H as getProdMessage, I as ErrorName, L as LiveStreamErrorReason, M as CatalogEntry, N as DOCS_ERRORS_URL, O as SerovalUnknownTypedArrayError, P as ERROR_CODES, R as SerovalErrorShape, S as SerovalPluginValidationError, T as SerovalStreamOutputError, U as Feature, V as getDevMessage, W as Sequence, _ as SerovalMissingInstanceError, a as SerovalArrayLengthLimitError, b as SerovalMissingReferenceForIdError, c as SerovalConflictedNodeIdError, d as SerovalError, f as SerovalLiveStreamError, g as SerovalMissingBinaryRefError, h as SerovalMalformedNodeError, i as SerovalArrayBufferLimitError, j as CatalogDetails, k as SerovalUnsupportedNodeError, l as SerovalDepthLimitError, m as SerovalMalformedBinaryTypeError, n as OpaqueReference, o as SerovalBase64LimitError, p as SerovalMalformedBinarySourceError, r as SerovalAbortedError, s as SerovalBinaryWorkLimitError, t as createReference, u as SerovalDeserializationError, v as SerovalMissingPluginError, w as SerovalStreamConsumedError, x as SerovalParserError, y as SerovalMissingReferenceError, z as SerovalErrorStep } from "./shared-DUR6lYSQ.js";
+import { A as StreamListener, B as isLiveStream, C as VanillaDeserializerContextOptions, D as SerovalNode, F as LiveStreamDelivery, I as LiveStreamEvent, L as LiveStreamOptions, M as isStream, N as LiveStream, P as LiveStreamConsumer, R as LiveStreamProducer, S as DeserializePluginContext, a as PluginInfo, b as BaseDeserializerContextOptions, c as createPlugin, d as StreamParsePluginContext, i as PluginData, j as createStream, k as Stream, l as getPlainObjectPlugins, n as Plugin, o as PluginWithBinaryMode, p as SyncParsePluginContext, r as PluginAccessOptions, s as SerovalMode, t as BinaryPlugin, u as resolvePlugins, v as SerializePluginContext, w as AsyncParsePluginContext, x as CrossDeserializerContextOptions, z as createLiveStream } from "./plugin-BRAZnzaI.js";
+import { t as Validator } from "./validator-CxDhXc0k.js";
+import { i as fromJSON, n as SerovalJSON, r as deserialize, t as FromJSONOptions } from "./read-Dm9yiEJt.js";
+//#region src/core/cross/read.d.ts
+export type FromCrossJSONOptions = CrossDeserializerContextOptions;
+/**
+ * Rebuilds a value from a {@link SerovalNode} tree produced by the
+ * cross-reference parsers ({@link toCrossJSON}, {@link toCrossJSONAsync},
+ * {@link toCrossJSONStream}). The `refs` map must be shared across every chunk
+ * of the same value so cross-references resolve to the same instances; it never
+ * evaluates code.
+ */
+export declare function fromCrossJSON<T>(source: SerovalNode, options: FromCrossJSONOptions): T;
+export interface CrossDeserializer {
+  /** Deserializes one streamed record. Records share references. */
+  deserialize<T>(node: SerovalNode): T;
+  /** Deferred values (promises, streams) created but not yet settled. */
+  readonly pending: number;
+  /** Rejects pending promises and throws into open streams; idempotent. */
+  abort(reason: unknown): void;
+}
+export type CrossDeserializerOptions = FromCrossJSONOptions;
+export declare function createCrossDeserializer(options: CrossDeserializerOptions): CrossDeserializer;
+//#endregion
+export { type AsyncParsePluginContext, type BaseDeserializerContextOptions, BinaryPlugin, CatalogDetails, CatalogEntry, type CrossDeserializerContextOptions, DOCS_ERRORS_URL, type DeserializePluginContext, ERROR_CODES, ErrorCode, ErrorName, Feature, FromJSONOptions, LiveStream, type LiveStreamConsumer, type LiveStreamDelivery, LiveStreamErrorReason, type LiveStreamEvent, type LiveStreamOptions, type LiveStreamProducer, OpaqueReference, Plugin, PluginAccessOptions, PluginData, PluginInfo, PluginWithBinaryMode, Sequence, type SerializePluginContext, SerovalAbortedError, SerovalArrayBufferLimitError, SerovalArrayLengthLimitError, SerovalBase64LimitError, SerovalBinaryWorkLimitError, SerovalConflictedNodeIdError, SerovalDepthLimitError, SerovalDeserializationError, SerovalError, SerovalErrorShape, SerovalErrorStep, SerovalJSON, SerovalLiveStreamError, SerovalMalformedBinarySourceError, SerovalMalformedBinaryTypeError, SerovalMalformedNodeError, SerovalMissingBinaryRefError, SerovalMissingInstanceError, SerovalMissingPluginError, SerovalMissingReferenceError, SerovalMissingReferenceForIdError, SerovalMode, type SerovalNode, SerovalParserError, SerovalPluginValidationError, SerovalSerializationError, SerovalStreamConsumedError, SerovalStreamOutputError, SerovalUnexpectedBinaryTypeError, SerovalUnknownBinaryTypeError, SerovalUnknownTypedArrayError, SerovalUnsupportedNodeError, SerovalUnsupportedTypeError, Stream, type StreamListener, type StreamParsePluginContext, type SyncParsePluginContext, type Validator, type VanillaDeserializerContextOptions, createLiveStream, createPlugin, createReference, createStream, deserialize, fromJSON, getCatalogEntry, getDevMessage, getPlainObjectPlugins, getProdMessage, isLiveStream, isStream, resolvePlugins };
