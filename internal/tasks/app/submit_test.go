@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,10 +24,11 @@ var now = time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 
 // store is an in-memory repository, outbox, audit log and transactor.
 type store struct {
-	tasks   []domain.Snapshot
-	events  []domain.OutboxEvent
-	entries []audit.Entry
-	keys    map[string]ports.KeyRecord
+	measures []string
+	tasks    []domain.Snapshot
+	events   []domain.OutboxEvent
+	entries  []audit.Entry
+	keys     map[string]ports.KeyRecord
 
 	// lostRaces makes the next claims fail as if another request had just claimed the key.
 	lostRaces int
@@ -101,6 +103,7 @@ func newFixture(t *testing.T) fixture {
 	clock := kerneltest.NewClock(now)
 	logs := &bytes.Buffer{}
 	return fixture{store: s, clock: clock, logs: logs, submitter: app.NewSubmitter(app.SubmitterConfig{
+		Metrics:  s,
 		Registry: registry(t), Tasks: s, Outbox: s, Transactor: s, Audit: s,
 		Clock: clock, IDs: kernel.UUIDv7Generator{}, KeyTTL: 24 * time.Hour,
 		Logger: slog.New(slog.NewJSONHandler(logs, nil)),
@@ -233,4 +236,19 @@ func TestSubmitGivesUp(t *testing.T) {
 	_, err := f.submitter.Submit(context.Background(), command("key", "hash"))
 	assert.Equal(t, kernel.KindInternal, kernel.KindOf(err))
 	assert.Empty(t, f.store.tasks)
+}
+
+func (s *store) Submitted(taskType, priority string) {
+	s.measures = append(s.measures, taskType+" "+priority)
+}
+
+func (s *store) Ended(string, string, time.Duration) {}
+
+func TestAC_051_02_ASubmittedTaskIsCountedOnce(t *testing.T) {
+	f := newFixture(t)
+	c := command("key", "hash")
+	f.submit(t, c)
+	f.submit(t, c) // the same key answers with the first task
+	require.Len(t, f.store.measures, 1)
+	assert.True(t, strings.HasPrefix(f.store.measures[0], c.Type+" "), f.store.measures[0])
 }

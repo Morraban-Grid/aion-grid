@@ -110,6 +110,28 @@ def log_in(password):
     return browser, json.loads(text)["access_token"]
 
 
+BOARD = ROOT / "deploy" / "observability" / "grafana" / "dashboards" / "aion-grid.json"
+
+
+def grafana(path, body=None):
+    """Asks Grafana without signing in."""
+    data = None if body is None else json.dumps(body).encode()
+    port = settings().get("AION_GRAFANA_PORT", "3000")
+    request = urllib.request.Request(f"http://localhost:{port}{path}", data, {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return error.code, None
+
+
+def series(expression):
+    query = urllib.parse.urlencode({"query": expression})
+    status, answer = grafana(f"/api/datasources/proxy/uid/prometheus/api/v1/query?{query}")
+    assert status == 200, f"{expression}: {status}"
+    return answer["data"]["result"]
+
+
 def until(check, seconds=60):
     end = time.monotonic() + seconds
     while True:
@@ -163,6 +185,27 @@ class StackTest(unittest.TestCase):
             # The access key of the file storage is a name, not a secret: SeaweedFS logs it.
             if re.search("PASSWORD|SECRET|TOKEN", name):
                 self.assertFalse(value in logs, f"{name} is in the logs")
+
+    def test_ac_051_01_the_dashboard_address_does_not_forward_the_metrics(self):
+        _, _, text = Browser().call("/metrics")
+        self.assertNotIn(b"go_goroutines", text)
+
+    def test_ac_051_07_grafana_shows_the_dashboard_to_read(self):
+        status, found = grafana("/api/search?type=dash-db")
+        self.assertEqual(status, 200)
+        self.assertEqual([board["title"] for board in found], ["Aion-Grid"])
+        status, _ = grafana("/api/dashboards/db", {"dashboard": {"title": "Mine"}})
+        self.assertIn(status, (401, 403))
+        up = until(lambda: len(series("up == 1")) == 4)
+        self.assertTrue(up, series("up"))
+
+    def test_ac_051_08_every_panel_has_data(self):
+        self.read("/api/v1/tasks", body={"type": "chaos.run", "payload": {}})
+        panels = json.loads(BOARD.read_text(encoding="utf-8"))["panels"]
+        for panel in panels:
+            for target in panel["targets"]:
+                with self.subTest(panel=panel["title"]):
+                    self.assertTrue(until(lambda: series(target["expr"])), target["expr"])
 
 
 if __name__ == "__main__":

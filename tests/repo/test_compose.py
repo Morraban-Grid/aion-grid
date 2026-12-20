@@ -1,5 +1,6 @@
 """Verification of spec 005: static checks of the local dependencies (no Docker needed)."""
 
+import json
 import re
 import stat
 import subprocess
@@ -31,19 +32,27 @@ class ComposeTest(unittest.TestCase):
             for image in re.findall(r"(?m)^\s+image:\s*(\S+)$", text)
             if not image.startswith("aion-grid/")
         ]
-        # Both Hydra services share one image line, so there are five.
+        # Both Hydra services share one image line. Prometheus and Grafana are those of spec 051.
         self.assertEqual(
             sorted(image.split(":")[0] for image in images),
-            ["axllent/mailpit", "chrislusf/seaweedfs", "oryd/hydra", "postgres", "redis"],
+            [
+                "axllent/mailpit",
+                "chrislusf/seaweedfs",
+                "grafana/grafana",
+                "oryd/hydra",
+                "postgres",
+                "prom/prometheus",
+                "redis",
+            ],
         )
         for image in images:
             self.assertRegex(image, r":v?\d+\.\d+(\.\d+)?(-alpine)?$")
         # A configurable port counts with its default value (ADR-0076).
-        resolved = re.sub(r"\$\{AION_DEV_\w+_PORT:-(\d+)\}", r"\1", text)
+        resolved = re.sub(r"\$\{AION_\w+_PORT:-(\d+)\}", r"\1", text)
         ports = re.findall(r'(?m)^\s+- "([\d.]*:?\d+:\d+)"$', resolved)
         self.assertEqual(
-            # 5173 is the dashboard of `make up`.
-            sorted(int(port.split(":")[-2]) for port in ports if ":5173:" not in port),
+            # 5173 is the dashboard of `make up` and 3000 is Grafana.
+            sorted(int(port.split(":")[-2]) for port in ports if ":5173:" not in port and ":3000:" not in port),
             [1025, 4444, 4445, 5432, 6379, 8025, 8333],
         )
         for port in ports:
@@ -83,6 +92,19 @@ class WholeSystemTest(unittest.TestCase):
             self.assertIn(f"${{{name}:?", text)
         # The password goes on the standard input, not into the Compose file.
         self.assertNotIn("AION_ADMIN_PASSWORD", text)
+
+    def test_ac_051_07_one_dashboard_from_files(self):
+        folder = ROOT / "deploy" / "observability"
+        board = json.loads((folder / "grafana/dashboards/aion-grid.json").read_text("utf-8"))
+        self.assertEqual(board["title"], "Aion-Grid")
+        self.assertFalse(board["editable"])
+        scraped = (folder / "prometheus.yml").read_text(encoding="utf-8")
+        for target in ("api:8080", "scheduler:8081", "worker:8082", "gateway:8083"):
+            self.assertIn(target, scraped)
+        text = COMPOSE.read_text(encoding="utf-8")
+        self.assertIn('- "127.0.0.1:${AION_GRAFANA_PORT:-3000}:3000"', text)
+        self.assertIn("GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer", text)
+        self.assertNotIn("9090:", text)
 
     def test_ac_063_02_password_of_the_administrator(self):
         with tempfile.TemporaryDirectory() as directory:
