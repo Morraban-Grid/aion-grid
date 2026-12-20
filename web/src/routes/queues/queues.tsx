@@ -8,6 +8,7 @@ import { useIsAdmin } from '@/lib/me';
 
 const headings = [
   'Queue',
+  'State',
   'Runtime',
   'Priority',
   'Pending',
@@ -18,7 +19,6 @@ const headings = [
   'Processed today',
   'Failed today',
   'Latency',
-  'State',
 ];
 
 export function Queues() {
@@ -48,21 +48,13 @@ export function Queues() {
       {change.error && <p role="alert">{change.error.message}</p>}
       {items?.length === 0 && <p>There are no queues.</p>}
       {!!items?.length && (
-        <Table name="Queues" headings={admin ? [...headings, 'Action'] : headings}>
+        <Table
+          name="Queues"
+          headings={admin ? ['Queue', 'Action', ...headings.slice(1)] : headings}
+        >
           {items.map((queue) => (
             <tr key={queue.name}>
               <th scope="row">{queue.name}</th>
-              <td>{queue.runtime}</td>
-              <td>{queue.priority}</td>
-              <td>{queue.depth.pending}</td>
-              <td>{queue.depth.active}</td>
-              <td>{queue.depth.scheduled}</td>
-              <td>{queue.depth.retry}</td>
-              <td>{queue.depth.archived}</td>
-              <td>{queue.processed_today}</td>
-              <td>{queue.failed_today}</td>
-              <td>{queue.latency_seconds.toFixed(1)} s</td>
-              <td>{queue.paused ? 'paused' : 'running'}</td>
               {admin && (
                 <td>
                   <Button
@@ -74,6 +66,17 @@ export function Queues() {
                   </Button>
                 </td>
               )}
+              <td>{queue.paused ? 'paused' : 'running'}</td>
+              <td>{queue.runtime}</td>
+              <td>{queue.priority}</td>
+              <td>{queue.depth.pending}</td>
+              <td>{queue.depth.active}</td>
+              <td>{queue.depth.scheduled}</td>
+              <td>{queue.depth.retry}</td>
+              <td>{queue.depth.archived}</td>
+              <td>{queue.processed_today}</td>
+              <td>{queue.failed_today}</td>
+              <td>{queue.latency_seconds.toFixed(1)} s</td>
             </tr>
           ))}
         </Table>

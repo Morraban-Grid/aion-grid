@@ -288,7 +288,7 @@ describe('AC-045-07 the queues', () => {
     const cells = within(row)
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
-    expect(cells).toEqual(['go', 'default', '4', '2', '1', '0', '5', '12', '3', '1.3 s', 'paused']);
+    expect(cells).toEqual(['paused', 'go', 'default', '4', '2', '1', '0', '5', '12', '3', '1.3 s']);
     expect(within(row).getByRole('rowheader')).toHaveTextContent('go:default');
   });
 });
