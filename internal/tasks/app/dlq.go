@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strconv"
 	"uuid"
 
@@ -251,6 +252,10 @@ func check(selection Selection) (plan, error) {
 		chosen.ids = unique(*selection.IDs)
 		if n := len(*selection.IDs); n < 1 || n > MaxDLQBatch {
 			wrong("ids", "expected from 1 to "+strconv.Itoa(MaxDLQBatch)+" identifiers")
+		}
+		// A null in the array of the request arrives as an empty identifier.
+		if slices.Contains(chosen.ids, "") {
+			wrong("ids", "identifiers must not be empty or null")
 		}
 	default:
 		filter, err := ListRequest{

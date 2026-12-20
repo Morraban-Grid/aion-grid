@@ -2063,6 +2063,7 @@ components:
           maxItems: 500
           items:
             type: string
+            minLength: 1
         filter:
           $ref: "#/components/schemas/DlqFilter"
     DlqSkipped:
