@@ -1,5 +1,5 @@
 # 051 — Prometheus metrics and one Grafana dashboard
-Status: Planned
+Status: In progress
 Phase: 6 · Requirements: NFR-007, NFR-014 · ADRs: ADR-0140, ADR-0143, ADR-0144
 
 ## Context and goal
@@ -48,7 +48,9 @@ Out of scope:
 
 ## Edge cases and errors
 
-- A type that is not registered is counted as `unknown`, so that labels stay few.
+- Only accepted tasks are counted, so the types are those registered.
+- The stream of events, `/metrics`, `/healthz` and `/readyz` are not measured as requests.
+- `AION_GRAFANA_PORT` in `.env` moves the port of Grafana when 3000 is taken.
 - A request to a path that does not exist has the route `unmatched`.
 - Measuring never fails an operation.
 - Editing in Grafana asks for the user `admin` and the password of `.env`.
@@ -56,14 +58,14 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-051-01 | NFR-007 | TBD |
-| AC-051-02 | NFR-014 | TBD |
-| AC-051-03 | NFR-014 | TBD |
-| AC-051-04 | NFR-014 | TBD |
-| AC-051-05 | NFR-014 | TBD |
-| AC-051-06 | NFR-007 | TBD |
-| AC-051-07 | NFR-007 | TBD |
-| AC-051-08 | NFR-014 | TBD |
+| AC-051-01 | NFR-007 | `internal/platform/adapters/metrics/metrics_test.go` `TestAC_051_01_TheGoProcessAndTheTasks`; `cmd/aion/metrics_integration_test.go` `TestAC_051_TheRolesPublishTheirMeasures`; `tests/stack/test_stack.py` `test_ac_051_01_the_dashboard_address_does_not_forward_the_metrics` |
+| AC-051-02 | NFR-014 | `internal/tasks/app` `TestAC_051_02_ASubmittedTaskIsCountedOnce`; `cmd/aion/metrics_integration_test.go` `TestAC_051_TheAPIMeasuresRequestsAndSubmissions` |
+| AC-051-03 | NFR-014 | `internal/tasks/app` `TestAC_051_03_AnEndedAttemptIsCountedOnce`, `TestAC_051_03_ALostAttemptIsCounted`; `cmd/aion/metrics_integration_test.go` |
+| AC-051-04 | NFR-014 | `internal/platform/adapters/metrics/metrics_test.go` `TestAC_051_04_AGaugeWhoseSourceFailsIsLeftOut`; `cmd/aion/metrics_integration_test.go` `TestAC_051_TheRolesPublishTheirMeasures` |
+| AC-051-05 | NFR-014 | `internal/platform/adapters/metrics/metrics_test.go` `TestAC_051_05_06_TheRouteIsAPatternAndTheLimitIsCounted`; `cmd/aion/metrics_integration_test.go` `TestAC_051_TheAPIMeasuresRequestsAndSubmissions` |
+| AC-051-06 | NFR-007 | `internal/platform/adapters/metrics/metrics_test.go` `TestAC_051_05_06_TheRouteIsAPatternAndTheLimitIsCounted`; `cmd/aion/metrics_integration_test.go` `TestAC_051_TheRolesPublishTheirMeasures` |
+| AC-051-07 | NFR-007 | `tests/repo/test_compose.py` `test_ac_051_07_one_dashboard_from_files`; `tests/stack/test_stack.py` `test_ac_051_07_grafana_shows_the_dashboard_to_read` |
+| AC-051-08 | NFR-014 | `tests/stack/test_stack.py` `test_ac_051_08_every_panel_has_data` |
 
 ## Open questions
 - None.

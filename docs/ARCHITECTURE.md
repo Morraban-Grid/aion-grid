@@ -178,6 +178,8 @@ The `execution` module serves `GET /queues`, `POST /queues/{name}/pause`, `POST 
 
 ## 14. Observability
 
+The first version has the logs on standard output, the metrics of spec 051 and one dashboard (ADR-0140, ADR-0144); the rest of this section comes after 1.0.
+
 - **Logs:** `log/slog` JSON to stdout. Mandatory fields: `time`, `level`, `msg`, `service`, `role`, `trace_id`, `span_id`, `task_id` (when applicable), `worker_id`. Python uses `structlog` with the same fields. Collected by Grafana Alloy → Loki.
 - **Metrics (Prometheus, `/metrics` on an internal port):**
   - `aion_tasks_submitted_total{type,priority}`
