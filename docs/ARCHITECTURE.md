@@ -166,6 +166,8 @@ Login, consent and logout (spec 041, ADR-0138): `identity` answers the challenge
 
 The dashboard (spec 042, ADR-0139) is served from one origin: nginx in the image `aion-grid/web`, and Vite in development, forward `/api` to the API and `/oauth2`, `/.well-known` and `/userinfo` to Hydra, whose issuer is the address of the dashboard. The API reads the keys from Hydra itself.
 
+In the browser (spec 043, ADR-0141) the dashboard runs Authorization Code with PKCE, keeps the tokens in memory and renews them one minute before they expire by running the flow in a hidden frame of its own origin.
+
 ### 8.9 Cron ticks
 
 Every scheduler runs the `cron` loop, but only the one that holds the PostgreSQL advisory lock (a session lock on a connection of its own, so it is freed when the connection or the process ends) does anything. Each poll (`AION_CRON_POLL`) the leader takes one due schedule at a time with `for update skip locked`; in one transaction it creates the task through the submission of `tasks` (same checks, outbox and audit; client `cron:<name>`, idempotency key `cron:<schedule id>:<tick>`) and moves `next_fire_at` to the next tick after now. A tick more than a minute late is skipped without making up for it (ADR-0116).

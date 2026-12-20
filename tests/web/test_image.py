@@ -90,10 +90,10 @@ class WebImageTest(unittest.TestCase):
         result = docker("run", "--rm", "-e", "AION_WEB_API_URL=http://127.0.0.1:1", IMAGE, check=False)
         self.assertNotEqual(result.returncode, 0)
 
-    def test_ac_042_09_headers_and_caching(self):
+    def test_ac_042_09_ac_043_10_headers_and_caching(self):
         _, headers, page = self.get("/")
         policy = headers["Content-Security-Policy"]
-        for part in ("default-src 'self'", "frame-ancestors 'none'", "base-uri 'none'"):
+        for part in ("default-src 'self'", "frame-ancestors 'self'", "base-uri 'none'"):
             self.assertIn(part, policy)
         self.assertNotIn("unsafe", policy)
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")

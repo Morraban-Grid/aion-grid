@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/lib/theme';
 
+import { Account } from './account';
 import { screens } from './screens';
 
 export function Layout() {
@@ -15,7 +16,8 @@ export function Layout() {
     <div className="min-h-screen md:flex">
       <header className="flex items-center justify-between gap-2 border-b border-border p-3 md:w-56 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0">
         <span className="font-semibold">Aion-Grid</span>
-        <div className="flex gap-1 md:order-last md:mt-auto">
+        <div className="flex items-center gap-1 md:order-last md:mt-auto md:flex-wrap">
+          <Account />
           <Button
             variant="ghost"
             size="icon"
