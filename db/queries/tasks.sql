@@ -139,3 +139,10 @@ where id in (select e.id from outbox_events e where e.published_at < $1 limit $2
 -- name: DeleteExpiredKeys :execrows
 delete from idempotency_keys
 where (client_id, key) in (select k.client_id, k.key from idempotency_keys k where k.expires_at < $1 limit $2);
+
+-- name: OutboxBacklog :one
+-- The messages not published and the age of the oldest (spec 051).
+select count(*) as pending,
+    coalesce(extract(epoch from now() - min(created_at)), 0)::double precision as age_seconds
+from outbox_events
+where published_at is null;

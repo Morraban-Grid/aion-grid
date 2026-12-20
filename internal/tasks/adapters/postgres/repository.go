@@ -357,3 +357,12 @@ func (r *Repository) UpdateExecution(ctx context.Context, task domain.Snapshot) 
 	}
 	return nil
 }
+
+// OutboxBacklog returns how many messages wait to be published and the age of the oldest.
+func (r *Repository) OutboxBacklog(ctx context.Context) (int, time.Duration, error) {
+	row, err := r.queries(ctx).OutboxBacklog(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	return int(row.Pending), time.Duration(row.AgeSeconds * float64(time.Second)), nil
+}

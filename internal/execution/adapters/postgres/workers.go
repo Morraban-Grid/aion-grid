@@ -37,3 +37,16 @@ func (r *Repository) List(ctx context.Context, filter domain.WorkerFilter, after
 	}
 	return workers, nil
 }
+
+// CountWorkers returns how many workers there are of each runtime and status.
+func (r *Repository) CountWorkers(ctx context.Context) (map[[2]string]int, error) {
+	rows, err := r.queries(ctx).CountWorkers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[[2]string]int, len(rows))
+	for _, row := range rows {
+		counts[[2]string{row.Runtime, row.Status}] = int(row.Workers)
+	}
+	return counts, nil
+}

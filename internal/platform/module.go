@@ -10,6 +10,7 @@ import (
 
 	"github.com/Morraban-Grid/aion-grid/internal/identity"
 	httpadapter "github.com/Morraban-Grid/aion-grid/internal/platform/adapters/http"
+	"github.com/Morraban-Grid/aion-grid/internal/platform/adapters/metrics"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/app"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/domain"
 	"github.com/Morraban-Grid/aion-grid/internal/platform/ports"
@@ -66,6 +67,19 @@ func RateLimit(settings RateLimitSettings, deps RateLimitDependencies) Middlewar
 	users := of(settings.UserRate, settings.UserBurst, deps.UserOf)
 	return httpadapter.Either(deps.UserOf, users, clients)
 }
+
+// Measures of a role (spec 051).
+type (
+	// Metrics counts and serves the measures.
+	Metrics = metrics.Metrics
+	// Reading is one value of a gauge.
+	Reading = metrics.Reading
+	// MetricSources read what the whole system has now.
+	MetricSources = metrics.Sources
+)
+
+// NewMetrics returns the measures of a role, with those of the Go process.
+func NewMetrics() *Metrics { return metrics.New() }
 
 // HealthChecker tells whether one dependency is reachable.
 type HealthChecker = ports.HealthChecker

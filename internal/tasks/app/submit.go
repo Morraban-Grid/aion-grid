@@ -24,6 +24,7 @@ type Auditor interface {
 
 // SubmitterConfig is what a Submitter works with.
 type SubmitterConfig struct {
+	Metrics    ports.Metrics // optional
 	Registry   *Registry
 	Tasks      ports.TaskRepository
 	Outbox     ports.OutboxWriter
@@ -39,7 +40,10 @@ type SubmitterConfig struct {
 type Submitter struct{ config SubmitterConfig }
 
 // NewSubmitter returns a submitter.
-func NewSubmitter(config SubmitterConfig) *Submitter { return &Submitter{config: config} }
+func NewSubmitter(config SubmitterConfig) *Submitter {
+	config.Metrics = measured(config.Metrics)
+	return &Submitter{config: config}
+}
 
 // SubmitCommand is one submission. Key is empty when the client sent no idempotency key; BodyHash
 // identifies the data sent.
@@ -140,6 +144,7 @@ func (s *Submitter) create(ctx context.Context, command SubmitCommand, resolved 
 	if err != nil {
 		return Submitted{}, err
 	}
+	s.config.Metrics.Submitted(snapshot.Type, string(snapshot.Priority))
 	s.config.Logger.InfoContext(ctx, "task submitted", "task_id", snapshot.ID.String(), "type", snapshot.Type)
 	return Submitted{ID: snapshot.ID, Status: snapshot.Status}, nil
 }

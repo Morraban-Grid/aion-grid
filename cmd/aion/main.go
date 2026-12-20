@@ -116,6 +116,8 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 
 	events := platform.NewEvents(redis.NewEventPublisher(broker), kernel.SystemClock{}, logger)
 
+	metrics := platform.NewMetrics()
+
 	// Built before listening, so that a wrong default stops the start.
 	var taskModule *tasks.Module
 	var scheduleModule *scheduling.Module
@@ -142,6 +144,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			MaxPayload:        settings.MaxPayload,
 			IdempotencyTTL:    settings.IdempotencyTTL,
 		}, tasks.Dependencies{
+			Metrics:    metrics,
 			Tasks:      repository,
 			Reader:     repository,
 			DLQ:        repository,
@@ -157,7 +160,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		if err != nil {
 			return err
 		}
-		submitter, err := newCronSubmitter(settings, repository, clock, ids, logger, pool, events)
+		submitter, err := newCronSubmitter(settings, repository, clock, ids, logger, pool, events, metrics)
 		if err != nil {
 			return err
 		}
@@ -197,13 +200,16 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 			Clock:      clock,
 			Logger:     logger,
 		})
-		submitter, err := newCronSubmitter(settings, repository, clock, kernel.UUIDv7Generator{}, logger, pool, events)
+		submitter, err := newCronSubmitter(settings, repository, clock, kernel.UUIDv7Generator{}, logger, pool, events, metrics)
 		if err != nil {
 			return err
 		}
 		lock := schedulingpg.NewLock(pool)
 		// The lock goes back before the pool closes.
 		defer func() { _ = lock.Release(context.Background()) }()
+		// Only the scheduler measures the whole system, so that it is counted once (ADR-0144).
+		metrics.Gauges(logger, systemSources(repository, executionpg.NewRepository(pool),
+			execution.NewQueueList(asynqadapter.NewControl(broker), execution.Weights(settings.QueueWeights))))
 		ticker := scheduling.NewTicker(scheduling.TickerDependencies{
 			Repository: schedulingpg.NewRepository(pool), Transactor: schedulingpg.NewRepository(pool), Tasks: submitter,
 			Lock: lock, Clock: clock, Logger: logger,
@@ -236,7 +242,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	var consumer interface{ Run(context.Context) error }
 	switch role {
 	case "worker":
-		consumer, err = newWorker(settings, pool, broker, lookup, logger, events)
+		consumer, err = newWorker(settings, pool, broker, lookup, logger, events, metrics)
 		if err != nil {
 			return err
 		}
@@ -245,7 +251,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		if err != nil {
 			return err
 		}
-		consumer, err = newGateway(settings, gateway, pool, broker, logger, events)
+		consumer, err = newGateway(settings, gateway, pool, broker, logger, events, metrics)
 		if err != nil {
 			return err
 		}
@@ -257,7 +263,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 	}
 	var hub *platform.Hub
 	module := platform.New(logger, postgres.NewChecker(pool), redis.NewChecker(broker))
-	handler := module.Handler()
+	handler := measuredHealth(module.Handler(), metrics)
 	if role == "api" {
 		limit := platform.RateLimit(
 			platform.RateLimitSettings{
@@ -276,7 +282,7 @@ func serve(ctx context.Context, role string, lookup func(string) (string, bool),
 		})
 		hub = platform.NewHub(redis.NewEventSubscriber(broker), kernel.SystemClock{}, settings.SSEMaxClients, logger)
 		streamer := platform.NewStreamer(hub, settings.SSEHeartbeat)
-		handler = apiHandler(logger, auth.TrustedProxies, handler, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer, users.HTTP(), sessions.HTTP()},
+		handler = apiHandler(logger, auth.TrustedProxies, module.Handler(), metrics, apiServer{taskModule.HTTP(), scheduleModule.HTTP(), audit.NewHTTP(auditpg.NewRepository(pool)), queueModule, streamer, users.HTTP(), sessions.HTTP()},
 			identityModule.Middleware(slices.Concat(tasks.Scopes(), scheduling.Scopes(), audit.Scopes(), execution.Scopes(), platform.Scopes(), identity.UserScopes(), identity.SessionScopes())), limit,
 			taskModule.Middleware(), scheduleModule.Middleware(), users.Middleware(), sessions.Middleware())
 	}
@@ -394,13 +400,16 @@ type auditHandler = audit.HTTPHandler
 type queueHandler = execution.HTTPHandler
 
 // apiHandler serves the REST contract, with the health endpoints of the platform module.
-func apiHandler(logger *slog.Logger, proxies []string, health http.Handler, server api.StrictServerInterface,
+func apiHandler(logger *slog.Logger, proxies []string, health http.Handler, metrics *platform.Metrics,
+	server api.StrictServerInterface,
 	middlewares ...gin.HandlerFunc) http.Handler {
 	router := api.NewRouter(logger, kernel.UUIDv7Generator{})
 	// The address of a request limits the logins, so a header is believed only from a known proxy.
 	// The networks were checked with the configuration.
 	_ = router.SetTrustedProxies(proxies)
 	router.RemoteIPHeaders = []string{"X-Forwarded-For"}
+	router.Use(metrics.Middleware()) // before the routes, so that it measures all of them
+	router.GET("/metrics", gin.WrapH(metrics.Handler()))
 	router.GET("/healthz", gin.WrapH(health))
 	router.GET("/readyz", gin.WrapH(health))
 	api.Register(router, server, middlewares...)
