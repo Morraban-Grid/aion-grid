@@ -50,11 +50,11 @@ Out of scope:
 ## Traceability
 | AC | Requirement | Test(s) |
 |---|---|---|
-| AC-062-01 | — | TBD |
-| AC-062-02 | — | TBD |
-| AC-062-03 | — | TBD |
-| AC-062-04 | — | TBD |
-| AC-062-05 | — | TBD |
+| AC-062-01 | — | `tests/repo/test_readme.py` `test_ac_062_01_the_front_page_has_its_parts`, `test_ac_062_01_the_links_exist` |
+| AC-062-02 | — | `tests/repo/test_readme.py` `test_ac_062_02_nothing_is_promised_that_is_not_there` |
+| AC-062-03 | — | `tests/repo/test_readme.py` `test_ac_062_03_the_demo_uses_what_exists`; the demo run by hand on `make up` (2026-12-20) |
+| AC-062-04 | — | `tests/repo/test_readme.py` `test_ac_062_04_the_next_release_is_1_0_0`; the pull request 0.2.0 closed with `gh pr close` |
+| AC-062-05 | — | `tests/repo/test_readme.py` `test_ac_062_05_the_reference_keeps_every_section` |
 
 ## Open questions
 - None.
