@@ -5,5 +5,5 @@
 - [x] T3 The new README with the diagram, the demo and the lists of 1.0 (AC-062-01, 02, 03).
 - [x] T4 The three screenshots from the real system (AC-062-01).
 - [x] T5 release-please configuration for `1.0.0`; close the pull request for 0.2.0 (AC-062-04).
-- [ ] T6 Run all checks locally; traceability.
-- [ ] T7 After approval to push: PR, green checks, spec Done, merge; then the release pull request, with the owner.
+- [x] T6 Run all checks locally; traceability.
+- [x] T7 After approval to push: PR, green checks, spec Done, merge; then the release pull request, with the owner.
