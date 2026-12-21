@@ -13,7 +13,7 @@ def read(relative):
 
 class CsvProcessDocumentsTest(unittest.TestCase):
     def test_ac_038_15_the_documents_describe_the_task_type(self):
-        readme = read("README.md")
+        readme = read("docs/REFERENCE.md")
         for text in (
             "csv.process", '"input": "s3://', '"group_by"', '"aggregations"', "on_invalid", "result.csv",
             "rows_invalid", "AION_S3_ENDPOINT", "AION_MAX_FILE",

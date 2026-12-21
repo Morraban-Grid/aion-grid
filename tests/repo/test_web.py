@@ -56,7 +56,7 @@ class WebTest(unittest.TestCase):
 
     def test_ac_042_11_the_documents_describe_the_dashboard(self):
         expected = {
-            "README.md": ("make dev-web", "aion-grid/web:dev", "AION_WEB_API_URL", "http://localhost:5173"),
+            "docs/REFERENCE.md": ("make dev-web", "aion-grid/web:dev", "AION_WEB_API_URL", "http://localhost:5173"),
             "docs/ARCHITECTURE.md": ("spec 042, ADR-0139",),
             ".env.example": ("AION_WEB_API_URL", "AION_WEB_HYDRA_URL"),
         }

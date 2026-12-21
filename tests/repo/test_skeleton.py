@@ -102,23 +102,15 @@ class SkeletonTest(unittest.TestCase):
         self.assertIn('THE SOFTWARE IS PROVIDED "AS IS"', text)
 
     def test_ac_002_09_readme(self):
-        text = read("README.md")
-        for expected in (
-            "# Aion-Grid",
-            "distributed asynchronous task orchestration",
-            "Work in progress",
-            "Go 1.27.4",
-            "GNU Make",
-            "Python 3",
-            "`make help`",
-            "`make build`",
-            "`make test`",
-            "(docs/SPEC.md)",
-            "(docs/ARCHITECTURE.md)",
-            "(docs/ROADMAP.md)",
-        ):
+        # The front page and the reference, which holds the requirements and the commands (spec 062).
+        front, reference = read("README.md"), read("docs/REFERENCE.md")
+        for expected in ("# Aion-Grid", "distributed asynchronous task orchestration", "(docs/SPEC.md)",
+                         "(docs/ARCHITECTURE.md)", "(docs/ROADMAP.md)"):
             with self.subTest(text=expected):
-                self.assertIn(expected, text)
+                self.assertIn(expected, front)
+        for expected in ("Go 1.27.4", "GNU Make", "Python 3", "`make help`", "`make build`", "`make test`"):
+            with self.subTest(text=expected):
+                self.assertIn(expected, reference)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ def read(relative):
 
 class ImageResizeDocumentsTest(unittest.TestCase):
     def test_ac_039_15_the_documents_describe_the_task_type(self):
-        readme = read("README.md")
+        readme = read("docs/REFERENCE.md")
         for text in (
             "#### `image.resize`", '"type": "image.resize"', "allow_upscale", "stretch", "result.jpg",
             "source_width", "40 million pixels",

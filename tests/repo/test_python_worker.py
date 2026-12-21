@@ -68,7 +68,7 @@ class PythonProjectTest(unittest.TestCase):
         self.assertIn("deploy/docker/python-worker.Dockerfile -t aion-grid/python-worker:dev", images)
 
     def test_ac_037_15_the_documents_describe_the_worker(self):
-        readme = read("README.md")
+        readme = read("docs/REFERENCE.md")
         for name in (
             "AION_GATEWAY_ADDR", "AION_WORKER_ID", "AION_WORKER_CONCURRENCY", "AION_HANDLER_MODULES", "@handler",
             "make python-env", "python -m aion_worker",
