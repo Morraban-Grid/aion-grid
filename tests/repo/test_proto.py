@@ -62,7 +62,7 @@ class ProtoTest(unittest.TestCase):
         proto = read("proto/aion/worker/v1/worker.proto")
         for value in ("OUTCOME_UNSPECIFIED", "rpc Connect(stream WorkerMessage) returns (stream GatewayMessage);"):
             self.assertIn(value, proto)
-        self.assertIn("compatible", read("README.md"))
+        self.assertIn("compatible", read("docs/REFERENCE.md"))
         self.assertIn("worker.proto", read("docs/ARCHITECTURE.md"))
 
 

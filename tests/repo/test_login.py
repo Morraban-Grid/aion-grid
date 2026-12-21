@@ -13,7 +13,7 @@ def read(relative):
 class LoginDocumentsTest(unittest.TestCase):
     def test_ac_041_15_the_documents_describe_the_login(self):
         expected = {
-            "README.md": ("/api/v1/auth", "aion-dashboard", "8 hours", "15 minutes", "AION_TRUSTED_PROXIES"),
+            "docs/REFERENCE.md": ("/api/v1/auth", "aion-dashboard", "8 hours", "15 minutes", "AION_TRUSTED_PROXIES"),
             "docs/ARCHITECTURE.md": ("spec 041, ADR-0138", "aion admin dashboard-client"),
             "docs/SPEC.md": ("`/auth/logout`", "`/auth/me`", "`AION_RATE_LIMIT_USER`"),
             ".env.example": ("AION_HYDRA_ADMIN_URL", "AION_DASHBOARD_URL", "AION_TRUSTED_PROXIES",

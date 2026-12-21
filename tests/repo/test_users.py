@@ -13,7 +13,7 @@ def read(relative):
 
 class UsersDocumentsTest(unittest.TestCase):
     def test_ac_040_12_the_documents_describe_the_users(self):
-        readme = read("README.md")
+        readme = read("docs/REFERENCE.md")
         for text in ("aion admin create --email", "/api/v1/users", "12 to 128", "last active admin"):
             self.assertIn(text, readme, text)
         self.assertRegex(read("docs/ARCHITECTURE.md"), r"spec 040.*ADR-0137")

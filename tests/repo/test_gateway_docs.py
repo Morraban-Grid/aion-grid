@@ -14,9 +14,9 @@ def read(relative):
 class GatewayDocsTest(unittest.TestCase):
     def test_ac_036_18_the_documents_describe_the_gateway(self):
         for name in ("AION_GATEWAY_TOKEN", "AION_GATEWAY_GRPC_ADDR", "AION_GATEWAY_CONCURRENCY"):
-            for document in ("README.md", "docs/SPEC.md"):
+            for document in ("docs/REFERENCE.md", "docs/SPEC.md"):
                 self.assertIn(name, read(document), f"{name} in {document}")
-        for document in ("README.md", "docs/ARCHITECTURE.md"):
+        for document in ("docs/REFERENCE.md", "docs/ARCHITECTURE.md"):
             text = read(document)
             self.assertIn("50061", text, document)
             self.assertIn("50051", text, document)
