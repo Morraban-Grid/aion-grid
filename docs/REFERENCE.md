@@ -1,30 +1,6 @@
-# Aion-Grid
+# Reference
 
-Aion-Grid is a distributed asynchronous task orchestration and processing engine, built as a
-portfolio and learning project.
-
-> **Work in progress** towards version 1.0 (see `docs/ROADMAP.md`).
-
-## Try it
-
-You need Docker with Compose v2.20 or newer and GNU Make.
-
-```sh
-make up     # builds and starts everything; the first time takes several minutes
-make down   # stops it and keeps the data
-```
-
-`make up` ends by showing the address, `http://localhost:5173`, and the email and password of the administrator.
-The password is generated once and kept in `.env` as `AION_ADMIN_PASSWORD`. To read what the services do:
-`docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile app logs`. It is meant for one
-machine: ports only on `127.0.0.1` and no TLS (ADR-0143). `make dev-deps-reset` deletes all the data.
-
-The metrics are on `http://localhost:3000`: the dashboard "Aion-Grid" of Grafana, open to read without a password
-(to edit, the user `admin` and `AION_GRAFANA_PASSWORD` of `.env`). If another program uses port 3000, add
-`AION_GRAFANA_PORT=3001` to `.env`. Each role publishes `/metrics` for Prometheus inside Compose (spec 051,
-ADR-0144).
-
-The rest of this file is for working on the code.
+The technical reference of Aion-Grid. The front page is the [README](../README.md); to run everything with one command see its Demo.
 
 ## Requirements
 
@@ -210,7 +186,7 @@ contract above. Settings:
 | Setting | Default | Meaning |
 |---|---|---|
 | `AION_GATEWAY_TOKEN` | none, required | The secret that the workers send as `authorization: Bearer <token>`; `make dev-deps` writes one to `.env` and it is never logged |
-| `AION_GATEWAY_GRPC_ADDR` | `127.0.0.1:50061` | Where it listens; Windows reserves 50000 to 50059, so the local port is 50061 and Kubernetes uses `:50051` (ADR-0130) |
+| `AION_GATEWAY_GRPC_ADDR` | `127.0.0.1:50061` | Where it listens; Windows reserves 50000 to 50059, so the local port is 50061 and the port of the design is `:50051` (ADR-0130) |
 | `AION_GATEWAY_CONCURRENCY` | 100 | Jobs that it holds at once |
 
 A worker sends `Register` first (a UUID as `worker_id`, at least one task type, concurrency of 1 or more) and then
@@ -484,11 +460,11 @@ held by what it reverts.
 
 ## Documentation
 
-- [Specification](docs/SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Architecture decision records](docs/adr/)
+- [Specification](SPEC.md)
+- [Architecture](ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)
+- [Architecture decision records](adr/)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../LICENSE)
