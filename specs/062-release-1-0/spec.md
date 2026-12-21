@@ -1,5 +1,5 @@
 # 062 — Release 1.0.0, README with architecture and demo
-Status: Approved
+Status: In progress
 Phase: 6 · Requirements: none new · ADRs: ADR-0140, ADR-0145
 
 ## Context and goal
