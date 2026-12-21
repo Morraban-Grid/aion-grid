@@ -75,8 +75,12 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn("http://localhost:3000", demo)
 
     def test_ac_062_04_the_next_release_is_1_0_0(self):
+        # 1.0.0 is published: the manifest says so and the forced version is gone, so that the next ones follow the
+        # commits again (ADR-0145).
         config = json.loads((ROOT / "release-please-config.json").read_text(encoding="utf-8"))
-        self.assertEqual(config["packages"]["."]["release-as"], "1.0.0")
+        self.assertNotIn("release-as", config["packages"]["."])
+        manifest = json.loads((ROOT / ".release-please-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["."], "1.0.0")
 
     def test_ac_062_05_the_reference_keeps_every_section(self):
         headings = {h.strip() for h in re.findall(r"(?m)^#{2,4} (.+)$", REFERENCE.read_text(encoding="utf-8"))}
